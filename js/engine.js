@@ -16,6 +16,7 @@
   renderer.toneMappingExposure = .88;
 
   const scene = new THREE.Scene();
+  const bikeEffects=WWBikeEffects(scene);
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 1100);
 
   const finish=WWRenderFactory(renderer,scene,camera);
@@ -407,7 +408,8 @@
       currentRealm?.dragons.forEach(d => { const a=t*d.speed+d.phase; d.mesh.position.set((d.cx||0)+Math.cos(a)*d.radius,d.height+Math.sin(t)*1.5,(d.cz||0)+Math.sin(a)*d.radius); d.mesh.rotation.y=-a; E.animateDragon(d.mesh,t+d.phase,4); });
       camera.position.set(43+Math.sin(t*.055)*3, 31, 65);
       camera.lookAt(0,9,-29);
-      skyDome.position.copy(camera.position);
+      bikeEffects.update(dt,ridingBike?player.mount:null,player.onGround,horizSpeed);
+    skyDome.position.copy(camera.position);
       finish.render();
       return;
     }
@@ -491,7 +493,7 @@
     }
 
     const horizSpeed = Math.hypot(player.vx, player.vz);
-    A.updateWind(ridingDragon,horizSpeed/28);
+    A.updateWind(ridingDragon||(ridingBike&&player.mount.bikeFlying),horizSpeed/28);
 
     // Flying vs Ground Gravity
     if(ridingBike&&player.mount.bikeFlying){
@@ -669,7 +671,7 @@
     if((ridingDragon||ridingBike)&&!cam.dragging&&(!keys['q']||ridingBike)&&!keys['z']&&!document.pointerLockElement){
       let delta=player.ry+Math.PI-cam.yaw;delta=Math.atan2(Math.sin(delta),Math.cos(delta));cam.yaw+=delta*(1-Math.exp(-dt*(ridingBike?3.2:2.3)));
     }
-    const flightRatio=ridingDragon?Math.min(1,horizSpeed/30):0;
+    const flightRatio=ridingDragon?Math.min(1,horizSpeed/30):ridingBike&&player.mount.bikeFlying?Math.min(1,horizSpeed/24)*.6:0;
     const targetFov=65+flightRatio*(sprinting?12:7);
     camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-dt*2));camera.updateProjectionMatrix();
     const camTargetY=player.y+(ridingDragon?3.1:1.8)*player.gravityDir;
@@ -683,6 +685,7 @@
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
     camera.lookAt(player.x+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),camTargetY,player.z+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));
 
+    bikeEffects.update(dt,ridingBike?player.mount:null,player.onGround,horizSpeed);
     skyDome.position.copy(camera.position);
     finish.render();
   }
@@ -708,6 +711,7 @@
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
     mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(v.native?.onEnter)v.native.onEnter(v.native);},
+    bikeEffects(){return bikeEffects.state();},
     bikeState(){const m=player.mount;if(m?.type!=='motorcycle')return null;return {flying:!!m.bikeFlying,flightHeight:m.flightHeight,verticalSpeed:player.vy,grounded:player.onGround,speed:m.driveSpeed||0,heading:player.ry,cameraHeading:cam.yaw,wheelRotation:m.mesh.userData.wheels.map(w=>w.rotation.x),steering:m.mesh.userData.frontAssembly.rotation.y,lean:m.mesh.rotation.z,riderLean:player.mesh.rotation.z,panels:m.mesh.userData.paintPanels.length,seatError:player.mesh.localToWorld(new THREE.Vector3(0,.76,0)).distanceTo(m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()))};},
     serviceState(){return {stations:currentRealm.interactables.filter(i=>i.service).length,bikes:currentRealm.vehicles.filter(v=>v.type==='motorcycle').map(v=>({key:v.paintKey,color:v.mesh.children[0].material.color.clone().convertLinearToSRGB().getHexString()}))};},
     visitStation(id){activePrompt=null;document.getElementById('prompt').hidden=true;const p=WWPlaces.getStation(id);if(!p)throw new Error('No station');if(id.startsWith('bw-'))currentRealm.imported.load(W.DISTRICTS.find(d=>d.id===id));player.mount=null;player.x=p.x;player.y=p.y;player.z=p.z;player.vx=player.vy=player.vz=0;engineApi.preparePlayCamera();},
