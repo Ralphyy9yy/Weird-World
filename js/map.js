@@ -22,7 +22,7 @@ window.WWMap=(()=>{
    const pin=document.createElement('button');pin.type='button';pin.className='atlas-pin map-marker';pin.setAttribute('aria-label',d.name);pin.title=d.name+' - double-click to teleport';const label=document.createElement('span');label.textContent=d.name;pin.append(label);pin.addEventListener('click',()=>{if(!moved)select(d.id);});pin.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();if(!moved)engine.teleportTo(d.id);});pins.append(pin);nodes.set(d.id,pin);
    const card=document.createElement('button');card.type='button';card.className='atlas-place';card.setAttribute('aria-label','Show '+d.name);const name=document.createElement('b');name.textContent=d.name;const sub=document.createElement('small');sub.textContent='Weird World'+' / '+distance(d)+' m';card.append(name,sub);card.addEventListener('click',()=>{select(d.id);const p=project(d.x,d.z);panX+=width/2-p.x;panY+=height/2-p.y;draw();});card.addEventListener('dblclick',e=>{e.preventDefault();engine.teleportTo(d.id);});list.append(card);cards.set(d.id,card);
   }
-  const you=document.createElement('div');you.className='atlas-you';you.textContent='YOU';pins.append(you);
+  const you=document.createElement('div');you.className='atlas-you';you.textContent='YOU';you.setAttribute('aria-label','Your live location');pins.append(you);
   function draw(){
    if(!width||disposed)return;const ratio=Math.min(devicePixelRatio||1,2);ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#294e60';ctx.fillRect(0,0,width,height);
    const corner=project(b.minX,b.minZ),scale=fit*zoom;ctx.imageSmoothingEnabled=true;ctx.drawImage(map,corner.x,corner.y,(b.maxX-b.minX)*scale,(b.maxZ-b.minZ)*scale);
@@ -38,7 +38,7 @@ window.WWMap=(()=>{
     for(const [dx,dy]of choices){const x=clamp(p.x+dx,8,width-w-8),y=clamp(p.y+dy,8,height-h-8),overlap=placed.reduce((sum,r)=>sum+Math.max(0,Math.min(x+w,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+h,r.y+r.h)-Math.max(y,r.y)),0),score=overlap*20+Math.hypot(x-p.x,y-p.y);if(!best||score<best.score)best={x,y,w,h,score};}
     placed.push(best);label.style.left=(best.x-p.x)+'px';label.style.top=(best.y-p.y)+'px';label.style.width=w+'px';ctx.strokeStyle=d.id===chosen?'#ffe2a0':'#cedbc891';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(clamp(p.x,best.x,best.x+w),clamp(p.y,best.y,best.y+h));ctx.stroke();
    }
-   const pos=engine.getPosition(),p=project(pos.x,pos.z);you.hidden=pos.x<b.minX||pos.x>b.maxX||pos.z<b.minZ||pos.z>b.maxZ;you.style.left=clamp(p.x,15,width-15)+'px';you.style.top=clamp(p.y,15,height-15)+'px';
+   const pos=engine.getPosition(),p=project(pos.x,pos.z);you.hidden=pos.x<b.minX||pos.x>b.maxX||pos.z<b.minZ||pos.z>b.maxZ;you.title=engine.getCurrentRealmName()+' / '+Math.round(pos.x)+', '+Math.round(pos.z);you.dataset.heading=String(engine.networkState().ry);you.style.setProperty('--heading',engine.networkState().ry+'rad');you.style.left=clamp(p.x,15,width-15)+'px';you.style.top=clamp(p.y,15,height-15)+'px';
    const metres=scale>1?50:100,bar=body.querySelector('.atlas-scale');bar.style.width=(metres*scale)+'px';bar.textContent=metres+' m';
   }
   function resize(){width=view.clientWidth;height=view.clientHeight;const ratio=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);fit=Math.min((width-95)/(b.maxX-b.minX),(height-65)/(b.maxZ-b.minZ));draw();}

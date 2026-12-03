@@ -398,6 +398,8 @@
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     const t = now / 1000;
+    window.WWMultiplayer?.update(dt,t);
+    window.WWOnboarding?.update(player,dt);
     // Keep the atlas responsive on laptops and prevent flight drifting while planning.
     if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal')||document.getElementById('modalBox').classList.contains('adventure-modal')||document.getElementById('modalBox').classList.contains('collection-modal'))){A.updateEngine(false,0);A.updateWind(false,0);return;}
     if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
@@ -410,7 +412,7 @@
       currentRealm?.dragons.forEach(d => { const a=t*d.speed+d.phase; d.mesh.position.set((d.cx||0)+Math.cos(a)*d.radius,d.height+Math.sin(t)*1.5,(d.cz||0)+Math.sin(a)*d.radius); d.mesh.rotation.y=-a; E.animateDragon(d.mesh,t+d.phase,4); });
       camera.position.set(43+Math.sin(t*.055)*3, 31, 65);
       camera.lookAt(0,9,-29);
-      bikeEffects.update(dt,ridingBike?player.mount:null,player.onGround,horizSpeed);
+      bikeEffects.update(dt,null,false,0);
     skyDome.position.copy(camera.position);
       finish.render();
       return;
@@ -452,9 +454,9 @@
       const airborne=player.y>getGroundY(player.x,player.z,player.y)+.8;
       const enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
       const turn=enabled?inX:0,throttle=enabled?-inZ:0;
-      const cruise=airborne?baseSpeed*.55:0;
+      const cruise=0; // Releasing forward settles into a hover, making landing and looking around easier.
       const targetSpeed=!enabled||throttle<-.1?0:throttle>.1?baseSpeed:cruise;
-      dragonFlight.speed+=(targetSpeed-dragonFlight.speed)*(1-Math.exp(-dt*(throttle<0?2.8:1.15)));
+      dragonFlight.speed+=(targetSpeed-dragonFlight.speed)*(1-Math.exp(-dt*(throttle<0?3.8:throttle>.1?1.8:2.8)));
       player.ry-=turn*dt*(.65+Math.min(1,dragonFlight.speed/18)*.85);
       player.vx=Math.sin(player.ry)*dragonFlight.speed;player.vz=Math.cos(player.ry)*dragonFlight.speed;
       dragonFlight.bank+=(turn*.55-dragonFlight.bank)*(1-Math.exp(-dt*3.5));
@@ -463,7 +465,7 @@
       const beat=Math.floor(dragonFlight.phase/(Math.PI*2));
       if(airborne&&!dragonFlight.glide&&beat!==dragonFlight.flap)A.sfx.flap();
       dragonFlight.flap=beat;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Dragon flight | W speed / S brake | A/D bank | Space climb / C dive | Shift boost';
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Dragon flight | '+Math.round(dragonFlight.speed*3.6)+' km/h | '+Math.round(Math.max(0,player.y-getGroundY(player.x,player.z,player.y)))+' m above ground | W speed / S brake | A/D bank | Space climb / C dive | Shift boost';
     } else if(ridingAirToy){
       const m=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
       const turn=enabled?inX:0,throttle=enabled?-inZ:0;
@@ -484,7 +486,7 @@
       bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
       player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
       player.vx=Math.sin(player.ry)*bike.driveSpeed;player.vz=Math.cos(player.ry)*bike.driveSpeed;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=(bike.bikeFlying?'Flying bike':'Motorcycle')+' | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=(bike.bikeFlying?'Flying bike ? '+Math.round(Math.max(0,player.y-getGroundY(player.x,player.z,player.y)))+' m high':'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
     } else if (inLen > 0.05 && !ridingRail) {
       const response = player.mount?.type === 'motorcycle' ? 1-Math.exp(-dt*4) : 1;
       player.vx += (moveX*baseSpeed-player.vx)*response;
@@ -724,6 +726,7 @@
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
     teleportTo,
+    networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,realm:realmId,active:!document.body.classList.contains("titleOn")}),
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
     captureMap(bounds){return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,bounds,topDown:true,width:960,height:1005,hide:[cloudGroup,skyDome]});},
     inspectWorld: () => ({districts:W.DISTRICTS.length,bridgeSegments:currentRealm.imported?.bridges.length||0,mapRoutes:W.MAP_ROUTES.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
@@ -756,6 +759,8 @@
   setPlayerChar('dave');
   switchRealm('hub');
   UI.init(engineApi);
+  WWMultiplayer.init(engineApi,scene);
+  WWOnboarding.init(engineApi);
   document.getElementById('journeyHUD').addEventListener('click',()=>UI.openMapModal());
   requestAnimationFrame(loop);
 })();

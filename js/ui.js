@@ -119,6 +119,7 @@ window.WWUI = (() => {
       const bub = document.createElement('div');
       bub.className = 'chat-bubble';
       bub.innerHTML = `<div class="chat-meta">${m.name}<span>· ${m.time}</span></div><div class="chat-text"></div>`;
+      bub.querySelector(".chat-meta").textContent=m.name+" ? "+m.time;
       bub.querySelector('.chat-text').textContent = m.text;
       row.append(cv, bub);
       box.appendChild(row);
@@ -137,7 +138,8 @@ window.WWUI = (() => {
       { charId: 'glove', name: 'G Love (NPC)', loc: 'E2 Main Street · E2 Radio' },
       { charId: 'rauru', name: 'Sage Rauru (NPC)', loc: 'Living Library' }
     ];
-    $('peopleBadge').textContent = '1';
+    peers.push(...(window.WWMultiplayer?.people()||[]));
+    $('peopleBadge').textContent = String(1+(window.WWMultiplayer?.people().length||0));
     peers.forEach(p => {
       const row = document.createElement('div');
       row.className = 'person-row';
@@ -145,7 +147,7 @@ window.WWUI = (() => {
       cv.width = 48; cv.height = 48;
       E.drawAvatar(cv, p.charId);
       const info = document.createElement('div');
-      info.innerHTML = `<div>${p.name}</div><div class="person-loc">${p.loc}</div>`;
+      const name=document.createElement("div"),loc=document.createElement("div");name.textContent=p.name;loc.className="person-loc";loc.textContent=p.loc;info.append(name,loc);
       row.append(cv, info);
       list.appendChild(row);
     });
@@ -267,6 +269,7 @@ window.WWUI = (() => {
       A.startMusic(engineRef.getCurrentTrack());
       A.sfx.portal();
       engineRef.enterPlay();
+      window.WWOnboarding?.start();
       document.getElementById('introVideo').pause();
       document.body.classList.remove('titleOn');
       $('hudL').hidden=false;$('hudR').hidden=false;
@@ -308,6 +311,7 @@ window.WWUI = (() => {
       const now = new Date();
       const tm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       state.chat.push({ charId: state.charId, name: state.loggedName, time: tm, text: txt });
+      window.WWMultiplayer?.chat(txt);
       $('chatInput').value = '';
       A.sfx.chat();
       renderChat();
@@ -370,6 +374,7 @@ window.WWUI = (() => {
   return {
     state,
     saveProgress,
+    receiveChat(m){state.chat.push(m);state.chat=state.chat.slice(-100);renderChat();},
     openModal,
     spend(amount){if(!Number.isFinite(amount)||amount<0||state.wallet<amount)return false;state.wallet-=amount;refreshAvatars();A.sfx.click();return true;},
     init,
