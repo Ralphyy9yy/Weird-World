@@ -127,6 +127,28 @@
     waypoint=destination?{...destination,x:station?.x??destination.x,z:station?.z??destination.z}:null;
     if(waypoint) UI.showBanner('DESTINATION SET',waypoint.name + ' - Find the green visitor sign; press E');
   }
+  function teleportTo(id){
+    const d=W.DISTRICTS.find(d=>d.id===id);if(!d)return false;
+    try{if(d.imported)currentRealm.imported.load(d);}catch(error){UI.showBanner('TRAVEL UNAVAILABLE','This area could not load. Try again.');return false;}
+    const anchor=window.WWPlaces?.getStation(id)||d.entry||{x:d.x,y:0,z:d.z};let landing=null;
+    const offsets=[[0,0]];for(const r of [1.5,3,5,8])for(let i=0;i<8;i++)offsets.push([Math.cos(i*Math.PI/4)*r,Math.sin(i*Math.PI/4)*r]);
+    for(const [dx,dz]of offsets){const x=anchor.x+dx,z=anchor.z+dz,y=getGroundY(x,z,(anchor.y||0)+2),water=currentRealm.waterHeight?.(x,z);
+      if(y<-50||!Number.isFinite(y)||(water!=null&&y<water-.7))continue;
+      if(currentRealm.nativeBlocked?.(x,z,y+.15)||currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+.4&&Math.abs(z-s.z)<s.hd+.4&&y<s.top&&y+2>s.bottom))continue;
+      landing={x,y:y+.12,z};break;
+    }
+    if(!landing){UI.showBanner('NO CLEAR LANDING','Try another destination.');return false;}
+    if(player.mount?.type==='dragon'){player.mount.mesh.rotation.x=0;player.mount.mesh.rotation.z=0;}
+    player.mount=null;Object.assign(player,landing,{vx:0,vy:0,vz:0,ry:Math.PI,gravityDir:1,onGround:false,swimming:false});
+    dragonFlight.owner=null;activePrompt=null;for(const key of Object.keys(keys))keys[key]=false;
+    player.mesh.position.set(player.x,player.y,player.z);player.mesh.rotation.set(0,player.ry,0);cam.yaw=0;cam.pitch=.16;
+    document.getElementById('modalBackdrop').hidden=true;document.getElementById('modePill').hidden=true;document.getElementById('prompt').hidden=true;
+    window.WWMap?.dispose();engineApi.preparePlayCamera();realmId=d.id;
+    UI.state.visitedRealms.add(id);UI.refreshAvatars();setWaypoint(id);
+    document.getElementById('placeName').textContent='Weird World! - '+d.name;
+    A.setTrack(d.imported?(['library','dragon','toast'].includes(d.sourceId)?d.sourceId:['sea','brolly','gateway','euro'].includes(d.sourceId)?'sea':'hub'):(W.REALMS.find(r=>r.id===id)?.track||'hub'));
+    A.updateEngine(false,0);A.updateWind(false,0);A.sfx.portal();UI.showBanner('ARRIVED',d.name+' - Press E at the visitor sign');return true;
+  }
   function switchRealm(id) {
     if(currentRealm) {setWaypoint(id); return;}
     currentRealm = W.buildRealm('hub');
@@ -649,8 +671,9 @@
     setPlayerChar,
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
+    teleportTo,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
-    inspectWorld: () => ({districts:W.DISTRICTS.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
+    inspectWorld: () => ({districts:W.DISTRICTS.length,bridgeSegments:currentRealm.imported?.bridges.length||0,mapRoutes:W.MAP_ROUTES.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
     setLightingMode,
     switchRealm,
     toggleGravityFlip,
