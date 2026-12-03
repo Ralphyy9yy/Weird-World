@@ -234,7 +234,7 @@
         activePrompt = {
           label: 'Ride ' + v.type.charAt(0).toUpperCase() + v.type.slice(1),
           action: () => {
-            player.mount = v;if(v.type==='motorcycle'){v.driveSpeed=0;v.steerAngle=0;cam.yaw=v.ry+Math.PI;}
+            player.mount = v;if(v.type==='motorcycle'){v.driveSpeed=0;v.steerAngle=0;v.bikeFlying=false;v.canFly=false;v.flightHeld=!!keys[' '];cam.yaw=v.ry+Math.PI;}
             player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;
             if(v.native?.onEnter)v.native.onEnter(v.native);
             A.sfx.mount();
@@ -294,6 +294,7 @@
       return;
     }
     keys[k] = true;
+    if(k===' '&&!e.repeat&&player.mount?.type==='motorcycle'&&!UI.isModalOpen()&&document.getElementById('dialog').hidden)player.mount.flightRequested=true;
     if (k === 'escape') { document.getElementById('modalBackdrop').hidden = true; document.getElementById('chatModal').hidden = true; document.getElementById('profilePopover').hidden = true; document.getElementById('peoplePopover').hidden = true; }
     if (k === 'e' || (k === ' ' && !document.getElementById('dialog').hidden)) {
       e.preventDefault();
@@ -413,7 +414,7 @@
 
     // Laptop keyboard camera turn fallback (Q/Z or J/L)
     if (!UI.isModalOpen()) {
-      if (keys['q']) cam.yaw += dt * 2.1;
+      if (keys['q'] && player.mount?.type!=='motorcycle') cam.yaw += dt * 2.1;
       if (keys['z']) cam.yaw -= dt * 2.1;
     }
 
@@ -463,13 +464,17 @@
       const bike=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
       const throttle=enabled?bikeThrottle:0,turn=enabled?bikeTurn:0;
       bike.driveSpeed=Number.isFinite(bike.driveSpeed)?bike.driveSpeed:0;
-      const target=keys[' ']?0:throttle>0.05?(sprinting?20:14)*(1-Math.abs(turn)*.22):throttle<-.05?(bike.driveSpeed>.1?0:-3):0;
-      const rate=keys[' ']?26:throttle<0&&bike.driveSpeed>0?22:throttle>0?7:8;
+      const flightPressed=enabled&&!!keys[' '];
+      if(bike.flightRequested||(flightPressed&&!bike.flightHeld)){bike.flightRequested=false;bike.bikeFlying=!bike.bikeFlying;bike.canFly=bike.bikeFlying;if(bike.bikeFlying){bike.flightHeight=player.y+5;A.sfx.jump();}}
+      bike.flightHeld=flightPressed;
+      const braking=enabled&&sprinting&&!bike.bikeFlying;
+      const target=braking?0:throttle>0.05?(bike.bikeFlying?20:14)*(1-Math.abs(turn)*.22):throttle<-.05?(bike.driveSpeed>.1?0:-3):0;
+      const rate=braking?26:throttle<0&&bike.driveSpeed>0?22:throttle>0?7:8;
       bike.driveSpeed+=Math.sign(target-bike.driveSpeed)*Math.min(Math.abs(target-bike.driveSpeed),rate*dt);
       bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
       player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
       player.vx=Math.sin(player.ry)*bike.driveSpeed;player.vz=Math.cos(player.ry)*bike.driveSpeed;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Motorcycle | W accelerate | S brake / reverse | A/D steer | Space brake | Shift boost';
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=(bike.bikeFlying?'Flying bike':'Motorcycle')+' | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
     } else if (inLen > 0.05 && !ridingRail) {
       const response = player.mount?.type === 'motorcycle' ? 1-Math.exp(-dt*4) : 1;
       player.vx += (moveX*baseSpeed-player.vx)*response;
@@ -489,7 +494,12 @@
     A.updateWind(ridingDragon,horizSpeed/28);
 
     // Flying vs Ground Gravity
-    if(ridingRail){player.vy=0;} else if (player.mount && player.mount.canFly) {
+    if(ridingBike&&player.mount.bikeFlying){
+      const bike=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
+      bike.flightHeight=Math.max(-10,Math.min(180,bike.flightHeight+((enabled&&keys['q']?1:0)-(enabled&&(keys['shift']||keys['c'])?1:0))*9*dt));
+      const targetVy=Math.max(-9,Math.min(9,(bike.flightHeight-player.y)*3));
+      player.vy+=(targetVy-player.vy)*(1-Math.exp(-dt*6));
+    } else if(ridingRail){player.vy=0;} else if (player.mount && player.mount.canFly) {
       if (keys[' ']) player.vy = 11;
       else if (keys['c'] || keys['control']) player.vy = -10;
       else player.vy *= Math.max(0, 1 - dt * 6);
@@ -568,7 +578,7 @@
       m.x = player.x; m.y = player.y; m.z = player.z; m.ry = player.ry;
       if(!m.isRail){m.mesh.position.set(m.x, m.y, m.z);m.mesh.rotation.y=m.ry;}
       if(m.animate)m.animate(dt,t,horizSpeed,true,player.vy);
-      if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
+      if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.x+=((m.bikeFlying?Math.max(-.2,Math.min(.2,-player.vy*.025)):0)-m.mesh.rotation.x)*(1-Math.exp(-dt*6));m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
       if(ridingDragon){
         m.mesh.rotation.x=dragonFlight.pitch;m.mesh.rotation.z=dragonFlight.bank;
         const wings=m.native?.wings;
@@ -579,7 +589,7 @@
       if(m.getSeat||m.mesh.userData.seatPoint){const seat=m.getSeat?m.getSeat():m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()),up=new THREE.Vector3(0,.76,0).applyQuaternion(m.mesh.quaternion);player.mesh.position.copy(seat.sub(up));}else {m.mesh.updateMatrixWorld(true);player.mesh.position.copy(m.mesh.localToWorld(new THREE.Vector3(0,(seatY-.76)/m.mesh.scale.y,0)));}
       player.mesh.rotation.y = player.ry;
       E.animateCharacter(player.mesh, t, horizSpeed, true);
-      player.mesh.rotation.x=ridingDragon?dragonFlight.pitch:0;player.mesh.rotation.z=ridingDragon?dragonFlight.bank:m.type==='motorcycle'?m.mesh.rotation.z:0;
+      player.mesh.rotation.x=ridingDragon?dragonFlight.pitch:ridingBike?m.mesh.rotation.x:0;player.mesh.rotation.z=ridingDragon?dragonFlight.bank:m.type==='motorcycle'?m.mesh.rotation.z:0;
       player.mesh.userData.body.rotation.x=ridingDragon?.22:m.type==='motorcycle'?.18:0;
 
       if (m.type === 'motorcycle') {
@@ -656,7 +666,7 @@
     cloudGroup.rotation.y += dt * 0.008;
 
     // Chase the dragon's heading; mouse drag and Q/Z still allow a free look.
-    if((ridingDragon||ridingBike)&&!cam.dragging&&!keys['q']&&!keys['z']&&!document.pointerLockElement){
+    if((ridingDragon||ridingBike)&&!cam.dragging&&(!keys['q']||ridingBike)&&!keys['z']&&!document.pointerLockElement){
       let delta=player.ry+Math.PI-cam.yaw;delta=Math.atan2(Math.sin(delta),Math.cos(delta));cam.yaw+=delta*(1-Math.exp(-dt*(ridingBike?3.2:2.3)));
     }
     const flightRatio=ridingDragon?Math.min(1,horizSpeed/30):0;
@@ -698,7 +708,7 @@
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
     mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(v.native?.onEnter)v.native.onEnter(v.native);},
-    bikeState(){const m=player.mount;if(m?.type!=='motorcycle')return null;return {speed:m.driveSpeed||0,heading:player.ry,cameraHeading:cam.yaw,wheelRotation:m.mesh.userData.wheels.map(w=>w.rotation.x),steering:m.mesh.userData.frontAssembly.rotation.y,lean:m.mesh.rotation.z,riderLean:player.mesh.rotation.z,panels:m.mesh.userData.paintPanels.length,seatError:player.mesh.localToWorld(new THREE.Vector3(0,.76,0)).distanceTo(m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()))};},
+    bikeState(){const m=player.mount;if(m?.type!=='motorcycle')return null;return {flying:!!m.bikeFlying,flightHeight:m.flightHeight,verticalSpeed:player.vy,grounded:player.onGround,speed:m.driveSpeed||0,heading:player.ry,cameraHeading:cam.yaw,wheelRotation:m.mesh.userData.wheels.map(w=>w.rotation.x),steering:m.mesh.userData.frontAssembly.rotation.y,lean:m.mesh.rotation.z,riderLean:player.mesh.rotation.z,panels:m.mesh.userData.paintPanels.length,seatError:player.mesh.localToWorld(new THREE.Vector3(0,.76,0)).distanceTo(m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()))};},
     serviceState(){return {stations:currentRealm.interactables.filter(i=>i.service).length,bikes:currentRealm.vehicles.filter(v=>v.type==='motorcycle').map(v=>({key:v.paintKey,color:v.mesh.children[0].material.color.clone().convertLinearToSRGB().getHexString()}))};},
     visitStation(id){activePrompt=null;document.getElementById('prompt').hidden=true;const p=WWPlaces.getStation(id);if(!p)throw new Error('No station');if(id.startsWith('bw-'))currentRealm.imported.load(W.DISTRICTS.find(d=>d.id===id));player.mount=null;player.x=p.x;player.y=p.y;player.z=p.z;player.vx=player.vy=player.vz=0;engineApi.preparePlayCamera();},
     auditRoutes(){const central=[],blockedCore=[];for(const b of currentRealm.imported.bridges){const len=Math.hypot(b.ex-b.sx,b.ez-b.sz),n=Math.ceil(len);for(let j=0;j<=n;j++){const t=j/n,x=b.sx+(b.ex-b.sx)*t,z=b.sz+(b.ez-b.sz)*t,y=b.sy+(b.ey-b.sy)*t;if(Math.abs(x)<45&&Math.abs(z)<45)central.push({x,y,z});if(Math.abs(x)<145&&Math.abs(z)<145&&currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+4&&Math.abs(z-s.z)<s.hd+4&&y<s.top+.3&&y>s.bottom-1))blockedCore.push({x,y,z});}}return {centralCrossings:central.length,blockedCore:blockedCore.length,gates:currentRealm.imported.gates};},
