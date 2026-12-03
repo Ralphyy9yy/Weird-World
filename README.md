@@ -58,3 +58,14 @@ All 14 original area builders and animations were exercised in the browser. The 
 Motorcycle flight follows the E2 Island reference: Space toggles sustained flight or landing; Q climbs, Shift descends in flight and brakes on the ground. W/S drive and A/D steer independently of the camera. Takeoff lifts five metres and holds altitude when climb/descent controls are released. C is also available for descent.
 
 Motorcycle effects include twin glowing exhaust outlets, cyan and warm voxel flight trails, rear tyre dust when driving above 5 m/s, flight wind audio and a gentle speed-dependent camera widening. Particles use a fixed 160-instance pool and expire after landing or dismounting.
+
+## Playable Weird World adventures
+
+Use the gold Adventures button in the world, or choose Play at the relevant visitor sign. The journal offers four picture-inspired activities and places you at the start with the correct ride:
+
+- Dragon Sky Trail: eight aerial gates above Skyway Village; dragon steering, climbing and diving.
+- Toast & Jam Dash: eight flying-toast gates around the giant toaster in Buttercup Hamlet.
+- The Golden Chapter: jump onto eight original floating book platforms in Bookkeeper's Grove, in order and on foot. Markers require an actual landing near the platform height.
+- Upside-down Post: press the original red gravity button, ascend to the underside of Gravity Gardens, then collect five letters while upside down.
+
+The gold marker is your current target; later targets remain softly colored. The objective card shows controls, checkpoint progress, elapsed time, Retry and Leave activity. Timers pause in the journal, map and visitor panels. First completions award credits and a badge; replays improve saved personal bests without duplicating rewards. Leaving a gravity activity restores normal gravity. The cinematic is a visual reference; these courses use real playable voxel geometry and the existing physics.

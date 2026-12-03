@@ -162,7 +162,7 @@
   function toggleGravityFlip() {
     player.gravityDir *= -1;
     A.sfx.gravity();
-    player.vy = player.gravityDir * 8;
+    player.vy = -player.gravityDir * 8;
     UI.completeMission('flip_gravity');
     UI.showBanner('GRAVITY FLIPPED!', player.gravityDir < 0 ? 'Upside-Down Sky Town' : 'Back to Earth');
   }
@@ -183,7 +183,7 @@
     // Platforms
     for (const c of currentRealm.colliders) {
       if (Math.abs(x - c.x) <= c.hw + 0.35 && Math.abs(z - c.z) <= c.hd + 0.35) {
-        if (curY >= c.topY - 1.5 && c.topY > best) best = c.topY;
+        if (curY >= c.topY - (window.WWAdventures?.state()?.id==='books'?.45:1.5) && c.topY > best) best = c.topY;
       }
     }
 
@@ -397,7 +397,7 @@
     lastT = now;
     const t = now / 1000;
     // Keep the atlas responsive on laptops and prevent flight drifting while planning.
-    if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal'))){A.updateEngine(false,0);A.updateWind(false,0);return;}
+    if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal')||document.getElementById('modalBox').classList.contains('adventure-modal'))){A.updateEngine(false,0);A.updateWind(false,0);return;}
     if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
 
     // Gentle starter camera orbit
@@ -573,6 +573,7 @@
     }
 
     window.WWPlaces?.update(player,dt);
+    window.WWAdventures?.update(player,dt);
 
     // Update Player / Mount Mesh
     if (player.mount) {
@@ -691,6 +692,16 @@
   }
 
   const engineApi = {
+    beginAdventure(district,type,start){
+      const d=W.DISTRICTS.find(d=>d.id===district);if(!d)return false;
+      teleportTo(district);
+      const v=type?currentRealm.vehicles.filter(v=>v.type===type).sort((a,b)=>Math.hypot(a.x-start[0],a.z-start[2])-Math.hypot(b.x-start[0],b.z-start[2]))[0]:null;
+      if(type&&!v)return false;
+      player.mount=v;player.x=start[0];player.y=start[1];player.z=start[2];player.ry=Math.PI;player.vx=player.vy=player.vz=0;player.gravityDir=1;player.onGround=false;
+      if(v){v.x=player.x;v.y=player.y;v.z=player.z;v.ry=player.ry;v.mesh.position.set(v.x,v.y,v.z);if(v.native?.onEnter)v.native.onEnter(v.native);}
+      cam.yaw=0;cam.pitch=.3;engineApi.preparePlayCamera();return true;
+    },
+    resetAdventureGravity(){player.gravityDir=1;player.vy=0;},
     setPlayerChar,
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
@@ -707,8 +718,9 @@
   };
 
   window.WWEngine = engineApi;
-  engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,swimming:!!player.swimming,dragon:{speed:dragonFlight.speed,bank:dragonFlight.bank,pitch:dragonFlight.pitch,glide:dragonFlight.glide,heading:player.ry,fov:camera.fov,riderRoll:player.mesh.rotation.z},keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
+  engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,gravity:player.gravityDir,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,swimming:!!player.swimming,dragon:{speed:dragonFlight.speed,bank:dragonFlight.bank,pitch:dragonFlight.pitch,glide:dragonFlight.glide,heading:player.ry,fov:camera.fov,riderRoll:player.mesh.rotation.z},keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
+    adventurePosition(x,y,z,gravity=1){player.x=x;player.y=y;player.z=z;player.vx=player.vy=player.vz=0;player.gravityDir=gravity;player.onGround=true;},
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
     mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(v.native?.onEnter)v.native.onEnter(v.native);},
     bikeEffects(){return bikeEffects.state();},

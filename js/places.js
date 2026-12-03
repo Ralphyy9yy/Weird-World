@@ -2,12 +2,12 @@
 window.WWPlaces=(()=>{
  const W=WWWorlds,E=WWEntities,UI=WWUI,P=UI.state.places,baseBuild=W.buildRealm;
  const purposes={
-  hub:['Skyway Garage','Paint a nearby motorcycle, meet your first dragon, or start a local exploration.'],
+  hub:['Skyway Garage','Play Dragon Sky Trail through eight sky gates, or paint your motorcycle at the garage.'],
   town:['Village Outfitters','Buy permanent walking boots or take a parcel delivery to Euroville.'],
-  toast:['Buttercup Cafe','Buy a trail snack for a temporary walking boost, then try the flying toast.'],
-  library:['Bookkeeper Dispatch','Carry a book parcel to the Living Library and earn a delivery reward.'],
+  toast:['Buttercup Cafe','Play Toast & Jam Dash on flying toast around the giant toaster. Buy a trail snack for a walking boost.'],
+  library:['Bookkeeper Dispatch','Play The Golden Chapter: jump across eight floating books. You can also take a book delivery job.'],
   sea:['Lagoon Landing','Learn the boat controls and explore the lagoon and its giant floating objects.'],
-  gravity:['Gravity Playground','Use the gravity button to walk upside down. Finish the existing gravity mission for a reward.'],
+  gravity:['Gravity Playground','Play Upside-down Post: flip gravity at the red button and collect five lost letters on the ceiling.'],
   space:['Moonstone Lookout','Explore the observatory and sky paths, then return for your exploration reward.'],
   storm:['Storm Orchard','Tour the orchard, find the storm cloud and complete a local exploration.'],
   'bw-canyon':['Canyon Railway','Ride the steam train along its rails or fly the hot-air balloon above the canyon.'],
@@ -41,6 +41,7 @@ window.WWPlaces=(()=>{
    text(body,'small',d.name,'place-eyebrow');text(body,'p',info.text,'place-purpose');
    if(message)text(body,'p',message,'place-status');
    const services=document.createElement('div');services.className='place-services';body.append(services);
+   for(const game of window.WWAdventures?.forDistrict(id)||[])buttons(services,'Play '+game.title,()=>WWAdventures.start(game.id));
    if(id==='hub'){
     text(services,'h3','Motorcycle paint shop');text(services,'p','Paint the nearest motorcycle within 50 m. Your colour is saved for this bike. 40 credits per change.');
     for(const [name,color]of [['Ocean blue','#3b91c5'],['Forest green','#438b61'],['Sunset red','#ce6351']])buttons(services,'Paint '+name+' - 40 credits',()=>{
