@@ -397,7 +397,7 @@
     lastT = now;
     const t = now / 1000;
     // Keep the atlas responsive on laptops and prevent flight drifting while planning.
-    if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal')||document.getElementById('modalBox').classList.contains('adventure-modal'))){A.updateEngine(false,0);A.updateWind(false,0);return;}
+    if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal')||document.getElementById('modalBox').classList.contains('adventure-modal')||document.getElementById('modalBox').classList.contains('collection-modal'))){A.updateEngine(false,0);A.updateWind(false,0);return;}
     if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
 
     // Gentle starter camera orbit

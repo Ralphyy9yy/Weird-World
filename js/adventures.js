@@ -14,7 +14,7 @@ window.WWAdventures=(()=>{
  function show(){
   UI.openModal('Choose your next weird adventure',body=>{
    document.getElementById('modalBox').classList.add('adventure-modal');
-   const intro=node('div','adventure-intro');intro.append(node('small','','WEIRD WORLD / ADVENTURE JOURNAL'),node('h2','','Small hero. Very strange world.'),node('p','','Four playable adventures inspired by the floating islands, dragons, toast and storybook worlds.'));body.append(intro);
+   const intro=node('div','adventure-intro');intro.append(node('small','','WEIRD WORLD / ADVENTURE JOURNAL'),node('h2','','Small hero. Very strange world.'),node('p','','Four playable adventures inspired by the floating islands, dragons, toast and storybook worlds.'));body.append(intro);const collection=node('button','collection-link','Open Blocky World Collection / 14 original areas');collection.onclick=()=>WWCollection.show();body.append(collection);
    const grid=node('div','adventure-grid');body.append(grid);
    for(const g of games){const card=node('article','adventure-card '+g.id),art=node('div','adventure-art');art.setAttribute('aria-hidden','true');art.append(node('span','',g.id==='dragon'?'SKY TRAIL':g.id==='toast'?'BUTTER RUN':g.id==='books'?'GOLDEN CHAPTER':'THIS WAY UP?'));card.append(art);const content=node('div','adventure-content');content.append(node('small','',g.tag),node('h3','',g.title),node('p','',g.desc));const record=saved.adventures[g.id];content.append(node('div','adventure-meta',record?'Completed / best '+record.best.toFixed(1)+'s':g.points.length+' checkpoints / '+g.reward+' credits'));const b=node('button','place-action',record?'Play again':'Start adventure');b.onclick=()=>start(g.id);content.append(b);card.append(content);grid.append(card);}
   });

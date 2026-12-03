@@ -2,7 +2,7 @@
 
 Run `python serve.py` in this folder, then open http://localhost:8765. Use `python serve.py --port 8766` if that port is already occupied. The launcher handles browser-cancelled media requests without printing disconnect tracebacks; HTTP 304 responses are normal browser caching. The game renders locally with vendored Three.js/WebGL; the supplied cinematic plays by default on the restored character-selection starter. The top toggle switches to a live 3D preview.
 
-The shared open world contains 22 districts: the original eight Weird World districts and all 14 areas adapted from the supplied Blocky World HTML. The imported areas retain their voxel terrain, scenery, characters, vehicles and animations, with a shared camera, movement system, E2-style navigation and local progress. They stream in as you approach and unload at a distance for laptop performance.
+The main map contains eight Weird World places inspired by the supplied game images. The original Blocky World is available separately through the village collection kiosk or Adventures > Blocky World Collection. Its supplied HTML is copied unchanged and runs in its own game frame with all fourteen original worlds.
 
 ## Where the original areas fit
 
@@ -13,7 +13,7 @@ The shared open world contains 22 districts: the original eight Weird World dist
 
 The long inter-area sky bridges and their exit gates have been removed. Local village roads and the original small bridges inside individual areas remain. Fly between distant islands or use map teleporting.
 
-The terrain atlas samples the actual island heightfields and central land cells, with relief shading, coastlines and local roads. It labels all 22 destinations and includes search, drag-to-pan, wheel/button zoom, a north indicator, a metre scale and a player-location control. Click once to preview a place; double-click its map label or destination-list card to teleport. The Teleport here button offers the same action for keyboard and touch users. Set destination still marks a waypoint for manual travel. Teleporting loads the selected area first, finds clear dry ground near its visitor sign, dismounts the player and resets velocity, gravity and camera. The scene pauses while the atlas is open.
+The terrain atlas samples the actual island heightfields and central land cells, with relief shading, coastlines and local roads. It labels the eight Weird World places and includes search, drag-to-pan, wheel/button zoom, a north indicator, a metre scale and a player-location control. Click once to preview a place; double-click its map label or destination-list card to teleport. The Teleport here button offers the same action for keyboard and touch users. Set destination still marks a waypoint for manual travel. Teleporting loads the selected area first, finds clear dry ground near its visitor sign, dismounts the player and resets velocity, gravity and camera. The scene pauses while the atlas is open.
 
 Ride motorcycles around the central districts, or use original trains, cars, rickshaws, sailboats, ferry, dinosaurs, magic book, flying toast, umbrella boat, duck and dragon in their imported areas. Trains follow their original rails. Boats float on local water, and characters can swim in the coastal areas. Flying rides use the shared flight controls and keep their original animated models.
 
@@ -31,7 +31,7 @@ Every district has a green visitor sign. Approach it and press E for its purpose
 - Village Outfitters in Village Shops: buy walking boots for 90 credits (+12% permanent on-foot speed), or deliver a parcel to Euroville for 160 credits.
 - Buttercup Cafe: buy a 25-credit snack for +20% on-foot speed for 60 real seconds. It stacks with boots.
 - Bookkeeper Dispatch: take a book parcel to the original Living Library reception for 180 credits.
-- All 22 districts: start a local exploration, travel 60 m within the district, then return to its sign for a one-time 50-credit reward and an inventory stamp. Only one exploration and one delivery can be active at a time. Active tasks appear on the HUD and in Missions.
+- Weird World visitor signs: start a local exploration, travel 60 m within the district, then return to its sign for a one-time 50-credit reward and an inventory stamp. Only one exploration and one delivery can be active at a time. Active tasks appear on the HUD and in Missions.
 
 Purchases, inventory, completed explorations, deliveries and bike colours save in the browser with existing progress. Delivery parcels are removed on handover, and completed jobs cannot award twice. These use fictional game credits. Service menus pause the scene while open.
 
@@ -53,7 +53,7 @@ References: user-supplied E2World2D ZIP, Blocky World (14 worlds) HTML, screensh
 
 ## Verification
 
-All 14 original area builders and animations were exercised in the browser. The removed inter-area bridges have no remaining geometry, collision surfaces, exit gates or atlas route lines. Browser integration checks cover 22 map destinations, waypoint selection, train movement, car movement, magic-book and dragon flight, ride actions, boat flotation and streamed area loading/unloading. Additional flight checks cover gliding, banking with the rider, boost, field-of-view changes, braking, dives and dismounting; all nine character rigs and all 14 imported builders were checked after the character update. Atlas checks cover all 22 labeled pins, search, single-click previews, real double-click teleporting on map labels and list cards, the teleport button, safe landings at all 22 destinations, mounted teleporting, waypoint setting, zoom, centering and desktop/mobile layouts. Place-service checks cover all 22 signs, gear purchases and disabled repeat purchases, actual motorcycle material changes, snack boosts, delivery handover and single rewards, real movement tracking, exploration claims and save restoration. Motorcycle checks cover real movement, tyre rotation, front steering, rider seat alignment and persistent garage painting. Visual checks cover the village, a streamed town, a night region, dragon flight, lighting modes and map teleporting after styling. Development checks and screenshots are kept in the local `qa/` workspace and are excluded from the distribution.
+Browser checks cover the eight-place Weird World map, small-laptop double-click teleporting, mobile layout, the village collection kiosk, the untouched original fourteen-card selection screen and original world launch. Earlier integration checks also exercised the source area builders and vehicle physics. Adventure checks cover all four checkpoint courses, actual book jumping and dragon takeoff, gravity ascent, replay reward guards, retries, exits and save persistence. Development checks and screenshots are kept in local `qa/` and excluded from the distribution.
 
 Motorcycle flight follows the E2 Island reference: Space toggles sustained flight or landing; Q climbs, Shift descends in flight and brakes on the ground. W/S drive and A/D steer independently of the camera. Takeoff lifts five metres and holds altitude when climb/descent controls are released. C is also available for descent.
 
@@ -69,3 +69,9 @@ Use the gold Adventures button in the world, or choose Play at the relevant visi
 - Upside-down Post: press the original red gravity button, ascend to the underside of Gravity Gardens, then collect five letters while upside down.
 
 The gold marker is your current target; later targets remain softly colored. The objective card shows controls, checkpoint progress, elapsed time, Retry and Leave activity. Timers pause in the journal, map and visitor panels. First completions award credits and a badge; replays improve saved personal bests without duplicating rewards. Leaving a gravity activity restores normal gravity. The cinematic is a visual reference; these courses use real playable voxel geometry and the existing physics.
+
+## Original Blocky World preservation
+
+The main map lists only the eight Weird World places, with Play buttons for their activities; original Blocky World destinations are excluded from its terrain, search and pins. The village kiosk (east of the starting path), the Skyway Garage panel and the Adventures journal open a separate Blocky World Collection launcher. Open original Blocky World loads the supplied HTML in a separate iframe with its original fourteen-card menu, code, controls, artwork and audio. Back to collection returns to the launcher; closing removes the frame and restores Weird World audio. Open full page is also available.
+
+`assets/original-blocky-world.html` is a byte-for-byte copy of the supplied Downloads file. Both SHA-256 hashes are `4907AE0621A3CF1F1037D206965C83FE0472B2F2007DFF3F1768B605B5A7E92D`. The original retains its Google Fonts and cdnjs Three.js dependencies and needs internet access for those resources. No scripts are injected into or edited inside the supplied file.

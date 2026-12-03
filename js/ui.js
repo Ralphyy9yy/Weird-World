@@ -56,7 +56,7 @@ window.WWUI = (() => {
     $('loggedLabel').textContent = `Logged in as ${state.loggedName}.`;
     $('profWalletLbl').textContent = `Wallet ₱${state.wallet.toLocaleString()}`;
     $('walletHud').textContent = `₱${state.wallet.toLocaleString()}`;
-    $('realmCount').textContent = `${state.visitedRealms.size}/${window.WWWorlds.DISTRICTS.length} Districts`;
+    $('realmCount').textContent = `${window.WWWorlds.DISTRICTS.filter(d=>!d.imported&&state.visitedRealms.has(d.id)).length}/8 Weird Places`;
   }
 
   function buildStarterCards() {
@@ -156,14 +156,14 @@ window.WWUI = (() => {
     $('modalTitle').textContent = title;
     const body = $('modalBody');
     window.WWMap?.dispose();
-    $('modalBox').classList.remove('atlas-modal','place-modal','adventure-modal');
+    $('modalBox').classList.remove('atlas-modal','place-modal','adventure-modal','collection-modal','collection-player');
     body.innerHTML = '';
     renderFn(body);
     $('modalBackdrop').hidden = false;
   }
 
   function openMapModal() {
-    openModal('Weird World - World atlas',body=>WWMap.mount(body,engineRef));
+    openModal('Weird World - Games & places',body=>WWMap.mount(body,engineRef));
   }
 
   function openMissionsModal() {

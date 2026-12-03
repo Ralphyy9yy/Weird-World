@@ -43,6 +43,7 @@ window.WWPlaces=(()=>{
    const services=document.createElement('div');services.className='place-services';body.append(services);
    for(const game of window.WWAdventures?.forDistrict(id)||[])buttons(services,'Play '+game.title,()=>WWAdventures.start(game.id));
    if(id==='hub'){
+    buttons(services,'Open Blocky World Collection - 14 original areas',()=>WWCollection.show());
     text(services,'h3','Motorcycle paint shop');text(services,'p','Paint the nearest motorcycle within 50 m. Your colour is saved for this bike. 40 credits per change.');
     for(const [name,color]of [['Ocean blue','#3b91c5'],['Forest green','#438b61'],['Sunset red','#ce6351']])buttons(services,'Paint '+name+' - 40 credits',()=>{
      const station=stations.get(id),bike=world.vehicles.filter(v=>v.type==='motorcycle'&&Math.hypot(v.x-station.x,v.z-station.z)<50).sort((a,b)=>Math.hypot(a.x-station.x,a.z-station.z)-Math.hypot(b.x-station.x,b.z-station.z))[0];
