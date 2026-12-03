@@ -13,6 +13,7 @@ window.WWMultiplayer=(()=>{
   if(!m.active){remove(key);return;}let p=peers.get(key);
   if(p&&p.charId!==m.charId){remove(key);p=null;}
   if(!p){if(peers.size>=32)return;const group=new THREE.Group(),body=WWEntities.createCharacter(m.charId),name=WWEntities.CAST[m.charId].name,tag=label(name);group.add(body,tag);scene.add(group);group.position.set(m.x,m.y,m.z);p={group,body,tag,name,charId:m.charId};peers.set(key,p);badge();}
+  if(m.parachute&&!p.canopy){p.canopy=WWParachute.create();p.group.add(p.canopy);}if(p.canopy)p.canopy.visible=!!m.parachute;
   Object.assign(p,{target:m,last:Date.now(),loc:WWWorlds.DISTRICTS.find(d=>d.id===m.realm)?.name||'Open Meadows'});
   if(p.mount!==m.mount){if(p.ride)p.group.remove(p.ride);p.ride=null;p.mount=m.mount;if(['motorcycle','hoverbike','dragon'].includes(m.mount)){p.ride=m.mount==='dragon'?WWEntities.createDragon(2.0125):m.mount==='motorcycle'?WWEntities.createMotorcycle('#236a73'):WWEntities.createHoverbike();p.group.add(p.ride);}}
  }

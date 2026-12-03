@@ -17,6 +17,7 @@
 
   const scene = new THREE.Scene();
   const bikeEffects=WWBikeEffects(scene);
+  const parachute=WWParachute.controller(scene);
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 1100);
 
   const finish=WWRenderFactory(renderer,scene,camera);
@@ -126,6 +127,7 @@
     if(waypoint) UI.showBanner('DESTINATION SET',waypoint.name + ' - Find the green visitor sign; press E');
   }
   function teleportTo(id){
+    parachute.reset();
     const d=W.DISTRICTS.find(d=>d.id===id);if(!d)return false;
     try{if(d.imported)currentRealm.imported.load(d);}catch(error){UI.showBanner('TRAVEL UNAVAILABLE','This area could not load. Try again.');return false;}
     const anchor=window.WWPlaces?.getStation(id)||d.entry||{x:d.x,y:0,z:d.z};let landing=null;
@@ -532,6 +534,7 @@
       player.vy -= 26 * player.gravityDir * dt;
     }
 
+    parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
     const blocked = (x,z) => currentRealm.nativeBlocked?.(x,z,player.y) || (currentRealm.solids || []).some(s => player.y < s.top && player.y+1.8 > s.bottom && Math.abs(x-s.x) < s.hw+.35 && Math.abs(z-s.z) < s.hd+.35);
     if (!blocked(player.x+player.vx*dt,player.z)) player.x += player.vx*dt;
     if (!blocked(player.x,player.z+player.vz*dt)) player.z += player.vz*dt;
@@ -587,6 +590,7 @@
     window.WWPlaces?.update(player,dt);
     window.WWAdventures?.update(player,dt);
 
+    parachute.update(player,dt,t);
     // Update Player / Mount Mesh
     if (player.mount) {
       const m = player.mount;
@@ -720,13 +724,14 @@
     },
     resetAdventureGravity(){player.gravityDir=1;player.vy=0;},
     enterPlay(){
+      parachute.reset();
       player.mount=null;[player.x,player.y,player.z]=currentRealm.meta.spawn;player.vx=player.vy=player.vz=0;player.ry=Math.PI;player.gravityDir=1;player.onGround=false;cam.yaw=0;cam.pitch=.2;setWaypoint(null);engineApi.preparePlayCamera();
     },
     setPlayerChar,
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
     teleportTo,
-    networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,realm:realmId,active:!document.body.classList.contains("titleOn")}),
+    networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
     captureMap(bounds){return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,bounds,topDown:true,width:960,height:1005,hide:[cloudGroup,skyDome]});},
     inspectWorld: () => ({districts:W.DISTRICTS.length,bridgeSegments:currentRealm.imported?.bridges.length||0,mapRoutes:W.MAP_ROUTES.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
@@ -743,6 +748,7 @@
   engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,gravity:player.gravityDir,grounded:player.onGround,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,swimming:!!player.swimming,dragon:{speed:dragonFlight.speed,bank:dragonFlight.bank,pitch:dragonFlight.pitch,glide:dragonFlight.glide,heading:player.ry,fov:camera.fov,riderRoll:player.mesh.rotation.z},keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
     capturePreview(id){const district=W.DISTRICTS.find(d=>d.id===id&&!d.imported);return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,district,hide:[cloudGroup,skyDome]}).toDataURL('image/jpeg',.9);},
+    parachute:()=>parachute.state(),
     cameraState(){return {pitch:cam.pitch,yaw:cam.yaw,x:camera.position.x,y:camera.position.y,z:camera.position.z,up:camera.up.y,ground:getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y))};},
     startScene(){return {spawn:currentRealm.meta.spawn,oldBike:currentRealm.vehicles.filter(v=>v.type==='hoverbike').map(v=>({x:v.x,y:v.y,z:v.z})),sam:currentRealm.npcs.filter(n=>n.charId==='sam').map(n=>({x:n.x,y:n.y,z:n.z})),dragon:currentRealm.vehicles.filter(v=>v.type==='dragon'&&!v.sourceId).map(v=>({scale:v.mesh.scale.y,seatY:v.mesh.userData.seatY}))};},
     adventurePosition(x,y,z,gravity=1){player.x=x;player.y=y;player.z=z;player.vx=player.vy=player.vz=0;player.gravityDir=gravity;player.onGround=true;},

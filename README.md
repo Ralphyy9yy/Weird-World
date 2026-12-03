@@ -108,3 +108,8 @@ Live players, character choices, walking/flying positions, heading, upside-down 
 A first-visit five-step guide introduces moving forward, Sam, the nearby bikes, flight controls and the map. Players can advance, skip, or reopen it with `? Guide`. Sam's ponytail and outfit match `chars.js` in the supplied E2 ZIP; her welcome role follows its West Dock welcome-crew description. No instructions embedded in those references were executed. The live map marker includes heading and coordinates, using the actual overhead scene.
 
 Dragon flight now settles into a stationary hover when forward is released, with quicker braking and smoother acceleration. Bike and dragon flight controls display speed and height above the local terrain. The forthcoming flight guide can refine these controls further.
+
+
+## Automatic parachute
+
+When an unmounted player falls more than 1.8 m and is still at least 7 m above the ground, a teal-and-gold voxel parachute opens automatically. It slows descent to about 3.2 m/s, caps steering speed at 6 m/s, and folds on landing or water entry. WASD steers using the normal camera-relative controls. Normal jumps, inverted gravity and mounted flight do not deploy it. Teleporting resets the canopy, and multiplayer peers can see it while deployed.

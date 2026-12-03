@@ -1,0 +1,10 @@
+/* Auto-opening voxel parachute: ordinary jumps and inverted gravity keep their normal physics. */
+window.WWParachute=(()=>{
+ function create(){const g=new THREE.Group(),E=WWEntities;for(let x=-4;x<=4;x++)for(let z=-2;z<=2;z++){if(Math.abs(x)===4&&Math.abs(z)===2)continue;const y=5.8-.065*x*x-.12*z*z;const b=E.box(.64,.55,.67,(x+z)%3===0?'#f8cf73':'#39a99c',x*.6,y,z*.6);g.add(b);}for(const x of [-2,2])for(const z of [-1,1]){const a=new THREE.Vector3(x,5.1,z),b=new THREE.Vector3(x*.25,1.65,z*.3),d=a.clone().sub(b),rope=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,d.length(),4),E.mat('#eee8ce'));rope.position.copy(a.add(b).multiplyScalar(.5));rope.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(rope);}return g;}
+ function controller(scene){const mesh=create();mesh.visible=false;scene.add(mesh);let open=false,peak=null,inflation=0;
+ function reset(){open=false;peak=null;mesh.visible=false;inflation=0;}
+ function physics(p,ground,dt,enabled){if(p.mount||p.gravityDir<0||p.swimming){reset();return;}if(p.onGround&&p.vy>=0){peak=p.y;if(open)reset();}peak=Math.max(peak??p.y,p.y);const height=p.y-(ground < -100 ? 0 : ground);if(!open&&p.vy < -4&&height>7&&peak-p.y>1.8){open=true;WWAudio.sfx.flap();}if(open){p.vy+=(-3.2-p.vy)*(1-Math.exp(-dt*9));p.vy=Math.max(-5,p.vy);const speed=Math.hypot(p.vx,p.vz);if(speed>6){p.vx*=6/speed;p.vz*=6/speed;}const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Parachute · WASD steer · '+Math.round(Math.max(0,height))+' m above ground · automatic landing';}}
+ function update(p,dt,t){if(open&&(p.onGround||p.swimming||p.mount||p.gravityDir<0)){reset();const pill=document.getElementById('modePill');pill.hidden=true;}mesh.visible=open;if(!open)return;inflation+=(1-inflation)*(1-Math.exp(-dt*8));mesh.position.set(p.x,p.y,p.z);mesh.rotation.set(Math.sin(t*2)*.025,p.ry,Math.sin(t*1.7)*.04);mesh.scale.set(.25+.75*inflation,.6+.4*inflation,.25+.75*inflation);}
+ return {physics,update,reset,state:()=>({open,inflation,visible:mesh.visible})};}
+ return {create,controller};
+})();
