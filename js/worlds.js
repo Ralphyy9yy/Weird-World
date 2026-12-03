@@ -134,16 +134,16 @@ window.WWWorlds = (() => {
 
       // Vehicles from the video: Hoverbike, Blue Scooter & Rideable Dragon
       const bike = E.createHoverbike();
-      bike.position.set(0, 0, 12);
+      bike.position.set(0, 0, 17.5);
       group.add(bike);
-      vehicles.push({ mesh: bike, type: 'hoverbike', x: 0, y: 0, z: 12, ry: Math.PI, speed: 0, maxSpeed: 26 });
+      vehicles.push({ mesh: bike, type: 'hoverbike', x: 0, y: 0, z: 17.5, ry: Math.PI, speed: 0, maxSpeed: 26 });
 
       const scooter = E.createScooter();
       scooter.position.set(7, 0, 10);
       group.add(scooter);
       vehicles.push({ mesh: scooter, type: 'scooter', x: 7, y: 0, z: 10, ry: -0.6, speed: 0, maxSpeed: 16 });
 
-      const rideDragon = E.createDragon(1.15, '#2dd4bf', '#c084fc');
+      const rideDragon = E.createDragon(2.0125, '#2dd4bf', '#c084fc');
       rideDragon.position.set(-9, 0, 12);
       group.add(rideDragon);
       vehicles.push({ mesh: rideDragon, type: 'dragon', x: -9, y: 0, z: 12, ry: 0.4, speed: 0, maxSpeed: 24, canFly: true });

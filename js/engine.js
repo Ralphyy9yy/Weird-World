@@ -66,7 +66,7 @@
 
   // Player state
   const player = {
-    x: 0, y: 2, z: 18,
+    x: 0, y: .2, z: 26,
     vx: 0, vy: 0, vz: 0,
     ry: Math.PI,
     onGround: false,
@@ -77,7 +77,7 @@
   };
 
   // Camera orbit state (smooth for both mouse drag & laptop trackpad)
-  const cam = { yaw: Math.PI, pitch: 0.16, dist: 12.5, dragging: false, lastX: 0, lastY: 0 };
+  const cam = { yaw: 0, pitch: 0.2, dist: 12.5, dragging: false, lastX: 0, lastY: 0 };
 
   // Dragon flight keeps heading and momentum separate from the orbit camera.
   const dragonFlight={owner:null,speed:0,bank:0,pitch:0,glide:0,flap:0,phase:0};
@@ -161,6 +161,7 @@
 
   function toggleGravityFlip() {
     player.gravityDir *= -1;
+    player.onGround=false;
     A.sfx.gravity();
     player.vy = -player.gravityDir * 8;
     UI.completeMission('flip_gravity');
@@ -331,15 +332,15 @@
   });
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas) {
-      cam.yaw -= e.movementX * 0.0032;
-      cam.pitch = Math.max(-0.35, Math.min(1.15, cam.pitch + e.movementY * 0.0028));
+      cam.yaw -= e.movementX * 0.0032 * player.gravityDir;
+      cam.pitch = Math.max(0.12, Math.min(1.15, cam.pitch + e.movementY * 0.0028));
     } else if (cam.dragging) {
       const dx = e.clientX - cam.lastX;
       const dy = e.clientY - cam.lastY;
       cam.lastX = e.clientX;
       cam.lastY = e.clientY;
-      cam.yaw -= dx * 0.0055;
-      cam.pitch = Math.max(-0.35, Math.min(1.15, cam.pitch + dy * 0.0045));
+      cam.yaw -= dx * 0.0055 * player.gravityDir;
+      cam.pitch = Math.max(0.12, Math.min(1.15, cam.pitch + dy * 0.0045));
     }
   });
   window.addEventListener('mouseup', () => { cam.dragging = false; });
@@ -416,8 +417,8 @@
 
     // Laptop keyboard camera turn fallback (Q/Z or J/L)
     if (!UI.isModalOpen()) {
-      if (keys['q'] && player.mount?.type!=='motorcycle') cam.yaw += dt * 2.1;
-      if (keys['z']) cam.yaw -= dt * 2.1;
+      if (keys['q'] && player.mount?.type!=='motorcycle') cam.yaw += dt * 2.1 * player.gravityDir;
+      if (keys['z']) cam.yaw -= dt * 2.1 * player.gravityDir;
     }
 
     const ridingRail=!!player.mount?.isRail;
@@ -439,7 +440,7 @@
 
     // Camera-relative movement direction
     const forwardX = -Math.sin(cam.yaw), forwardZ = -Math.cos(cam.yaw);
-    const rightX = Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
+    const rightX = Math.cos(cam.yaw)*player.gravityDir, rightZ = -Math.sin(cam.yaw)*player.gravityDir;
     const moveX = (forwardX * -inZ + rightX * inX);
     const moveZ = (forwardZ * -inZ + rightZ * inX);
 
@@ -477,7 +478,7 @@
       bike.flightHeld=flightPressed;
       const braking=enabled&&sprinting&&!bike.bikeFlying;
       const target=braking?0:throttle>0.05?(bike.bikeFlying?20:14)*(1-Math.abs(turn)*.22):throttle<-.05?(bike.driveSpeed>.1?0:-3):0;
-      const rate=braking?26:throttle<0&&bike.driveSpeed>0?22:throttle>0?7:8;
+      const rate=braking?26:throttle<0&&bike.driveSpeed>0?22:throttle>0?18:8;
       bike.driveSpeed+=Math.sign(target-bike.driveSpeed)*Math.min(Math.abs(target-bike.driveSpeed),rate*dt);
       bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
       player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
@@ -556,11 +557,12 @@
       }
     } else {
       // Upside-down ceiling clamp in Gravity Flip Town
-      if (player.y >= 19.5) {
-        player.y = 19.5;
+      if (player.y >= 20.5) {
+        player.y = 20.5;
         player.vy = 0;
         player.onGround = true;
-      }
+      } else player.onGround=false;
+      if(Math.abs(player.x)>18||Math.abs(player.z-85)>18){player.gravityDir=1;player.vy=0;player.onGround=false;}
     }
 
     // Water / Boat float or Void Respawn
@@ -683,13 +685,17 @@
     const flightRatio=ridingDragon?Math.min(1,horizSpeed/30):ridingBike&&player.mount.bikeFlying?Math.min(1,horizSpeed/24)*.6:0;
     const targetFov=65+flightRatio*(sprinting?12:7);
     camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-dt*2));camera.updateProjectionMatrix();
-    const camTargetY=player.y+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1:1.8)*player.gravityDir;
-    const chaseDistance=cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3:0);
-    const chasePitch=cam.pitch+(ridingDragon?dragonFlight.pitch*.3:0);
+    const dragonScale=ridingDragon?player.mount.mesh.scale.y/1.15:1;
+    const camTargetY=player.y+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1*dragonScale:1.8)*player.gravityDir;
+    const chaseDistance=cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3+Math.max(0,dragonScale-1)*5:0);
+    cam.pitch=Math.max(.12,Math.min(1.15,cam.pitch));
+    const chasePitch=Math.max(.12,cam.pitch+(ridingDragon?dragonFlight.pitch*.3:0));
     const cx=player.x+Math.sin(cam.yaw)*Math.cos(chasePitch)*chaseDistance;
     const cy=camTargetY+Math.sin(chasePitch)*chaseDistance*player.gravityDir;
     const cz=player.z+Math.cos(cam.yaw)*Math.cos(chasePitch)*chaseDistance;
     camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.exp(-dt*(ridingDragon?4:10)));
+    if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y))+.6);
+    else camera.position.y=Math.min(camera.position.y,19.9);
     const roll=ridingDragon?dragonFlight.bank*.18:0;
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
     camera.lookAt(player.x+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),camTargetY,player.z+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));
@@ -710,6 +716,9 @@
       cam.yaw=0;cam.pitch=.3;engineApi.preparePlayCamera();return true;
     },
     resetAdventureGravity(){player.gravityDir=1;player.vy=0;},
+    enterPlay(){
+      player.mount=null;[player.x,player.y,player.z]=currentRealm.meta.spawn;player.vx=player.vy=player.vz=0;player.ry=Math.PI;player.gravityDir=1;player.onGround=false;cam.yaw=0;cam.pitch=.2;setWaypoint(null);engineApi.preparePlayCamera();
+    },
     setPlayerChar,
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
@@ -726,8 +735,10 @@
   };
 
   window.WWEngine = engineApi;
-  engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,gravity:player.gravityDir,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,swimming:!!player.swimming,dragon:{speed:dragonFlight.speed,bank:dragonFlight.bank,pitch:dragonFlight.pitch,glide:dragonFlight.glide,heading:player.ry,fov:camera.fov,riderRoll:player.mesh.rotation.z},keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
+  engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,gravity:player.gravityDir,grounded:player.onGround,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,swimming:!!player.swimming,dragon:{speed:dragonFlight.speed,bank:dragonFlight.bank,pitch:dragonFlight.pitch,glide:dragonFlight.glide,heading:player.ry,fov:camera.fov,riderRoll:player.mesh.rotation.z},keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
+    cameraState(){return {pitch:cam.pitch,yaw:cam.yaw,x:camera.position.x,y:camera.position.y,z:camera.position.z,up:camera.up.y,ground:getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y))};},
+    startScene(){return {spawn:currentRealm.meta.spawn,oldBike:currentRealm.vehicles.filter(v=>v.type==='hoverbike').map(v=>({x:v.x,y:v.y,z:v.z})),sam:currentRealm.npcs.filter(n=>n.charId==='sam').map(n=>({x:n.x,y:n.y,z:n.z})),dragon:currentRealm.vehicles.filter(v=>v.type==='dragon'&&!v.sourceId).map(v=>({scale:v.mesh.scale.y,seatY:v.mesh.userData.seatY}))};},
     adventurePosition(x,y,z,gravity=1){player.x=x;player.y=y;player.z=z;player.vx=player.vy=player.vz=0;player.gravityDir=gravity;player.onGround=true;},
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
     mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(['toast','cloud','clothespin'].includes(v.type))v.flightSpeed=0;if(v.native?.onEnter)v.native.onEnter(v.native);},

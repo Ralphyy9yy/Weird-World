@@ -60,7 +60,7 @@
     g.userData={seatY:1.29,seatPoint,wheels,wheelRadius:.54,frontAssembly:front,paintPanels,type:'motorcycle'};return g;
   };
   W.buildRealm=()=>{
-    const world={meta:{...W.REALMS[0],name:'Weird World!',sub:'One open world · walk, ride and fly',bg:0x87cfe9,fog:0xb8dfe7,waterY:-9,spawn:[0,1.5,18]},group:new THREE.Group(),colliders:[],ramps:[],vehicles:[],npcs:[],interactables:[],collectibles:[],animated:[],dragons:[],solids:[],chunks:[],districts};
+    const world={meta:{...W.REALMS[0],name:'Weird World!',sub:'One open world · walk, ride and fly',bg:0x87cfe9,fog:0xb8dfe7,waterY:-9,spawn:[0,.2,26]},group:new THREE.Group(),colliders:[],ramps:[],vehicles:[],npcs:[],interactables:[],collectibles:[],animated:[],dragons:[],solids:[],chunks:[],districts};
     const root=world.group;
     const inst=(items,size,color)=>{
       if(!items.length)return;
@@ -100,7 +100,13 @@
       const bike=E.createMotorcycle(d.id==='hub'?'#236a73':'#375b60');bike.position.set(d.x+4,0,d.z+24);root.add(bike);world.vehicles.push({mesh:bike,type:'motorcycle',x:d.x+4,y:0,z:d.z+24,ry:Math.PI,maxSpeed:30,speed:0});
     }
     // A motorcycle and dragon are both easy to reach from the starting path.
-    const welcomeBike=E.createMotorcycle('#236a73');welcomeBike.position.set(2,0,18);root.add(welcomeBike);world.vehicles.push({mesh:welcomeBike,type:'motorcycle',x:2,y:0,z:18,ry:Math.PI,maxSpeed:30,speed:0});
+    const welcomeBike=E.createMotorcycle('#236a73');welcomeBike.position.set(3,0,19);root.add(welcomeBike);world.vehicles.push({mesh:welcomeBike,type:'motorcycle',x:3,y:0,z:19,ry:Math.PI,maxSpeed:30,speed:0});
+    const sam=E.createCharacter('sam');sam.position.set(-2.4,0,18.5);sam.rotation.y=.3;root.add(sam);
+    world.npcs.push({mesh:sam,charId:'sam',name:'Sam',x:-2.4,y:0,z:18.5,lines:[
+      'Hi! I am Sam. The cyan hoverbike just ahead is yours to try. Walk up and press E to ride.',
+      'WASD moves and steers the hoverbike. The teal motorcycle beside it can fly: Space toggles flight, Q climbs and Shift descends.',
+      'Our friendly dragon is on the left. Press E beside the dragon to ride, Space to climb and C to descend. Open Adventures for a guided flight!'
+    ]});world.animated.push(t=>E.animateCharacter(sam,t,0,false));
     // Elevated scenic loop: accessible by road ramps and by flight.
     for(const x of [-130,130]){
       const ridge=E.box(15,7,220,'#8a987b',x,1.5,-5);root.add(ridge);root.add(E.box(15,.3,220,'#84b35c',x,5.15,-5));world.colliders.push({x,z:-5,hw:7.5,hd:110,topY:5.3});

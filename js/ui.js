@@ -266,9 +266,11 @@ window.WWUI = (() => {
       A.ensure();
       A.startMusic(engineRef.getCurrentTrack());
       A.sfx.portal();
-      engineRef.preparePlayCamera();
+      engineRef.enterPlay();
       document.getElementById('introVideo').pause();
       document.body.classList.remove('titleOn');
+      $('hudL').hidden=false;$('hudR').hidden=false;
+      $('ctrlBar').hidden=false;
       showBanner('WELCOME TO WEIRD WORLD', (E.CAST[state.charId] || E.CAST.dave).name + ' entered!');
     });
 
