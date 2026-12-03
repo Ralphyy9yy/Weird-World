@@ -1,0 +1,7 @@
+﻿.tools/
+qa/
+reference-e2/
+publish/
+*.zip
+.DS_Store
+Thumbs.db

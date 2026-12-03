@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>E2 World 3D — Weird World Voxel Edition</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="titleOn">
+  <canvas id="c"></canvas>
+
+  <!-- STARTER PAGE (E2 World style) -->
+  <div id="starter">
+    <video hidden id="introVideo" muted loop playsinline preload="metadata" poster="assets/world-intro.jpg" aria-label="Cinematic introduction from the supplied reference video"><source src="assets/world-intro.mp4" type="video/mp4"></video><div class="starter-sky"></div><div class="starter-top"><span class="tiny-brand">✦ WEIRD WORLD</span><button id="sceneToggle" class="edition" type="button" title="Switch between the cinematic introduction and the live 3D world">LIVE 3D WORLD · VIEW CINEMATIC</button><button id="titleSound" type="button">♫ Enable sound</button></div>
+    <div class="starter-content">
+      <div class="starter-logo">
+        <span class="logo-e2">WEIRD</span> <span class="logo-world">WORLD!</span>
+        <div class="logo-sub">YOUR NEXT GREAT LITTLE ADVENTURE</div>
+      </div>
+
+      <p class="welcome-line">One big world. Walk anywhere. Ride motorcycles. Fly dragons.</p><div class="choose-pill">✦ Choose your character ✦</div>
+
+      <div id="charPick" class="char-grid"></div>
+
+      <button id="moreCharsBtn" class="more-chars-btn" type="button">
+        <span>More characters</span>
+        <span class="chev"></span>
+      </button>
+      <div id="charPickMore" class="char-grid char-grid-more" hidden></div>
+
+      <button id="enterWorldBtn" class="enter-btn" type="button">
+        Let’s explore
+      </button>
+
+      <div class="logged-row">
+        <span id="loggedLabel">Logged in as Dave.</span>
+        <button id="logoutBtn" class="logout-pill" type="button">Log out</button>
+      </div>
+    </div>
+
+    <div class="starter-ver">E2 WORLD INSPIRED · VOXEL ADVENTURE</div>
+    <div class="starter-hint">
+      Move with WASD or Arrow keys · Drag to look · Q / Z to orbit · Shift to run · E to interact, ride vehicles, hoverbike &amp; dragons · M for map · T for chat
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hudL">
+    <div id="placeName" class="place-title">Weird World Hub</div>
+    <div class="hud-pills">
+      <div id="progPill" class="pill hud-pill">
+        <span id="walletHud">₱1,359</span> · <span id="realmCount">1/8 Districts</span>
+      </div>
+      <div id="modePill" class="pill hud-pill mode-pill" hidden></div>
+    </div>
+  </div>
+
+  <!-- TOP-RIGHT CIRCULAR NAVIGATION (Exact E2 World style) -->
+  <div id="hudR">
+    <button id="btnChat" class="nav-circle" type="button" title="E2 Chat (T)" aria-label="Open Chat">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    </button>
+    <button id="btnPeople" class="nav-circle" type="button" title="Who's playing (P)" aria-label="Who is playing">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span id="peopleBadge" class="nav-badge">1</span>
+    </button>
+    <button id="btnMap" class="nav-circle" type="button" title="World Map (M)" aria-label="Open Map">
+      <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+    </button>
+    <button id="btnFull" class="nav-circle" type="button" title="Fullscreen (F)" aria-label="Toggle Fullscreen">
+      <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    </button>
+    <button id="btnAvatar" class="nav-avatar" type="button" title="Profile & Menu" aria-label="Open Profile Menu">
+      <canvas id="hudAvatarCv" width="48" height="48"></canvas>
+    </button>
+  </div>
+
+  <!-- PROFILE POPOVER (Matches screenshot) -->
+  <div id="profilePopover" class="popover-card" hidden>
+    <div class="prof-header">
+      <canvas id="profAvatarCv" class="prof-avatar" width="64" height="64"></canvas>
+      <div class="prof-meta">
+        <div id="profName" class="prof-name">Dave</div>
+        <div id="profSub" class="prof-sub">Playing as Dave · logged in as Dave</div>
+      </div>
+      <div class="prof-actions">
+        <button id="profEditBtn" class="prof-icon-btn" type="button" title="Edit name / character">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <button id="profThemeBtn" class="prof-icon-btn" type="button" title="Cycle Time of Day / Lighting">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button id="profMuteBtn" class="prof-icon-btn" type="button" title="Toggle Sound / Music">
+          <svg id="muteIconOn" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="muteIconOff" viewBox="0 0 24 24" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="prof-menu">
+      <button class="prof-row" id="rowWallet" type="button">
+        <span class="prof-row-ic">
+          <svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        </span>
+        <span class="prof-row-lbl" id="profWalletLbl">Wallet ₱1,359</span>
+        <span class="prof-chev">›</span>
+      </button>
+      <button class="prof-row" id="rowMissions" type="button">
+        <span class="prof-row-ic">
+          <svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+        </span>
+        <span class="prof-row-lbl">Missions</span>
+        <span class="prof-chev">›</span>
+      </button>
+      <button class="prof-row" id="rowInventory" type="button">
+        <span class="prof-row-ic">
+          <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <span class="prof-row-lbl">Inventory</span>
+        <span class="prof-chev">›</span>
+      </button>
+      <button class="prof-row" id="rowSwitch" type="button">
+        <span class="prof-row-ic">
+          <svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </span>
+        <span class="prof-row-lbl">Switch account / log out</span>
+        <span class="prof-chev">›</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- PEOPLE / FRIENDS PANEL -->
+  <div id="peoplePopover" class="popover-card small-pop" hidden>
+    <div class="pop-title-row">
+      <span>Who's playing</span>
+      <button class="pop-close" data-close="peoplePopover" type="button">×</button>
+    </div>
+    <div id="peopleList" class="people-list"></div>
+  </div>
+
+  <!-- E2 CHAT MODAL (Matches screenshot) -->
+  <div id="chatModal" class="chat-card" hidden>
+    <div class="chat-header">
+      <span>E2 Chat</span>
+      <button id="chatClose" class="chat-close" type="button" title="Close chat">×</button>
+    </div>
+    <div id="chatMessages" class="chat-messages"></div>
+    <form id="chatForm" class="chat-input-row">
+      <input id="chatInput" type="text" placeholder="Say something..." autocomplete="off" maxlength="160">
+      <button id="chatSend" class="chat-send-btn" type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- GENERIC SUB-MODAL (Wallet, Missions, Inventory, World Map) -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div id="modalBox" class="modal-box">
+      <div class="modal-head">
+        <h2 id="modalTitle">Modal</h2>
+        <button id="modalClose" class="pop-close" type="button">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- INTERACTION PROMPT & DIALOG -->
+  <button id="prompt" class="pill" type="button" hidden><kbd>E</kbd><span id="promptText">Interact</span></button>
+  <div id="banner"><small id="bannerSub">WEIRD WORLD</small><b id="bannerTitle">Floating Kingdom</b></div>
+
+  <div id="dialog" hidden>
+    <canvas id="dFace" width="72" height="72"></canvas>
+    <div>
+      <div id="dName">NPC</div>
+      <div id="dText">Hello!</div>
+    </div>
+    <div class="d-hint">Click or press E</div>
+  </div>
+
+  <!-- DESKTOP / LAPTOP CONTROLS BAR (Compact, toggleable with H) -->
+  <button id="journeyHUD" type="button" title="Open the world map">Explore Weird World · M for map</button>
+  <div id="ctrlBar">
+    <span><kbd>WASD</kbd> Move</span>
+    <span><kbd>Drag</kbd> / <kbd>Q Z</kbd> Look</span>
+    <span><kbd>Space</kbd> Jump / Ascend</span>
+    <span><kbd>Shift</kbd> Sprint / Boost</span>
+    <span><kbd>E</kbd> Ride / Talk</span>
+    <span><kbd>C</kbd> Descend</span>
+    <span><kbd>M</kbd> Map</span>
+    <span><kbd>H</kbd> Hide UI</span>
+  </div>
+
+  <!-- TOUCH / LAPTOP ON-SCREEN CONTROLS -->
+  <div id="stick"><div id="knob"></div></div>
+  <button id="bAct" type="button">ACT</button>
+  <button id="bJump" type="button">JUMP</button>
+
+  <div id="fade"></div>
+
+  <!-- Three.js r128 -->
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/reference-art.js"></script>
+  <script src="js/worlds.js"></script>
+  <script src="js/polish.js"></script>
+  <script src="js/connected.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/render-finish.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
