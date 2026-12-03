@@ -21,7 +21,7 @@ Ride motorcycles around the central districts, or use original trains, cars, ric
 
 The playable scene uses the starting-page film as its visual reference: warm directional sunlight, softer blue-and-gold skies, layered voxel clouds, olive foliage, hanging cliff vines, fine grass tufts, stone masonry and timber grain. A material pass styles both the central landscape and streamed imported areas. Contact shading, subtle highlight glow and restrained colour grading add depth. Visitor signs are smaller to fit the scenery. The cinematic remains a prerecorded reference; the playable world is procedural WebGL geometry.
 
-The motorcycles now follow the intro bike: a dark reinforced frame, teal paint panels, cyan accents and headlight, chunky treaded tyres, detailed suspension, engine fins and exhaust. The front assembly steers, both wheels rotate around their axles, and the rider follows the seat and leans through turns. Garage colours remain persistent.
+The motorcycles now follow the intro bike: a dark reinforced frame, teal paint panels, cyan accents and headlight, chunky treaded tyres, detailed suspension, engine fins and exhaust. W accelerates, S brakes and reverses slowly after stopping, and A/D steer relative to the bike. Releasing the throttle slows to a stop; Space applies a stronger brake. Default speed is 14 m/s (20 with Shift), with gentler acceleration and a camera that follows behind. Mouse orbit does not change the driving direction. The front assembly steers, both wheels rotate around their axles, and the rider follows the seat and leans through turns. Garage colours remain persistent.
 
 ## Things to do in each place
 

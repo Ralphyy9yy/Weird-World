@@ -234,7 +234,7 @@
         activePrompt = {
           label: 'Ride ' + v.type.charAt(0).toUpperCase() + v.type.slice(1),
           action: () => {
-            player.mount = v;
+            player.mount = v;if(v.type==='motorcycle'){v.driveSpeed=0;v.steerAngle=0;cam.yaw=v.ry+Math.PI;}
             player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;
             if(v.native?.onEnter)v.native.onEnter(v.native);
             A.sfx.mount();
@@ -427,6 +427,7 @@
       if (keys['a'] || keys['arrowleft']) inX -= 1;
       if (keys['d'] || keys['arrowright']) inX += 1;
     }
+    const bikeTurn=Math.max(-1,Math.min(1,inX)),bikeThrottle=Math.max(-1,Math.min(1,-inZ));
     const inLen = Math.hypot(inX, inZ);
     if (inLen > 1) { inX /= inLen; inZ /= inLen; }
 
@@ -439,8 +440,8 @@
     const moveX = (forwardX * -inZ + rightX * inX);
     const moveZ = (forwardZ * -inZ + rightZ * inX);
 
-    const ridingDragon=player.mount?.type==='dragon';
-    document.getElementById('modePill').classList.toggle('dragon-flight-pill',ridingDragon);
+    const ridingDragon=player.mount?.type==='dragon',ridingBike=player.mount?.type==='motorcycle';
+    document.getElementById('modePill').classList.toggle('dragon-flight-pill',ridingDragon||ridingBike);
     if(ridingDragon){
       if(dragonFlight.owner!==player.mount){Object.assign(dragonFlight,{owner:player.mount,speed:0,bank:0,pitch:0,glide:0,flap:0,phase:0,vertical:0});cam.yaw=player.ry+Math.PI;}
       const airborne=player.y>getGroundY(player.x,player.z,player.y)+.8;
@@ -458,6 +459,17 @@
       if(airborne&&!dragonFlight.glide&&beat!==dragonFlight.flap)A.sfx.flap();
       dragonFlight.flap=beat;
       const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Dragon flight | W speed / S brake | A/D bank | Space climb / C dive | Shift boost';
+    } else if(ridingBike){
+      const bike=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
+      const throttle=enabled?bikeThrottle:0,turn=enabled?bikeTurn:0;
+      bike.driveSpeed=Number.isFinite(bike.driveSpeed)?bike.driveSpeed:0;
+      const target=keys[' ']?0:throttle>0.05?(sprinting?20:14)*(1-Math.abs(turn)*.22):throttle<-.05?(bike.driveSpeed>.1?0:-3):0;
+      const rate=keys[' ']?26:throttle<0&&bike.driveSpeed>0?22:throttle>0?7:8;
+      bike.driveSpeed+=Math.sign(target-bike.driveSpeed)*Math.min(Math.abs(target-bike.driveSpeed),rate*dt);
+      bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
+      player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
+      player.vx=Math.sin(player.ry)*bike.driveSpeed;player.vz=Math.cos(player.ry)*bike.driveSpeed;
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Motorcycle | W accelerate | S brake / reverse | A/D steer | Space brake | Shift boost';
     } else if (inLen > 0.05 && !ridingRail) {
       const response = player.mount?.type === 'motorcycle' ? 1-Math.exp(-dt*4) : 1;
       player.vx += (moveX*baseSpeed-player.vx)*response;
@@ -489,7 +501,7 @@
         dragonFlight.pitch+=(-Math.atan2(player.vy,Math.max(9,dragonFlight.speed))*.65-dragonFlight.pitch)*(1-Math.exp(-dt*3));
       }
     } else {
-      if (keys[' '] && player.onGround) {
+      if (keys[' '] && player.onGround && !ridingBike) {
         player.vy = 11.5 * player.gravityDir;
         player.onGround = false;
         A.sfx.jump();
@@ -571,7 +583,7 @@
       player.mesh.userData.body.rotation.x=ridingDragon?.22:m.type==='motorcycle'?.18:0;
 
       if (m.type === 'motorcycle') {
-        m.mesh.userData.wheels.forEach(w=>w.rotation.x += horizSpeed*dt/(m.mesh.userData.wheelRadius||.54));
+        m.mesh.userData.wheels.forEach(w=>w.rotation.x += (m.driveSpeed??horizSpeed)*dt/(m.mesh.userData.wheelRadius||.54));
         A.updateEngine(true,horizSpeed/30);
       } else if (m.type === 'hoverbike') {
         const u = m.mesh.userData;
@@ -644,8 +656,8 @@
     cloudGroup.rotation.y += dt * 0.008;
 
     // Chase the dragon's heading; mouse drag and Q/Z still allow a free look.
-    if(ridingDragon&&!cam.dragging&&!keys['q']&&!keys['z']&&!document.pointerLockElement){
-      let delta=player.ry+Math.PI-cam.yaw;delta=Math.atan2(Math.sin(delta),Math.cos(delta));cam.yaw+=delta*(1-Math.exp(-dt*2.3));
+    if((ridingDragon||ridingBike)&&!cam.dragging&&!keys['q']&&!keys['z']&&!document.pointerLockElement){
+      let delta=player.ry+Math.PI-cam.yaw;delta=Math.atan2(Math.sin(delta),Math.cos(delta));cam.yaw+=delta*(1-Math.exp(-dt*(ridingBike?3.2:2.3)));
     }
     const flightRatio=ridingDragon?Math.min(1,horizSpeed/30):0;
     const targetFov=65+flightRatio*(sprinting?12:7);
@@ -659,7 +671,7 @@
     camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.exp(-dt*(ridingDragon?4:10)));
     const roll=ridingDragon?dragonFlight.bank*.18:0;
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
-    camera.lookAt(player.x+(ridingDragon?Math.sin(player.ry)*3:0),camTargetY,player.z+(ridingDragon?Math.cos(player.ry)*3:0));
+    camera.lookAt(player.x+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),camTargetY,player.z+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));
 
     skyDome.position.copy(camera.position);
     finish.render();
@@ -686,7 +698,7 @@
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
     mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(v.native?.onEnter)v.native.onEnter(v.native);},
-    bikeState(){const m=player.mount;if(m?.type!=='motorcycle')return null;return {wheelRotation:m.mesh.userData.wheels.map(w=>w.rotation.x),steering:m.mesh.userData.frontAssembly.rotation.y,lean:m.mesh.rotation.z,riderLean:player.mesh.rotation.z,panels:m.mesh.userData.paintPanels.length,seatError:player.mesh.localToWorld(new THREE.Vector3(0,.76,0)).distanceTo(m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()))};},
+    bikeState(){const m=player.mount;if(m?.type!=='motorcycle')return null;return {speed:m.driveSpeed||0,heading:player.ry,cameraHeading:cam.yaw,wheelRotation:m.mesh.userData.wheels.map(w=>w.rotation.x),steering:m.mesh.userData.frontAssembly.rotation.y,lean:m.mesh.rotation.z,riderLean:player.mesh.rotation.z,panels:m.mesh.userData.paintPanels.length,seatError:player.mesh.localToWorld(new THREE.Vector3(0,.76,0)).distanceTo(m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()))};},
     serviceState(){return {stations:currentRealm.interactables.filter(i=>i.service).length,bikes:currentRealm.vehicles.filter(v=>v.type==='motorcycle').map(v=>({key:v.paintKey,color:v.mesh.children[0].material.color.clone().convertLinearToSRGB().getHexString()}))};},
     visitStation(id){activePrompt=null;document.getElementById('prompt').hidden=true;const p=WWPlaces.getStation(id);if(!p)throw new Error('No station');if(id.startsWith('bw-'))currentRealm.imported.load(W.DISTRICTS.find(d=>d.id===id));player.mount=null;player.x=p.x;player.y=p.y;player.z=p.z;player.vx=player.vy=player.vz=0;engineApi.preparePlayCamera();},
     auditRoutes(){const central=[],blockedCore=[];for(const b of currentRealm.imported.bridges){const len=Math.hypot(b.ex-b.sx,b.ez-b.sz),n=Math.ceil(len);for(let j=0;j<=n;j++){const t=j/n,x=b.sx+(b.ex-b.sx)*t,z=b.sz+(b.ez-b.sz)*t,y=b.sy+(b.ey-b.sy)*t;if(Math.abs(x)<45&&Math.abs(z)<45)central.push({x,y,z});if(Math.abs(x)<145&&Math.abs(z)<145&&currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+4&&Math.abs(z-s.z)<s.hd+4&&y<s.top+.3&&y>s.bottom-1))blockedCore.push({x,y,z});}}return {centralCrossings:central.length,blockedCore:blockedCore.length,gates:currentRealm.imported.gates};},
