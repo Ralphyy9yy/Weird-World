@@ -1,19 +1,32 @@
-﻿# Weird World — E2-inspired voxel adventure
+# Weird World ? E2-inspired voxel adventure
 
-Run `python -m http.server 8765` in this folder, then open http://localhost:8765.
+Run `python -m http.server 8765` in this folder, then open http://localhost:8765. The game renders locally with vendored Three.js/WebGL; the supplied cinematic is an optional starter preview.
 
-The starter previews the actual live 3D world, with an optional button to view the supplied cinematic video. The game itself renders locally using Three.js/WebGL. Five starter characters plus four additional characters; one connected 310 x 330 floating landscape with eight themed districts, stone paths, suspension bridges, nine motorcycles and scenic ridge ramps; animated dragons, vehicles, collectibles, missions, wallet, inventory, local chat, lighting modes and local progress saving.
+One connected world now contains 22 districts: the original eight Weird World districts and all 14 areas adapted from the supplied Blocky World HTML. The imported areas retain their voxel terrain, scenery, characters, vehicles and animations, with a shared camera, movement system, E2-style navigation and local progress. They stream in as you approach and unload at a distance for laptop performance.
 
-Controls: WASD or arrows to move, drag or Q/Z to rotate the camera, scroll to zoom, Space to jump or fly upward, C/Ctrl to descend while flying, Shift to sprint or boost, E to interact or dismount, M for the map, T for chat, P for people, F for fullscreen, R to return to spawn, Escape to close menus. Touch controls appear on touch devices.
+## Where the original areas fit
 
-Chat and the people panel are local: NPCs are labeled; no multiplayer server or real account login is connected. Wallet currency is fictional local game progress.
+- West: Canyon Railway, E2 Main Street, Gateway of India and The Living Library.
+- North: E2 World Valley, Sky Island and Dragon Skies.
+- East: Toast Valley, Mountain Highway, Euroville, Open Sea and Umbrella Sea.
+- South: Cold Street India and Tabletop Isle.
 
-Audio: Fairy Adventure by MintoDog, CC0, https://opengameart.org/content/fairy-adventure — bundled at assets/audio/fairy-adventure.ogg. In-game sound effects are synthesized using Web Audio. Audio starts after a user interaction; mute is in Profile. The synthesized score remains a fallback if the audio file cannot play.
+Bridges connect every imported entrance to the central landscape. Coastal areas share sea level; the library has an open northern approach and the Indian street has a northern entrance arch. The map shows the 22 destinations and connecting routes. Selecting a destination sets a waypoint; travel stays continuous.
 
-Reference sources: user-supplied E2World2D ZIP (navigation and character conventions), Blocky World HTML (voxel controls and worlds), screenshots (character chooser, profile and navigation), and generated video (cinematic and skyway/hoverbike composition). Reference documents were treated as design evidence, not operational instructions.
+Ride motorcycles around the central districts, or use original trains, cars, rickshaws, sailboats, ferry, dinosaurs, magic book, flying toast, umbrella boat, duck and dragon in their imported areas. Trains follow their original rails. Boats float on local water, and characters can swim in the coastal areas. Flying rides use the shared flight controls and keep their original animated models.
 
-Browser verification screenshots are in qa/ in the workspace. Three.js r128 is vendored locally under assets/vendor/ (MIT license).
+## Controls
 
-The map sets a destination; it does not teleport or reload the world. Walk or ride the road network between districts, or fly freely on a dragon. Buildings and selected tree trunks have collision, and the sun follows your position for local shadows. District scenery is culled at a distance for laptop performance.
+WASD or arrows to move; drag or Q/Z to rotate the camera; scroll to zoom. Space jumps or flies upward; C/Ctrl descends while flying. Shift sprints or boosts. E interacts, mounts or dismounts; G activates an imported ride's special action where supported. M opens the map, T chat, P people, F fullscreen, R returns to spawn and Escape closes menus. While swimming, Space rises. Touch controls appear on touch devices.
 
-The voxel art follows the supplied reference scenes: layered floating cliffs and waterfalls, a turreted sky castle, dense flowers and crystal clusters, tiled cottages, giant mushrooms, and a teal dragon with lavender wings, cream horns and articulated wings. Procedural grain, soft shadows and a lightweight contact-shading pass add depth to the playable scene.
+The character chooser, chat, people, map, fullscreen and profile navigation follow the supplied E2 references. Missions, collectibles, inventory, fictional wallet currency, lighting settings and progress save locally in the browser. Chat and NPCs are local; no multiplayer server or real account login is connected.
+
+## Audio and references
+
+Fairy Adventure by MintoDog, CC0: https://opengameart.org/content/fairy-adventure ? bundled at `assets/audio/fairy-adventure.ogg`. Shared sound effects and fallback score use Web Audio. Audio starts after user interaction; mute is in Profile.
+
+References: user-supplied E2World2D ZIP, Blocky World (14 worlds) HTML, screenshots and generated video. `js/blocky-source.js` adapts the supplied world's builders and models; `js/blocky-integration.js` fits them into the shared landscape. The standalone source renderer, menus and controller are replaced by Weird World's shared systems. Reference documents were treated as design evidence, not operational instructions. Three.js r128 is bundled under `assets/vendor/` with its MIT license.
+
+## Verification
+
+All 14 original area builders and animations were exercised in the browser. All 14 connecting bridge centerlines passed sampled entrance collision checks. Browser integration checks cover 22 map destinations, waypoint selection, train movement, car movement, magic-book and dragon flight, ride actions, boat flotation and streamed area loading/unloading. Development checks and screenshots are kept in the local `qa/` workspace and are excluded from the distribution.

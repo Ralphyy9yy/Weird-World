@@ -53,7 +53,7 @@ window.WWUI = (() => {
     $('loggedLabel').textContent = `Logged in as ${state.loggedName}.`;
     $('profWalletLbl').textContent = `Wallet ₱${state.wallet.toLocaleString()}`;
     $('walletHud').textContent = `₱${state.wallet.toLocaleString()}`;
-    $('realmCount').textContent = `${state.visitedRealms.size}/${window.WWWorlds.REALMS.length} Districts`;
+    $('realmCount').textContent = `${state.visitedRealms.size}/${window.WWWorlds.DISTRICTS.length} Districts`;
   }
 
   function buildStarterCards() {
@@ -162,11 +162,13 @@ window.WWUI = (() => {
       const grid = document.createElement('div');
       grid.className = 'map-grid';
       const cur = engineRef ? engineRef.getCurrentRealmId() : 'hub';
-      const note=document.createElement('p');note.className='map-intro';note.textContent='One connected landscape. Choose a destination, then walk, ride or fly there. Roads connect all eight districts.';body.appendChild(note);
+      const note=document.createElement('p');note.className='map-intro';note.textContent='One connected landscape. Choose a destination, then walk, ride or fly there. Bridges and roads connect 22 districts, including all 14 original Blocky World areas.';body.appendChild(note);
       const position=engineRef.getPosition();
-      const chart=document.createElement('div');chart.className='world-chart';
-      const point=(x,z)=>[(x+155)/310*100,(z+170)/330*100];
-      window.WWWorlds.DISTRICTS.forEach(d=>{const [x,y]=point(d.x,d.z);const marker=document.createElement('button');marker.className='map-marker';marker.style.left=x+'%';marker.style.top=y+'%';marker.textContent=d.name;marker.addEventListener('click',()=>{engineRef.setWaypoint(d.id);$('modalBackdrop').hidden=true;});chart.appendChild(marker);});
+      const chart=document.createElement('div');chart.className='world-chart extended-map';
+      const bounds=window.WWWorlds.MAP_BOUNDS||{minX:-155,maxX:155,minZ:-170,maxZ:160};
+      const point=(x,z)=>[(x-bounds.minX)/(bounds.maxX-bounds.minX)*100,(z-bounds.minZ)/(bounds.maxZ-bounds.minZ)*100];
+      const routes=document.createElementNS('http://www.w3.org/2000/svg','svg');routes.setAttribute('viewBox','0 0 100 100');routes.setAttribute('preserveAspectRatio','none');routes.classList.add('map-routes');for(const route of window.WWWorlds.MAP_ROUTES||[]){const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',route.map(p=>point(p.x,p.z).join(',')).join(' '));routes.appendChild(line);}chart.appendChild(routes);
+      window.WWWorlds.DISTRICTS.forEach(d=>{const [x,y]=point(d.x,d.z);const marker=document.createElement('button');marker.className='map-marker';marker.style.left=x+'%';marker.style.top=y+'%';marker.textContent=d.imported?'◆':'●';marker.title=d.name;marker.setAttribute('aria-label',d.name);marker.addEventListener('click',()=>{engineRef.setWaypoint(d.id);$('modalBackdrop').hidden=true;});chart.appendChild(marker);});
       const [px,py]=point(position.x,position.z);const you=document.createElement('span');you.className='map-you';you.style.left=Math.max(0,Math.min(100,px))+'%';you.style.top=Math.max(0,Math.min(100,py))+'%';you.textContent='You';chart.appendChild(you);body.appendChild(chart);
       window.WWWorlds.DISTRICTS.forEach(r => {
         const card = document.createElement('button');

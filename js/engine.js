@@ -155,7 +155,7 @@
   }
 
   function getGroundY(x, z, curY) {
-    let best = currentRealm?.groundHeight ? currentRealm.groundHeight(x,z) : -999;
+    let best = currentRealm?.groundHeight ? currentRealm.groundHeight(x,z,curY) : -999;
     if (!currentRealm) return best;
 
     // Platforms
@@ -213,6 +213,8 @@
           label: 'Ride ' + v.type.charAt(0).toUpperCase() + v.type.slice(1),
           action: () => {
             player.mount = v;
+            player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;
+            if(v.native?.onEnter)v.native.onEnter(v.native);
             A.sfx.mount();
             const mp = document.getElementById('modePill');
             mp.textContent = `Riding ${v.type.toUpperCase()} · E to dismount`;
@@ -263,7 +265,7 @@
     if ([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k) && document.activeElement?.tagName !== 'INPUT') e.preventDefault();
     if (k === 'f' && document.activeElement?.tagName !== 'INPUT') document.getElementById('btnFull').click();
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
-      if (k === 'escape') { document.activeElement.blur(); document.getElementById('chatModal').hidden = true; }
+      if (k === 'escape') { document.activeElement.blur(); document.getElementById('chatModal').hidden = true;document.getElementById('modalBackdrop').hidden=true; }
       return;
     }
     keys[k] = true;
@@ -281,6 +283,8 @@
     } else if (k === 'h') {
       const bar = document.getElementById('ctrlBar');
       bar.hidden = !bar.hidden;
+    } else if (k === 'g' && player.mount?.nativeAction) {
+      player.mount.nativeAction();
     } else if (k === 'r') {
       const [sx, sy, sz] = currentRealm.meta.spawn;
       player.x = sx; player.y = sy; player.z = sz;
@@ -365,6 +369,7 @@
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     const t = now / 1000;
+    if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
 
     // Gentle starter camera orbit
     if (document.body.classList.contains('titleOn')) {
@@ -385,6 +390,8 @@
       if (keys['z']) cam.yaw -= dt * 2.1;
     }
 
+    const ridingRail=!!player.mount?.isRail;
+    if(ridingRail){const throttle=UI.isModalOpen()?0:((keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0));player.mount.railStep(dt,throttle,true);player.x=player.mount.x;player.y=player.mount.y;player.z=player.mount.z;player.ry=player.mount.ry;player.vx=player.vy=player.vz=0;}
     // Movement input
     let inX = touchStick.x, inZ = touchStick.y;
     if (!UI.isModalOpen() && document.getElementById('dialog').hidden) {
@@ -397,7 +404,7 @@
     if (inLen > 1) { inX /= inLen; inZ /= inLen; }
 
     const sprinting = !!(keys['shift']);
-    const baseSpeed = player.mount ? (player.mount.maxSpeed || 20) * (sprinting ? 1.35 : 1) : (sprinting ? 12.5 : 8.0);
+    const baseSpeed = player.mount ? (player.mount.maxSpeed || 20) * (sprinting ? 1.35 : 1) : (player.swimming ? (sprinting?6:4) : (sprinting ? 12.5 : 8.0));
 
     // Camera-relative movement direction
     const forwardX = -Math.sin(cam.yaw), forwardZ = -Math.cos(cam.yaw);
@@ -405,7 +412,7 @@
     const moveX = (forwardX * -inZ + rightX * inX);
     const moveZ = (forwardZ * -inZ + rightZ * inX);
 
-    if (inLen > 0.05) {
+    if (inLen > 0.05 && !ridingRail) {
       const response = player.mount?.type === 'motorcycle' ? 1-Math.exp(-dt*4) : 1;
       player.vx += (moveX*baseSpeed-player.vx)*response;
       player.vz += (moveZ*baseSpeed-player.vz)*response;
@@ -422,7 +429,7 @@
     const horizSpeed = Math.hypot(player.vx, player.vz);
 
     // Flying vs Ground Gravity
-    if (player.mount && player.mount.canFly) {
+    if(ridingRail){player.vy=0;} else if (player.mount && player.mount.canFly) {
       if (keys[' ']) player.vy = 11;
       else if (keys['c'] || keys['control']) player.vy = -10;
       else player.vy *= Math.max(0, 1 - dt * 6);
@@ -435,14 +442,14 @@
       player.vy -= 26 * player.gravityDir * dt;
     }
 
-    const blocked = (x,z) => (currentRealm.solids || []).some(s => player.y < s.top && player.y+1.8 > s.bottom && Math.abs(x-s.x) < s.hw+.35 && Math.abs(z-s.z) < s.hd+.35);
+    const blocked = (x,z) => currentRealm.nativeBlocked?.(x,z,player.y) || (currentRealm.solids || []).some(s => player.y < s.top && player.y+1.8 > s.bottom && Math.abs(x-s.x) < s.hw+.35 && Math.abs(z-s.z) < s.hd+.35);
     if (!blocked(player.x+player.vx*dt,player.z)) player.x += player.vx*dt;
     if (!blocked(player.x,player.z+player.vz*dt)) player.z += player.vz*dt;
     player.y += player.vy * dt;
 
     // Ground / Ramp collision
     const gY = getGroundY(player.x, player.z, player.y);
-    if (player.gravityDir > 0) {
+    if(ridingRail){player.onGround=true;} else if (player.gravityDir > 0) {
       if (player.y <= gY) {
         if (!player.onGround && player.vy < -6) A.sfx.land();
         player.y = gY;
@@ -471,8 +478,13 @@
     }
 
     // Water / Boat float or Void Respawn
-    if (player.mount && player.mount.isBoat && player.y < currentRealm.meta.waterY + 0.2) {
-      player.y = currentRealm.meta.waterY + 0.2;
+    const localWater=currentRealm.waterHeight?.(player.x,player.z);
+    const waterLevel=localWater ?? currentRealm.meta.waterY;
+    const wasSwimming=!!player.swimming;player.swimming=false;
+    if(!player.mount&&localWater!=null&&player.y<localWater-.65&&gY<localWater-.7){player.swimming=true;player.y=localWater-.65;player.vy=keys[' ']?4:0;player.onGround=false;}
+    if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=!player.swimming;pill.textContent='Swimming - Space to rise';}
+    if (player.mount && player.mount.isBoat && player.y < waterLevel + 0.2) {
+      player.y = waterLevel + 0.2;
       player.vy = 0;
       player.onGround = true;
     } else if (player.y < -18) {
@@ -485,13 +497,14 @@
     if (player.mount) {
       const m = player.mount;
       m.x = player.x; m.y = player.y; m.z = player.z; m.ry = player.ry;
-      m.mesh.position.set(m.x, m.y, m.z);
-      m.mesh.rotation.y = m.ry;
+      if(!m.isRail){m.mesh.position.set(m.x, m.y, m.z);m.mesh.rotation.y=m.ry;}
+      if(m.animate)m.animate(dt,t,horizSpeed,true,player.vy);
 
       const seatY = m.mesh.userData.seatY || 1.0;
-      player.mesh.position.set(player.x, player.y + seatY - 0.55, player.z);
+      if(m.getSeat){const seat=m.getSeat();player.mesh.position.set(seat.x,seat.y-.55,seat.z);}else player.mesh.position.set(player.x, player.y + seatY - 0.55, player.z);
       player.mesh.rotation.y = player.ry;
       E.animateCharacter(player.mesh, t, horizSpeed, true);
+      player.mesh.userData.body.rotation.x=0;
 
       if (m.type === 'motorcycle') {
         m.mesh.userData.wheels.forEach(w=>w.rotation.x += horizSpeed*dt/.43);
@@ -511,6 +524,7 @@
       player.mesh.rotation.y = player.ry;
       player.mesh.rotation.z = player.gravityDir < 0 ? Math.PI : 0;
       E.animateCharacter(player.mesh, t, horizSpeed, false);
+      player.mesh.userData.body.rotation.x=player.swimming?-.25:0;
       if (player.onGround && horizSpeed > 1.5) {
         stepTimer -= dt;
         if (stepTimer <= 0) {
@@ -543,14 +557,18 @@
     }
 
     // District discovery never reloads the scene or changes your mount.
-    const district = W.DISTRICTS.find(d => Math.hypot(player.x-d.x,player.z-d.z)<39);
+    const district = W.DISTRICTS.find(d => Math.hypot(player.x-d.x,player.z-d.z)<(d.radius||39));
     const districtId = district?.id || 'meadows';
     if(realmId!==districtId){
       realmId=districtId;
       document.getElementById('placeName').textContent='Weird World! · '+(district?.name || 'Open Meadows');
-      if(district){UI.state.visitedRealms.add(district.id);UI.refreshAvatars();if(district.id==='toast')UI.completeMission('visit_toast');}
+      if(district){UI.state.visitedRealms.add(district.id);UI.refreshAvatars();if(district.imported)A.setTrack(['library','dragon','toast'].includes(district.sourceId)?district.sourceId:['sea','brolly','gateway','euro'].includes(district.sourceId)?'sea':'hub');else A.setTrack(W.REALMS.find(r=>r.id===district.id)?.track||'hub');if(district.id==='toast'||district.id==='bw-toast')UI.completeMission('visit_toast');}
       if(player.gravityDir<0&&districtId!=='gravity'){player.gravityDir=1;player.vy=0;}
     }
+    const regionNight=!!district?.info?.night&&lightingMode===0;
+    skyDome.material.color.lerp(new THREE.Color(regionNight||lightingMode===2?0x66639c:lightingMode===1?0xffd5bc:0xffffff),Math.min(1,dt*2));
+    if(lightingMode===0){sun.intensity+=((regionNight?.65:1.7)-sun.intensity)*Math.min(1,dt*2);hemi.intensity+=((regionNight?.4:.62)-hemi.intensity)*Math.min(1,dt*2);}
+    const fogTarget=new THREE.Color(regionNight?district.info.fog[0]:currentRealm.meta.fog);scene.fog.color.lerp(fogTarget,Math.min(1,dt*2));
     for(const chunk of currentRealm.chunks){const visible=Math.hypot(player.x-chunk.x,player.z-chunk.z)<110;chunk.group.visible=visible;chunk.moving.forEach(m=>m.visible=m===player.mount?.mesh || Math.hypot(player.x-m.position.x,player.z-m.position.z)<110);}
     let journey='OPEN WORLD · '+Math.round(player.x)+', '+Math.round(player.z);
     if(waypoint){const distance=Math.hypot(waypoint.x-player.x,waypoint.z-player.z);journey=distance<18?'✓ Arrived at '+waypoint.name:waypoint.name+' · '+Math.round(distance)+' m · '+(waypoint.z<player.z?'N':'S')+(waypoint.x<player.x?'W':'E');}
@@ -577,7 +595,7 @@
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
-    inspectWorld: () => ({districts:currentRealm.chunks.length,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
+    inspectWorld: () => ({districts:W.DISTRICTS.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
     setLightingMode,
     switchRealm,
     toggleGravityFlip,
@@ -588,7 +606,13 @@
   };
 
   window.WWEngine = engineApi;
-  engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
+  engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,swimming:!!player.swimming,keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
+  if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
+    visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
+    mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(v.native?.onEnter)v.native.onEnter(v.native);},
+    auditBridges(id){const d=W.DISTRICTS.find(d=>d.id===id);currentRealm.imported.load(d);const blocked=[];let samples=0;for(const bridge of currentRealm.imported.bridges){const len=Math.hypot(bridge.ex-bridge.sx,bridge.ez-bridge.sz);for(let j=0;j<=Math.ceil(len);j++){const t=j/Math.ceil(len),x=bridge.sx+(bridge.ex-bridge.sx)*t,z=bridge.sz+(bridge.ez-bridge.sz)*t,y=bridge.sy+(bridge.ey-bridge.sy)*t;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;samples++;if(currentRealm.nativeBlocked(x,z,y+.12))blocked.push({x,y,z});}}return {id,samples,blocked:blocked.length,examples:blocked.slice(0,3)};},
+    rides(id){return currentRealm.vehicles.filter(v=>v.sourceId===id).map(v=>({name:v.type,fly:v.canFly,rail:v.isRail,boat:v.isBoat}));}
+  };
   setPlayerChar('dave');
   switchRealm('hub');
   UI.init(engineApi);
