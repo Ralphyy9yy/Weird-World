@@ -38,7 +38,7 @@
   function load(d){
    if(zones.has(d.id))return zones.get(d.id);
    const native=BlockyWorldSource(d.sourceId,{integrated:true}),zone={d,native,vehicles:[],npcs:[],last:performance.now()};native.group.position.set(d.x,d.y,d.z);native.group.scale.setScalar(d.scale);root.add(native.group);zones.set(d.id,zone);status.loads++;
-   native.group.updateMatrixWorld(true);
+   window.WWLook?.apply(native.group);native.group.updateMatrixWorld(true);
    for(const v of native.vehicles){
     const isRail=v.kind==='train';let mesh;
     v.g.getWorldPosition(tmp);const pos=tmp.clone();

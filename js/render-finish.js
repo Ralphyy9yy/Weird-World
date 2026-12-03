@@ -10,7 +10,13 @@ window.WWRenderFactory=(renderer,scene,camera)=>{
  void main(){
   vec3 color=texture2D(image,uv0).rgb;float center=distanceAt(uv0);float shade=0.;
   for(int i=0;i<8;i++){float angle=float(i)*.785398;vec2 offset=vec2(cos(angle),sin(angle))*pixel*7.;float delta=center-distanceAt(uv0+offset);shade+=smoothstep(.15,.45,delta)*(1.-smoothstep(.7,2.5,delta));}
-  color*=1.-min(.24,shade*.043);
+  color*=1.-min(.28,shade*.047);
+  float luma=dot(color,vec3(.2126,.7152,.0722));
+  color=mix(vec3(luma),color,.94);
+  color=mix(color*vec3(.96,.99,1.015),color*vec3(1.035,1.012,.96),smoothstep(.18,.85,luma));
+  color=(color-.42)*1.045+.42;
+  vec3 bloom=vec3(0.);for(int i=0;i<4;i++){float a=float(i)*1.5708;bloom+=max(texture2D(image,uv0+vec2(cos(a),sin(a))*pixel*3.).rgb-.82,0.);}
+  color+=bloom*.045;
   float vignette=1.-dot(uv0-.5,uv0-.5)*.14;color*=vignette;
   gl_FragColor=vec4(color,1.);
  }`});post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),material));

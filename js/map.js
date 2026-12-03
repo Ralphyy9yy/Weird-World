@@ -55,6 +55,7 @@ window.WWMap=(()=>{
    ctx.font='600 10px Arial';ctx.fillStyle='#d9e9e04a';ctx.textAlign='center';for(const [text,wx,z] of [['THE SKY REACHES',130,-590],['VILLAGE ISLES',-45,-165],['EASTERN SEA',420,290]]){const q=project(wx,z);ctx.fillText(text,q.x,q.y);}
    const playerPoint=project(engine.getPosition().x,engine.getPosition().z);
    const placed=[{x:playerPoint.x-21,y:playerPoint.y-12,w:42,h:24},{x:10,y:10,w:42,h:140},{x:width-45,y:8,w:40,h:60},{x:10,y:height-40,w:80,h:35}],sorted=districts;
+   for(const d of districts){const p=project(d.x,d.z);placed.push({x:p.x-9,y:p.y-9,w:18,h:18});}
    for(const d of sorted){const p=project(d.x,d.z),pin=nodes.get(d.id),matches=!query||d.name.toLowerCase().includes(query);pin.hidden=p.x<-15||p.x>width+15||p.y<-15||p.y>height+15;pin.classList.toggle('selected',d.id===chosen);pin.classList.toggle('dimmed',!matches);pin.style.left=p.x+'px';pin.style.top=p.y+'px';if(pin.hidden)continue;
     const label=pin.firstChild,w=Math.min(150,ctx.measureText(d.name).width+14),h=21;let best=null;
     const choices=[];for(const gap of [12,35,60,90])for(const [dx,dy]of [[gap,-10],[-w-gap,-10],[gap,-30],[-w-gap,14],[gap,14],[-w-gap,-30],[0,-gap-20],[0,gap]])choices.push([dx,dy]);

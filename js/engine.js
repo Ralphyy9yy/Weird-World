@@ -13,7 +13,7 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .92;
+  renderer.toneMappingExposure = .88;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 1100);
@@ -21,12 +21,12 @@
   const finish=WWRenderFactory(renderer,scene,camera);
 
   // Lighting
-  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x5d6870, 0.62);
+  const hemi = new THREE.HemisphereLight(0xc6d3ce, 0x4c5439, 0.46);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe6b3, 1.7);
+  const sun = new THREE.DirectionalLight(0xffd6a0, 1.85);
   sun.position.set(35, 55, 30);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 5;
   sun.shadow.camera.far = 160;
   const d = 45;
@@ -35,18 +35,14 @@
   sun.shadow.camera.top = d;
   sun.shadow.camera.bottom = -d;
   sun.shadow.bias = -0.0003;
-  sun.shadow.normalBias = .035;
+  sun.shadow.normalBias = .025;
   scene.add(sun);
 
   // Decorative floating voxel clouds
   const cloudGroup = new THREE.Group();
-  for (let i = 0; i < 14; i++) {
-    const cl = new THREE.Group();
-    cl.add(E.box(8 + (i % 3) * 3, 1.8, 5 + (i % 2) * 2, '#ffffff', 0, 0, 0, { cast: false, op: 0.92 }));
-    cl.add(E.box(5, 1.4, 3.5, '#f8fafc', 1.2, 1.1, 0, { cast: false, op: 0.92 }));
-    cl.position.set((Math.sin(i * 2.1) * 75), 40 + (i % 4) * 4, (Math.cos(i * 1.7) * 75));
-    cloudGroup.add(cl);
-  }
+  const cloudColors=['#c6af92','#ebd3b2','#fff0d4'],cloudParts=cloudColors.map(()=>[]);
+  for(let i=0;i<28;i++){const angle=i*2.399,radius=140+(i%5)*44,cx=Math.cos(angle)*radius,cz=Math.sin(angle)*radius,cy=67+(i%4)*17;for(let x=-18;x<=18;x+=6)for(let z=-10;z<=10;z+=5){const radius2=(x*x)/(22*22)+(z*z)/(14*14);if(radius2>1)continue;const height=4+Math.sqrt(1-radius2)*13;for(let y=0;y<height;y+=5){const layer=Math.min(2,Math.floor(y/6));cloudParts[layer].push([cx+x,cy+y+Math.sin(x+i)*1.2,cz+z,7,6,6]);}}}
+  cloudParts.forEach((parts,i)=>{const material=E.mat(cloudColors[i],{rough:1,metal:0}),mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,parts.length),dummy=new THREE.Object3D();parts.forEach((p,j)=>{dummy.position.set(p[0],p[1],p[2]);dummy.scale.set(p[3],p[4],p[5]);dummy.updateMatrix();mesh.setMatrixAt(j,dummy.matrix);});mesh.castShadow=false;cloudGroup.add(mesh);});
   scene.add(cloudGroup);
 
   // Water plane
@@ -61,11 +57,11 @@
   // Storybook sky: blue zenith, warm horizon and a soft voxel sun.
   const skyCanvas=document.createElement('canvas');skyCanvas.width=16;skyCanvas.height=256;
   const skyPaint=skyCanvas.getContext('2d'),skyGradient=skyPaint.createLinearGradient(0,0,0,256);
-  skyGradient.addColorStop(0,'#167fce');skyGradient.addColorStop(.5,'#4ab5eb');skyGradient.addColorStop(.75,'#bddde9');skyGradient.addColorStop(1,'#b0c8e5');skyPaint.fillStyle=skyGradient;skyPaint.fillRect(0,0,16,256);
+  skyGradient.addColorStop(0,'#748d9e');skyGradient.addColorStop(.38,'#9badb1');skyGradient.addColorStop(.52,'#dfc9a4');skyGradient.addColorStop(.7,'#f2d4a6');skyGradient.addColorStop(1,'#ebd7b6');skyPaint.fillStyle=skyGradient;skyPaint.fillRect(0,0,16,256);
   const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.encoding=THREE.sRGBEncoding;
-  const skyDome=new THREE.Mesh(new THREE.SphereGeometry(510,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false}));skyDome.renderOrder=-10;scene.add(skyDome);
+  const skyDome=new THREE.Mesh(new THREE.SphereGeometry(510,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));skyDome.renderOrder=-10;scene.add(skyDome);
   const sunCanvas=document.createElement('canvas');sunCanvas.width=sunCanvas.height=128;const sp=sunCanvas.getContext('2d'),sg=sp.createRadialGradient(64,64,3,64,64,64);sg.addColorStop(0,'#fffde8');sg.addColorStop(.17,'#fff8be');sg.addColorStop(.32,'#ffe4a080');sg.addColorStop(1,'#ffd88c00');sp.fillStyle=sg;sp.fillRect(0,0,128,128);
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunCanvas),depthWrite:false,fog:false,transparent:true}));glow.position.set(-80,110,-200);glow.scale.set(90,90,1);scene.add(glow);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunCanvas),depthWrite:false,fog:false,transparent:true}));glow.position.set(-190,85,-240);glow.scale.set(90,90,1);scene.add(glow);
 
   // Player state
   const player = {
@@ -104,9 +100,9 @@
   function setLightingMode(mode) {
     lightingMode = mode;
     if (mode === 0) { // Golden Day
-      hemi.intensity = 0.62;
-      sun.color.setHex(0xfffbeb);
-      sun.intensity = 1.35;
+      hemi.intensity = 0.46;
+      sun.color.setHex(0xffd6a0);
+      sun.intensity = 1.85;
       UI.showBanner('LIGHTING', 'Golden Day');
     } else if (mode === 1) { // Sunset
       hemi.intensity = 0.65;
@@ -154,7 +150,7 @@
     currentRealm = W.buildRealm('hub');
     scene.add(currentRealm.group);
     scene.background = new THREE.Color(currentRealm.meta.bg);
-    scene.fog = new THREE.FogExp2(currentRealm.meta.fog, .004);
+    scene.fog = new THREE.FogExp2(currentRealm.meta.fog, .0028);
     waterMesh.position.y = currentRealm.meta.waterY;
     [player.x,player.y,player.z] = currentRealm.meta.spawn;
     cam.yaw=0;
@@ -635,13 +631,13 @@
     }
     const regionNight=!!district?.info?.night&&lightingMode===0;
     skyDome.material.color.lerp(new THREE.Color(regionNight||lightingMode===2?0x66639c:lightingMode===1?0xffd5bc:0xffffff),Math.min(1,dt*2));
-    if(lightingMode===0){sun.intensity+=((regionNight?.65:1.7)-sun.intensity)*Math.min(1,dt*2);hemi.intensity+=((regionNight?.4:.62)-hemi.intensity)*Math.min(1,dt*2);}
+    if(lightingMode===0){sun.intensity+=((regionNight?.65:1.85)-sun.intensity)*Math.min(1,dt*2);hemi.intensity+=((regionNight?.4:.46)-hemi.intensity)*Math.min(1,dt*2);}
     const fogTarget=new THREE.Color(regionNight?district.info.fog[0]:currentRealm.meta.fog);scene.fog.color.lerp(fogTarget,Math.min(1,dt*2));
     for(const chunk of currentRealm.chunks){const visible=Math.hypot(player.x-chunk.x,player.z-chunk.z)<110;chunk.group.visible=visible;chunk.moving.forEach(m=>m.visible=m===player.mount?.mesh || Math.hypot(player.x-m.position.x,player.z-m.position.z)<110);}
     let journey='OPEN WORLD · '+Math.round(player.x)+', '+Math.round(player.z);
     if(waypoint){const distance=Math.hypot(waypoint.x-player.x,waypoint.z-player.z);journey=distance<18?'✓ Arrived at '+waypoint.name:waypoint.name+' · '+Math.round(distance)+' m · '+(waypoint.z<player.z?'N':'S')+(waypoint.x<player.x?'W':'E');}
     document.getElementById('journeyHUD').textContent=journey;
-    sun.position.set(player.x+35,55,player.z+30);sun.target.position.set(player.x,0,player.z);sun.target.updateMatrixWorld();
+    sun.position.set(player.x-65,player.y+75,player.z-45);sun.target.position.set(player.x,player.y+6,player.z);sun.target.updateMatrixWorld();
     // Gentle cloud drift
     cloudGroup.rotation.y += dt * 0.008;
 
