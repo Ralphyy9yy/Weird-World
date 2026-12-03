@@ -23,7 +23,7 @@
  const byId=id=>W.DISTRICTS.find(d=>d.id===id)||imported.find(d=>d.sourceId===id);
  W.buildRealm=()=>{
   const world=baseBuild(),root=world.group,oldGround=world.groundHeight;
-  W.MAP_ROUTES=[];for(const v of [-85,0,85]){W.MAP_ROUTES.push([{x:-85,z:v},{x:85,z:v}],[{x:v,z:-85},{x:v,z:85}]);}
+  W.MAP_ROUTES=[];for(const v of [-85,0,85]){W.MAP_ROUTES.push([{x:-130,z:v},{x:130,z:v}],[{x:v,z:-125},{x:v,z:125}]);}
   const zones=new Map(),bridges=[],status={loads:0,unloads:0,pending:false};
   const dummy=new THREE.Object3D();
   const batch=(group,color,boxes)=>{const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),E.mat(color,{rough:.9,metal:0}),boxes.length);boxes.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(b.rx||0,b.ry||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;};
@@ -32,23 +32,41 @@
    const length=Math.hypot(end.x-start.x,end.z-start.z),yaw=Math.atan2(end.x-start.x,end.z-start.z),nx=Math.cos(yaw),nz=-Math.sin(yaw);
    // Approach high terrain above its rim; descend only after reaching the level's safe spawn.
    const high=Math.max(start.y,end.y,b.info?b.y+b.info.maxHeight*b.scale+18:0);
-   const ascent=Math.min(.25,Math.max(.05,(high-start.y)/.8/length));
+   const ascent=a.outskirts?Math.min(.65,Math.max(.25,(high-start.y)/.65/length)):Math.min(.25,Math.max(.05,(high-start.y)/.8/length));
    let points=[{...start},{x:start.x+(end.x-start.x)*ascent,y:high,z:start.z+(end.z-start.z)*ascent},{x:start.x+(end.x-start.x)*.8,y:high,z:start.z+(end.z-start.z)*.8},{...end}];
+   if(b.sourceId==='highway')points=[{...start},{x:165,y:high,z:-150},{x:190,y:high,z:-80},{...end}];
    if(b.sourceId==='library')points=[{...start},{x:end.x,y:high,z:b.z+b.half+15},{...end}];
    W.MAP_ROUTES.push(points);
    const group=new THREE.Group(),planks=[],posts=[],rails=[];
    for(let k=0;k<points.length-1;k++){
-    const s=points[k],e=points[k+1],len=Math.hypot(e.x-s.x,e.z-s.z),angle=Math.atan2(e.y-s.y,len);bridges.push({sx:s.x,sz:s.z,ex:e.x,ez:e.z,sy:s.y,ey:e.y,width:4.1});
-    const count=Math.max(1,Math.ceil(len/2));
+    const s=points[k],e=points[k+1],len=Math.hypot(e.x-s.x,e.z-s.z),angle=Math.atan2(e.y-s.y,len),yaw=Math.atan2(e.x-s.x,e.z-s.z),nx=Math.cos(yaw),nz=-Math.sin(yaw),slopeLength=Math.hypot(len,e.y-s.y);bridges.push({sx:s.x,sz:s.z,ex:e.x,ez:e.z,sy:s.y,ey:e.y,width:4.1});
+    const count=Math.max(1,Math.ceil(slopeLength/2));
     for(let j=0;j<=count;j++){const t=j/count,x=s.x+(e.x-s.x)*t,z=s.z+(e.z-s.z)*t,y=s.y+(e.y-s.y)*t;
-     planks.push({x,y:y-.1,z,w:8,h:.24,d:len/count+.08,ry:yaw,rx:-angle});
-     if(j%3===0)for(const side of [-1,1]){posts.push({x:x+nx*side*4,y:y+.65,z:z+nz*side*4,w:.2,h:1.6,d:.2});rails.push({x:x+nx*side*4,y:y+1.2,z:z+nz*side*4,w:.13,h:.16,d:len/count*3+.1,ry:yaw,rx:-angle});}
+     planks.push({x,y:y-.1,z,w:8,h:.24,d:slopeLength/count+.08,ry:yaw,rx:-angle});
+     if(j%3===0)for(const side of [-1,1]){posts.push({x:x+nx*side*4,y:y+.65,z:z+nz*side*4,w:.2,h:1.6,d:.2});rails.push({x:x+nx*side*4,y:y+1.2,z:z+nz*side*4,w:.13,h:.16,d:slopeLength/count*3+.1,ry:yaw,rx:-angle});}
     }
    }
    batch(group,'#ba995e',planks);batch(group,'#72533a',posts);batch(group,'#ddbf83',rails);root.add(group);
   }
-  // Distinct entry bridges avoid forcing level reloads or hiding them behind menu buttons.
-  for(const d of imported){let origin;if(d.sourceId==='highway')origin=byId('hub');else if(d.sourceId==='town')origin=W.DISTRICTS.find(x=>x.id==='town');else if(d.sourceId==='gateway')origin=byId('bw-town');else if(d.sourceId==='canyon')origin=W.DISTRICTS.find(x=>x.id==='town');else if(d.sourceId==='euro')origin=W.DISTRICTS.find(x=>x.id==='sea');else origin=byId('bw-'+d.from)||byId(d.from);if(origin)connect(origin,d);}
+  // Depart on the existing outer roads; tall bridges never start in a village plaza.
+  const gates={
+   westNorth:{x:-85,z:-125,label:'WEST | Canyon Railway'},
+   westSouth:{x:-85,z:125,label:'WEST | E2 Main Street'},
+   northEast:{x:85,z:-125,label:'NORTH / EAST | Valley + Highway'},
+   southEast:{x:85,z:125,label:'EAST | Euroville + Sea'},
+   south:{x:0,z:125,label:'SOUTH | Cold Street India'}
+  };
+  for(const gate of Object.values(gates)){
+   gate.entry={x:gate.x,y:0,z:gate.z};gate.outskirts=true;
+   for(const side of [-1,1])root.add(E.box(.3,3.5,.3,'#806343',gate.x+side*4.4,1.65,gate.z));
+   root.add(E.box(9.3,.3,.4,'#aa8953',gate.x,3.25,gate.z));
+   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=96;
+   const paint=canvas.getContext('2d');paint.fillStyle='#2b5145';paint.fillRect(0,0,768,96);paint.fillStyle='#ffedbb';paint.font='bold 28px Arial';paint.textAlign='center';paint.fillText(gate.label,384,59);
+   const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;
+   const sign=new THREE.Mesh(new THREE.PlaneGeometry(8,.95),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));sign.position.set(gate.x,3.15,gate.z+.24);root.add(sign);
+  }
+  const departures={canyon:gates.westNorth,town:gates.westSouth,highway:gates.northEast,valley:gates.northEast,euro:gates.southEast,india:gates.south};
+  for(const d of imported){const origin=departures[d.sourceId]||byId('bw-'+d.from)||byId(d.from);if(origin)connect(origin,d);}
   // Additional road loops connect the eastern and southern districts.
   connect(byId('bw-toast'),byId('bw-dragon'));
   const coastal=(x,z)=>((x>175&&x<570&&z>-175&&z<445)||(x>-335&&x<250&&z>210&&z<435))&&!(Math.abs(x)<75&&Math.abs(z-285)<78);
@@ -95,7 +113,7 @@
     for(const v of zone.vehicles){if(v.isRail&&v!==player.mount)v.railStep(dt,0,false);else if(v!==player.mount){v.mesh.visible=Math.hypot(player.x-v.x,player.z-v.z)<145;v.animate(dt,time,0,false);}}
    }
   };
-  world.imported={catalog:imported,zones,status,load,unload,bridges,ground:nativeGround};
+  world.imported={catalog:imported,zones,status,load,unload,bridges,gates:Object.values(gates).map(g=>g.entry),ground:nativeGround};
   return world;
  };
 })();

@@ -1,6 +1,6 @@
-# Weird World ? E2-inspired voxel adventure
+# Weird World - E2-inspired voxel adventure
 
-Run `python -m http.server 8765` in this folder, then open http://localhost:8765. The game renders locally with vendored Three.js/WebGL; the supplied cinematic is an optional starter preview.
+Run `python serve.py` in this folder, then open http://localhost:8765. Use `python serve.py --port 8766` if that port is already occupied. The launcher handles browser-cancelled media requests without printing disconnect tracebacks; HTTP 304 responses are normal browser caching. The game renders locally with vendored Three.js/WebGL; the supplied cinematic is an optional starter preview.
 
 One connected world now contains 22 districts: the original eight Weird World districts and all 14 areas adapted from the supplied Blocky World HTML. The imported areas retain their voxel terrain, scenery, characters, vehicles and animations, with a shared camera, movement system, E2-style navigation and local progress. They stream in as you approach and unload at a distance for laptop performance.
 
@@ -11,7 +11,7 @@ One connected world now contains 22 districts: the original eight Weird World di
 - East: Toast Valley, Mountain Highway, Euroville, Open Sea and Umbrella Sea.
 - South: Cold Street India and Tabletop Isle.
 
-Bridges connect every imported entrance to the central landscape. Coastal areas share sea level; the library has an open northern approach and the Indian street has a northern entrance arch. The map shows the 22 destinations and connecting routes. Selecting a destination sets a waypoint; travel stays continuous.
+Bridges connect every imported entrance to the central landscape. Connections depart from signed gates at the ends of the existing roads, keeping elevated bridges outside the central village plaza and castle approach. Bridge planks follow each route segment and cover the full sloped distance. Coastal areas share sea level; the library has an open northern approach and the Indian street has a northern entrance arch. The map shows the 22 destinations and connecting routes. Selecting a destination sets a waypoint; travel stays continuous.
 
 Ride motorcycles around the central districts, or use original trains, cars, rickshaws, sailboats, ferry, dinosaurs, magic book, flying toast, umbrella boat, duck and dragon in their imported areas. Trains follow their original rails. Boats float on local water, and characters can swim in the coastal areas. Flying rides use the shared flight controls and keep their original animated models.
 
