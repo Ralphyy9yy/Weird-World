@@ -1,6 +1,6 @@
 # Weird World - E2-inspired voxel adventure
 
-Run `python serve.py` in this folder, then open http://localhost:8765. Use `python serve.py --port 8766` if that port is already occupied. The launcher handles browser-cancelled media requests without printing disconnect tracebacks; HTTP 304 responses are normal browser caching. The game renders locally with vendored Three.js/WebGL; the supplied cinematic is an optional starter preview.
+Run `python serve.py` in this folder, then open http://localhost:8765. Use `python serve.py --port 8766` if that port is already occupied. The launcher handles browser-cancelled media requests without printing disconnect tracebacks; HTTP 304 responses are normal browser caching. The game renders locally with vendored Three.js/WebGL; the supplied cinematic plays by default on the restored character-selection starter. The top toggle switches to a live 3D preview.
 
 One connected world now contains 22 districts: the original eight Weird World districts and all 14 areas adapted from the supplied Blocky World HTML. The imported areas retain their voxel terrain, scenery, characters, vehicles and animations, with a shared camera, movement system, E2-style navigation and local progress. They stream in as you approach and unload at a distance for laptop performance.
 

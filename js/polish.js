@@ -123,6 +123,11 @@
     canvas.getContext('2d').drawImage(portraitRenderer.domElement,0,0,canvas.width,canvas.height);
     char.traverse(o=>{if(o.geometry)o.geometry.dispose();});
   };
+  // The cinematic is the default starter and resumes when returning to character selection.
+  const intro=document.getElementById('introVideo');
+  const syncIntro=()=>{if(document.body.classList.contains('titleOn')&&!intro.hidden)intro.play().catch(()=>{});else intro.pause();};
+  new MutationObserver(syncIntro).observe(document.body,{attributes:true,attributeFilter:['class']});
+  syncIntro();
   document.getElementById('sceneToggle').addEventListener('click',e=>{ const video=document.getElementById('introVideo');video.hidden=!video.hidden;if(video.hidden)video.pause();else video.play().catch(()=>{});e.currentTarget.textContent=video.hidden?'LIVE 3D WORLD · VIEW CINEMATIC':'CINEMATIC INTRO · VIEW LIVE WORLD'; });
   let soundStarted=false;
   document.getElementById('titleSound').addEventListener('click',e=>{WWAudio.ensure();WWAudio.startMusic('hub');const muted=WWAudio.setMuted(soundStarted ? !WWAudio.isMuted() : false);soundStarted=true;e.currentTarget.textContent=muted?'♫ Sound off':'♫ Sound on';});
