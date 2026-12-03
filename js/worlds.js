@@ -327,19 +327,21 @@ window.WWWorlds = (() => {
         onUse: (eng) => eng.toggleGravityFlip()
       });
 
-      // Walking Chicken-Leg Houses!
+      // Rideable chicken-leg house with a balcony and animated feet.
       for (const [hx, hz] of [[-13, -10], [13, 8]]) {
         const house = new THREE.Group();
         house.add(E.box(4.5, 3.8, 4.5, '#fef3c7', 0, 4.5, 0));
-        house.add(E.box(5.2, 1.4, 5.2, '#dc2626', 0, 7.0, 0));
+        for(let i=0;i<5;i++)house.add(E.box(5.6-i*.85,.4,5.6,'#b94e45',0,6.6+i*.35,0));
         house.add(E.box(0.7, 2.6, 0.7, '#f59e0b', -1.2, 1.3, 0));
         house.add(E.box(0.7, 2.6, 0.7, '#f59e0b', 1.2, 1.3, 0));
         house.position.set(hx, 0, hz);
         group.add(house);
-        animated.push((t) => {
-          house.position.y = Math.abs(Math.sin(t * 3 + hx)) * 0.6;
-          house.rotation.y = Math.sin(t * 0.8 + hz) * 0.35;
-        });
+        house.add(E.box(5,.25,2,'#b28b57',0,4.2,3));
+        for(const x of [-2.2,2.2]){house.add(E.box(.15,1,.15,'#78563b',x,4.8,3.7));house.add(E.box(.16,.13,1.8,'#ae874e',x,5.3,3));}
+        house.add(E.box(1.2,1.4,.1,'#ffda87',-1.2,4.8,2.3));house.add(E.box(1.2,1.4,.1,'#ffda87',1.2,4.8,2.3));
+        for(const side of [-1,1])house.add(E.box(1.3,.3,1.8,'#f8c85a',side*1.2,.15,.5));
+        if(hx<0){const seatPoint=new THREE.Object3D();seatPoint.position.set(0,9.1,0);house.add(seatPoint);house.add(E.box(3.3,.22,3.3,'#bc985f',0,8.25,0));for(const x of [-1.5,1.5]){house.add(E.box(.12,.8,3.1,'#765739',x,8.7,0));}house.add(E.box(1,.6,.12,'#705c45',0,8.8,.7));house.userData={seatPoint,seatY:9.1};vehicles.push({mesh:house,type:'walkinghouse',x:hx,y:0,z:hz,ry:0,maxSpeed:8});}
+        animated.push(t=>{house.children[6].rotation.x=Math.sin(t*3)*.25;house.children[7].rotation.x=-Math.sin(t*3)*.25;});
       }
 
       addPortal(0, 0, 20, 'hub', 'Weird World Hub', '#38bdf8');

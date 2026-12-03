@@ -53,7 +53,7 @@ References: user-supplied E2World2D ZIP, Blocky World (14 worlds) HTML, screensh
 
 ## Verification
 
-Browser checks cover the eight-place Weird World map, small-laptop double-click teleporting, mobile layout, the village collection kiosk, the untouched original fourteen-card selection screen and original world launch. Earlier integration checks also exercised the source area builders and vehicle physics. Adventure checks cover all four checkpoint courses, actual book jumping and dragon takeoff, gravity ascent, replay reward guards, retries, exits and save persistence. Development checks and screenshots are kept in local `qa/` and excluded from the distribution.
+Browser checks cover the eight-place Weird World map, small-laptop double-click teleporting, mobile layout, the village collection kiosk, the untouched original fourteen-card selection screen and original world launch. Earlier integration checks also exercised the source area builders and vehicle physics. Adventure checks cover all eight checkpoint courses, actual book jumping and dragon takeoff, gravity ascent, replay reward guards, retries, exits and save persistence. Development checks and screenshots are kept in local `qa/` and excluded from the distribution.
 
 Motorcycle flight follows the E2 Island reference: Space toggles sustained flight or landing; Q climbs, Shift descends in flight and brakes on the ground. W/S drive and A/D steer independently of the camera. Takeoff lifts five metres and holds altitude when climb/descent controls are released. C is also available for descent.
 
@@ -61,12 +61,16 @@ Motorcycle effects include twin glowing exhaust outlets, cyan and warm voxel fli
 
 ## Playable Weird World adventures
 
-Use the gold Adventures button in the world, or choose Play at the relevant visitor sign. The journal offers four picture-inspired activities and places you at the start with the correct ride:
+Use the gold Adventures button in the world, or choose Play at the relevant visitor sign. The journal offers eight picture-inspired activities and places you at the start with the correct ride:
 
-- Dragon Sky Trail: eight aerial gates above Skyway Village; dragon steering, climbing and diving.
-- Toast & Jam Dash: eight flying-toast gates around the giant toaster in Buttercup Hamlet.
-- The Golden Chapter: jump onto eight original floating book platforms in Bookkeeper's Grove, in order and on foot. Markers require an actual landing near the platform height.
-- Upside-down Post: press the original red gravity button, ascend to the underside of Gravity Gardens, then collect five letters while upside down.
+- Dragon Sky Trail: eight aerial gates above Dragon Skylands; dragon steering, climbing and diving.
+- Toast & Jam Dash: eight flying-toast gates around the giant toaster in Toast Valley.
+- The Golden Chapter: jump onto eight original floating book platforms in the Living Library, in order and on foot. Markers require an actual landing near the platform height.
+- Upside-down Post: press the red gravity button, ascend to the underside of Gravity Flip Town, then collect five letters while upside down.
+- Stormcloud Orchard: pilot the grumpy cloud through six orchard gates.
+- Lost Socks in Space: fly the wooden clothespin around the laundromat.
+- Chicken-leg House Run: steer a cottage from its rooftop pilot deck.
+- Umbrella Harbour Hunt: sail through the lagoon gates; dismount in water to swim.
 
 The gold marker is your current target; later targets remain softly colored. The objective card shows controls, checkpoint progress, elapsed time, Retry and Leave activity. Timers pause in the journal, map and visitor panels. First completions award credits and a badge; replays improve saved personal bests without duplicating rewards. Leaving a gravity activity restores normal gravity. The cinematic is a visual reference; these courses use real playable voxel geometry and the existing physics.
 
@@ -75,3 +79,9 @@ The gold marker is your current target; later targets remain softly colored. The
 The main map lists only the eight Weird World places, with Play buttons for their activities; original Blocky World destinations are excluded from its terrain, search and pins. The village kiosk (east of the starting path), the Skyway Garage panel and the Adventures journal open a separate Blocky World Collection launcher. Open original Blocky World loads the supplied HTML in a separate iframe with its original fourteen-card menu, code, controls, artwork and audio. Back to collection returns to the launcher; closing removes the frame and restores Weird World audio. Open full page is also available.
 
 `assets/original-blocky-world.html` is a byte-for-byte copy of the supplied Downloads file. Both SHA-256 hashes are `4907AE0621A3CF1F1037D206965C83FE0472B2F2007DFF3F1768B605B5A7E92D`. The original retains its Google Fonts and cdnjs Three.js dependencies and needs internet access for those resources. No scripts are injected into or edited inside the supplied file.
+
+## Voxel playground improvements
+
+The eight Weird World places now share consistent names across the map, world HUD and adventure journal. Eight activities cover dragon flight, buttered toast, floating books, gravity letters, the storm cloud, a wooden clothespin, a rideable chicken-leg house and umbrella boating. Toast, cloud and clothespin use W acceleration, S braking, A/D steering and Space/C for smooth climb/descent; releasing movement stops them in a hover. The objective shows distance and the next-goal direction/altitude instead of an unrelated visitor-sign waypoint.
+
+New voxel bread/crust/butter, layered storm clouds, a jawed clothespin, tiled house roofs, rooftop pilot deck, toaster trim, preserve lid, library smile and washing-machine bezel add detail using instancing. Solid bounds stop walking through the major toaster, jar, bookcase, washing machine and castle buildings. The lagoon has submerged terrain, visible water, boat buoyancy and dismount-to-swim behavior. Floating-book recovery returns you to the last completed platform without resetting progress. The supplied original Blocky World HTML remains untouched.
