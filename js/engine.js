@@ -99,6 +99,7 @@
   }
 
   function setLightingMode(mode) {
+    window.WWMap?.invalidate();
     lightingMode = mode;
     if (mode === 0) { // Golden Day
       hemi.intensity = 0.46;
@@ -724,6 +725,7 @@
     setWaypoint,
     teleportTo,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
+    captureMap(bounds){return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,bounds,topDown:true,width:960,height:1005,hide:[cloudGroup,skyDome]});},
     inspectWorld: () => ({districts:W.DISTRICTS.length,bridgeSegments:currentRealm.imported?.bridges.length||0,mapRoutes:W.MAP_ROUTES.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
     setLightingMode,
     switchRealm,
@@ -737,6 +739,7 @@
   window.WWEngine = engineApi;
   engineApi.debug = () => ({x:player.x,y:player.y,z:player.z,gravity:player.gravityDir,grounded:player.onGround,mount:player.mount?.type,realm:realmId,worldObjects:currentRealm?.group.children.length,flight:player.mount?.canFly,swimming:!!player.swimming,dragon:{speed:dragonFlight.speed,bank:dragonFlight.bank,pitch:dragonFlight.pitch,glide:dragonFlight.glide,heading:player.ry,fov:camera.fov,riderRoll:player.mesh.rotation.z},keys:{...keys},modal:UI.isModalOpen(),waypoint:waypoint?.id,drawCalls:finish.drawCalls});
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
+    capturePreview(id){const district=W.DISTRICTS.find(d=>d.id===id&&!d.imported);return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,district,hide:[cloudGroup,skyDome]}).toDataURL('image/jpeg',.9);},
     cameraState(){return {pitch:cam.pitch,yaw:cam.yaw,x:camera.position.x,y:camera.position.y,z:camera.position.z,up:camera.up.y,ground:getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y))};},
     startScene(){return {spawn:currentRealm.meta.spawn,oldBike:currentRealm.vehicles.filter(v=>v.type==='hoverbike').map(v=>({x:v.x,y:v.y,z:v.z})),sam:currentRealm.npcs.filter(n=>n.charId==='sam').map(n=>({x:n.x,y:n.y,z:n.z})),dragon:currentRealm.vehicles.filter(v=>v.type==='dragon'&&!v.sourceId).map(v=>({scale:v.mesh.scale.y,seatY:v.mesh.userData.seatY}))};},
     adventurePosition(x,y,z,gravity=1){player.x=x;player.y=y;player.z=z;player.vx=player.vy=player.vz=0;player.gravityDir=gravity;player.onGround=true;},
