@@ -97,9 +97,6 @@
       for(const ramp of r.ramps)world.ramps.push({...ramp,x:ramp.x+d.x,startZ:ramp.startZ+d.z,endZ:ramp.endZ+d.z});
       for(const it of r.interactables)world.interactables.push({...it,x:it.x+d.x,z:it.z+d.z});
       world.animated.push(...r.animated);world.chunks.push({group:r.group,x:d.x,z:d.z,moving});
-      // Direction sign above the district; map and travel share these coordinates.
-      const cv=document.createElement('canvas');cv.width=512;cv.height=80;const ctx=cv.getContext('2d');ctx.fillStyle='#234b39';ctx.fillRect(0,0,512,80);ctx.fillStyle='#ffe5a4';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.fillText(d.name,256,53);
-      const sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.09),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide}));sign.position.set(d.x+14,3.2,d.z+28);root.add(sign);
       const bike=E.createMotorcycle(d.id==='hub'?'#236a73':'#375b60');bike.position.set(d.x+4,0,d.z+24);root.add(bike);world.vehicles.push({mesh:bike,type:'motorcycle',x:d.x+4,y:0,z:d.z+24,ry:Math.PI,maxSpeed:30,speed:0});
     }
     // A motorcycle and dragon are both easy to reach from the starting path.

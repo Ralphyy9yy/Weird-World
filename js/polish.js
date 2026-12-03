@@ -89,7 +89,6 @@
       for(const [x,z] of [[-6,10],[6,10],[-6,-7],[6,-7]]) {
         box(.2,3,.2,'#594b37',x,1.5,z);box(.65,.8,.65,'#ffd581',x,3.1,z,{emissive:'#ffc15b',ei:1});box(.9,.18,.9,'#554a39',x,3.6,z);
       }
-      const sign=makeLabel('SKY CASTLE'); sign.position.set(0,4.3,3);g.add(sign);
     }
     if(id==='town') {
       cottage(-18,0,-18,'#f4dfac','#c28d4b','BANK');cottage(0,0,-18,'#e2e5d9','#567e88','LA OFICINA');cottage(18,0,-18,'#cfe6ba','#4b8c56','E2 GARDEN');
