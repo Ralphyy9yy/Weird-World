@@ -24,6 +24,7 @@ window.WWUI = (() => {
       { charId: 'mike', name: 'Mike · NPC', time: 'Welcome', text: 'Welcome to Weird World! Find me at La Oficina on E2 Main Street.' },
       { charId: 'hero', name: 'Kai · NPC', time: 'Tip', text: 'Try the dragon by the skyway. E to ride, Space to climb, C to descend!' }
     ],
+    places: {surveys:[],activeSurvey:null,deliveries:[],activeDelivery:null,boots:false,snackUntil:0,paints:{}},
     themeIdx: 0 // 0: Golden Day, 1: Sunset, 2: Aurora Night
   };
 
@@ -38,11 +39,13 @@ window.WWUI = (() => {
     if(saved) {
       if(E.CAST[saved.charId]){state.charId=saved.charId;state.loggedName=E.CAST[saved.charId].name;}
       if(Number.isFinite(saved.wallet))state.wallet=saved.wallet;
+      if(saved.places&&typeof saved.places==='object')Object.assign(state.places,saved.places);
+      if(Array.isArray(saved.inventory))state.inventory=saved.inventory.filter(i=>i&&typeof i.name==='string'&&typeof i.desc==='string').slice(0,50);
       if(Array.isArray(saved.visited))state.visitedRealms=new Set(saved.visited);
       state.missions.forEach(m=>{m.done=Array.isArray(saved.completed)&&saved.completed.includes(m.id);});
     }
   } catch (_) {}
-  function saveProgress() {try {localStorage.setItem('weird-world-save',JSON.stringify({charId:state.charId,wallet:state.wallet,visited:[...state.visitedRealms],completed:state.missions.filter(m=>m.done).map(m=>m.id)}));}catch(_) {}}
+  function saveProgress() {try {localStorage.setItem('weird-world-save',JSON.stringify({charId:state.charId,wallet:state.wallet,inventory:state.inventory,places:state.places,visited:[...state.visitedRealms],completed:state.missions.filter(m=>m.done).map(m=>m.id)}));}catch(_) {}}
   function refreshAvatars() {
     saveProgress();
     E.drawAvatar($('hudAvatarCv'), state.charId);
@@ -153,7 +156,7 @@ window.WWUI = (() => {
     $('modalTitle').textContent = title;
     const body = $('modalBody');
     window.WWMap?.dispose();
-    $('modalBox').classList.remove('atlas-modal');
+    $('modalBox').classList.remove('atlas-modal','place-modal');
     body.innerHTML = '';
     renderFn(body);
     $('modalBackdrop').hidden = false;
@@ -165,6 +168,7 @@ window.WWUI = (() => {
 
   function openMissionsModal() {
     openModal('Weird World Missions', (body) => {
+      window.WWPlaces?.renderMissions(body);
       state.missions.forEach(m => {
         const row = document.createElement('div');
         row.className = 'quest-row' + (m.done ? ' done' : '');
@@ -363,6 +367,9 @@ window.WWUI = (() => {
 
   return {
     state,
+    saveProgress,
+    openModal,
+    spend(amount){if(!Number.isFinite(amount)||amount<0||state.wallet<amount)return false;state.wallet-=amount;refreshAvatars();A.sfx.click();return true;},
     init,
     refreshAvatars,
     completeMission,
@@ -371,6 +378,7 @@ window.WWUI = (() => {
     showDialog,
     advanceDialog,
     openMapModal,
+    openMissionsModal,
     isModalOpen: () => !$('profilePopover').hidden || !$('peoplePopover').hidden || !$('modalBackdrop').hidden || !$('chatModal').hidden || document.body.classList.contains('titleOn')
   };
 })();

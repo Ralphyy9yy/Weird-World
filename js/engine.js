@@ -123,8 +123,9 @@
 
   let waypoint = null;
   function setWaypoint(id) {
-    waypoint = W.DISTRICTS.find(d => d.id === id) || null;
-    if(waypoint) UI.showBanner('DESTINATION SET',waypoint.name + ' · Follow the roads or fly');
+    const destination=W.DISTRICTS.find(d=>d.id===id),station=window.WWPlaces?.getStation(id);
+    waypoint=destination?{...destination,x:station?.x??destination.x,z:station?.z??destination.z}:null;
+    if(waypoint) UI.showBanner('DESTINATION SET',waypoint.name + ' - Find the green visitor sign; press E');
   }
   function switchRealm(id) {
     if(currentRealm) {setWaypoint(id); return;}
@@ -233,6 +234,7 @@
 
     // Check interactables (portals, gravity button, spoon catapult)
     for (const it of currentRealm.interactables) {
+      if(it.service)continue;
       const dist = Math.hypot(player.x - it.x, player.z - it.z,player.y-(it.y||0));
       if (dist < it.r) {
         activePrompt = { label: it.label, action: () => it.onUse(engineApi) };
@@ -252,6 +254,8 @@
         };
       }
     }
+
+    for(const it of currentRealm.interactables.filter(it=>it.service)){const distance=Math.hypot(player.x-it.x,player.z-it.z,player.y-(it.y||0));if(distance<Math.min(it.r,bestDist)){bestDist=distance;activePrompt={label:it.label,action:()=>it.onUse(engineApi)};}}
 
     if (activePrompt) {
       pTxt.textContent = activePrompt.label;
@@ -373,7 +377,7 @@
     lastT = now;
     const t = now / 1000;
     // Keep the atlas responsive on laptops and prevent flight drifting while planning.
-    if(!document.getElementById('modalBackdrop').hidden&&document.getElementById('modalBox').classList.contains('atlas-modal')){A.updateEngine(false,0);A.updateWind(false,0);return;}
+    if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal'))){A.updateEngine(false,0);A.updateWind(false,0);return;}
     if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
 
     // Gentle starter camera orbit
@@ -409,7 +413,7 @@
     if (inLen > 1) { inX /= inLen; inZ /= inLen; }
 
     const sprinting = !!(keys['shift']);
-    const baseSpeed = player.mount ? (player.mount.maxSpeed || 20) * (sprinting ? 1.35 : 1) : (player.swimming ? (sprinting?6:4) : (sprinting ? 12.5 : 8.0));
+    const baseSpeed = player.mount ? (player.mount.maxSpeed || 20) * (sprinting ? 1.35 : 1) : (player.swimming ? (sprinting?6:4) : (sprinting ? 12.5 : 8.0)) * (!player.mount ? (window.WWPlaces?.speedMultiplier()||1) : 1);
 
     // Camera-relative movement direction
     const forwardX = -Math.sin(cam.yaw), forwardZ = -Math.cos(cam.yaw);
@@ -524,6 +528,8 @@
       player.x = sx; player.y = sy + 2; player.z = sz;
       player.vx = player.vy = player.vz = 0;
     }
+
+    window.WWPlaces?.update(player,dt);
 
     // Update Player / Mount Mesh
     if (player.mount) {
@@ -659,6 +665,8 @@
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
     mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(v.native?.onEnter)v.native.onEnter(v.native);},
+    serviceState(){return {stations:currentRealm.interactables.filter(i=>i.service).length,bikes:currentRealm.vehicles.filter(v=>v.type==='motorcycle').map(v=>({key:v.paintKey,color:v.mesh.children[0].material.color.clone().convertLinearToSRGB().getHexString()}))};},
+    visitStation(id){activePrompt=null;document.getElementById('prompt').hidden=true;const p=WWPlaces.getStation(id);if(!p)throw new Error('No station');if(id.startsWith('bw-'))currentRealm.imported.load(W.DISTRICTS.find(d=>d.id===id));player.mount=null;player.x=p.x;player.y=p.y;player.z=p.z;player.vx=player.vy=player.vz=0;engineApi.preparePlayCamera();},
     auditRoutes(){const central=[],blockedCore=[];for(const b of currentRealm.imported.bridges){const len=Math.hypot(b.ex-b.sx,b.ez-b.sz),n=Math.ceil(len);for(let j=0;j<=n;j++){const t=j/n,x=b.sx+(b.ex-b.sx)*t,z=b.sz+(b.ez-b.sz)*t,y=b.sy+(b.ey-b.sy)*t;if(Math.abs(x)<45&&Math.abs(z)<45)central.push({x,y,z});if(Math.abs(x)<145&&Math.abs(z)<145&&currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+4&&Math.abs(z-s.z)<s.hd+4&&y<s.top+.3&&y>s.bottom-1))blockedCore.push({x,y,z});}}return {centralCrossings:central.length,blockedCore:blockedCore.length,gates:currentRealm.imported.gates};},
     auditBridges(id){const d=W.DISTRICTS.find(d=>d.id===id);currentRealm.imported.load(d);const blocked=[];let samples=0;for(const bridge of currentRealm.imported.bridges){const len=Math.hypot(bridge.ex-bridge.sx,bridge.ez-bridge.sz);for(let j=0;j<=Math.ceil(len);j++){const t=j/Math.ceil(len),x=bridge.sx+(bridge.ex-bridge.sx)*t,z=bridge.sz+(bridge.ez-bridge.sz)*t,y=bridge.sy+(bridge.ey-bridge.sy)*t;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;samples++;if(currentRealm.nativeBlocked(x,z,y+.12))blocked.push({x,y,z});}}return {id,samples,blocked:blocked.length,examples:blocked.slice(0,3)};},
     rides(id){return currentRealm.vehicles.filter(v=>v.sourceId===id).map(v=>({name:v.type,fly:v.canFly,rail:v.isRail,boat:v.isBoat}));}

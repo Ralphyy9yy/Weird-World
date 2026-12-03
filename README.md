@@ -15,6 +15,18 @@ Bridges connect every imported entrance to the central landscape. Connections de
 
 Ride motorcycles around the central districts, or use original trains, cars, rickshaws, sailboats, ferry, dinosaurs, magic book, flying toast, umbrella boat, duck and dragon in their imported areas. Trains follow their original rails. Boats float on local water, and characters can swim in the coastal areas. Flying rides use the shared flight controls and keep their original animated models.
 
+## Things to do in each place
+
+Every district has a green visitor sign. Approach it and press E for its purpose, ride controls, services and local exploration. The map also explains what to do and sets a waypoint to that district's visitor sign.
+
+- Skyway Garage: paint the nearest motorcycle within 50 m for 40 credits. Colours persist per bike.
+- Village Outfitters in Village Shops: buy walking boots for 90 credits (+12% permanent on-foot speed), or deliver a parcel to Euroville for 160 credits.
+- Buttercup Cafe: buy a 25-credit snack for +20% on-foot speed for 60 real seconds. It stacks with boots.
+- Bookkeeper Dispatch: take a book parcel to the original Living Library reception for 180 credits.
+- All 22 districts: start a local exploration, travel 60 m within the district, then return to its sign for a one-time 50-credit reward and an inventory stamp. Only one exploration and one delivery can be active at a time. Active tasks appear on the HUD and in Missions.
+
+Purchases, inventory, completed explorations, deliveries and bike colours save in the browser with existing progress. Delivery parcels are removed on handover, and completed jobs cannot award twice. These use fictional game credits. Service menus pause the scene while open.
+
 ## Controls
 
 WASD or arrows to move; drag or Q/Z to rotate the camera; scroll to zoom. Space jumps or flies upward; C/Ctrl descends while flying. Shift sprints or boosts. E interacts, mounts or dismounts; G activates an imported ride's special action where supported. M opens the map, T chat, P people, F fullscreen, R returns to spawn and Escape closes menus. While swimming, Space rises.
@@ -33,4 +45,4 @@ References: user-supplied E2World2D ZIP, Blocky World (14 worlds) HTML, screensh
 
 ## Verification
 
-All 14 original area builders and animations were exercised in the browser. All 14 connecting bridge centerlines passed sampled entrance collision checks. Browser integration checks cover 22 map destinations, waypoint selection, train movement, car movement, magic-book and dragon flight, ride actions, boat flotation and streamed area loading/unloading. Additional flight checks cover gliding, banking with the rider, boost, field-of-view changes, braking, dives and dismounting; all nine character rigs and all 14 imported builders were checked after the character update. Atlas checks cover all 22 labeled pins, search, destination previews without teleporting, waypoint setting, zoom, centering and desktop/mobile layouts. Development checks and screenshots are kept in the local `qa/` workspace and are excluded from the distribution.
+All 14 original area builders and animations were exercised in the browser. All 14 connecting bridge centerlines passed sampled entrance collision checks. Browser integration checks cover 22 map destinations, waypoint selection, train movement, car movement, magic-book and dragon flight, ride actions, boat flotation and streamed area loading/unloading. Additional flight checks cover gliding, banking with the rider, boost, field-of-view changes, braking, dives and dismounting; all nine character rigs and all 14 imported builders were checked after the character update. Atlas checks cover all 22 labeled pins, search, destination previews without teleporting, waypoint setting, zoom, centering and desktop/mobile layouts. Place-service checks cover all 22 signs, gear purchases and disabled repeat purchases, actual motorcycle material changes, snack boosts, delivery handover and single rewards, real movement tracking, exploration claims and save restoration. Development checks and screenshots are kept in the local `qa/` workspace and are excluded from the distribution.
