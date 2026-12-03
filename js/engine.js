@@ -134,7 +134,7 @@
       landing={x,y:y+.12,z};break;
     }
     if(!landing){UI.showBanner('NO CLEAR LANDING','Try another destination.');return false;}
-    if(player.mount?.type==='dragon'){player.mount.mesh.rotation.x=0;player.mount.mesh.rotation.z=0;}
+    if(['dragon','motorcycle'].includes(player.mount?.type)){player.mount.mesh.rotation.x=0;player.mount.mesh.rotation.z=0;}
     player.mount=null;Object.assign(player,landing,{vx:0,vy:0,vz:0,ry:Math.PI,gravityDir:1,onGround:false,swimming:false});
     dragonFlight.owner=null;activePrompt=null;for(const key of Object.keys(keys))keys[key]=false;
     player.mesh.position.set(player.x,player.y,player.z);player.mesh.rotation.set(0,player.ry,0);cam.yaw=0;cam.pitch=.16;
@@ -205,7 +205,7 @@
     if (UI.advanceDialog()) return;
     if (player.mount) {
       A.sfx.dismount();
-      if(player.mount.type==='dragon'){player.mount.mesh.rotation.x=0;player.mount.mesh.rotation.z=0;}
+      if(['dragon','motorcycle'].includes(player.mount.type)){player.mount.mesh.rotation.x=0;player.mount.mesh.rotation.z=0;}
       player.mount = null;
       A.updateEngine(false, 0);
       document.getElementById('modePill').hidden = true;
@@ -467,6 +467,7 @@
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       player.ry += diff * Math.min(1, dt * 12);
+      if(player.mount?.type==='motorcycle')player.mount.steerAngle=Math.max(-.4,Math.min(.4,diff));
     } else {
       player.vx *= Math.max(0, 1 - dt * 10);
       player.vz *= Math.max(0, 1 - dt * 10);
@@ -555,6 +556,7 @@
       m.x = player.x; m.y = player.y; m.z = player.z; m.ry = player.ry;
       if(!m.isRail){m.mesh.position.set(m.x, m.y, m.z);m.mesh.rotation.y=m.ry;}
       if(m.animate)m.animate(dt,t,horizSpeed,true,player.vy);
+      if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
       if(ridingDragon){
         m.mesh.rotation.x=dragonFlight.pitch;m.mesh.rotation.z=dragonFlight.bank;
         const wings=m.native?.wings;
@@ -562,14 +564,14 @@
       }
 
       const seatY = m.mesh.userData.seatY || 1.0;
-      if(m.getSeat){const seat=m.getSeat(),up=new THREE.Vector3(0,.76,0).applyQuaternion(m.mesh.quaternion);player.mesh.position.copy(seat.sub(up));}else {m.mesh.updateMatrixWorld(true);player.mesh.position.copy(m.mesh.localToWorld(new THREE.Vector3(0,(seatY-.76)/m.mesh.scale.y,0)));}
+      if(m.getSeat||m.mesh.userData.seatPoint){const seat=m.getSeat?m.getSeat():m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()),up=new THREE.Vector3(0,.76,0).applyQuaternion(m.mesh.quaternion);player.mesh.position.copy(seat.sub(up));}else {m.mesh.updateMatrixWorld(true);player.mesh.position.copy(m.mesh.localToWorld(new THREE.Vector3(0,(seatY-.76)/m.mesh.scale.y,0)));}
       player.mesh.rotation.y = player.ry;
       E.animateCharacter(player.mesh, t, horizSpeed, true);
-      player.mesh.rotation.x=ridingDragon?dragonFlight.pitch:0;player.mesh.rotation.z=ridingDragon?dragonFlight.bank:0;
-      player.mesh.userData.body.rotation.x=ridingDragon?.22:0;
+      player.mesh.rotation.x=ridingDragon?dragonFlight.pitch:0;player.mesh.rotation.z=ridingDragon?dragonFlight.bank:m.type==='motorcycle'?m.mesh.rotation.z:0;
+      player.mesh.userData.body.rotation.x=ridingDragon?.22:m.type==='motorcycle'?.18:0;
 
       if (m.type === 'motorcycle') {
-        m.mesh.userData.wheels.forEach(w=>w.rotation.x += horizSpeed*dt/.43);
+        m.mesh.userData.wheels.forEach(w=>w.rotation.x += horizSpeed*dt/(m.mesh.userData.wheelRadius||.54));
         A.updateEngine(true,horizSpeed/30);
       } else if (m.type === 'hoverbike') {
         const u = m.mesh.userData;
@@ -684,6 +686,7 @@
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},
     mount(id,name){const v=currentRealm.vehicles.find(v=>v.sourceId===id&&v.type===name);if(!v)throw new Error('Ride not found: '+name);player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;if(v.native?.onEnter)v.native.onEnter(v.native);},
+    bikeState(){const m=player.mount;if(m?.type!=='motorcycle')return null;return {wheelRotation:m.mesh.userData.wheels.map(w=>w.rotation.x),steering:m.mesh.userData.frontAssembly.rotation.y,lean:m.mesh.rotation.z,riderLean:player.mesh.rotation.z,panels:m.mesh.userData.paintPanels.length,seatError:player.mesh.localToWorld(new THREE.Vector3(0,.76,0)).distanceTo(m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()))};},
     serviceState(){return {stations:currentRealm.interactables.filter(i=>i.service).length,bikes:currentRealm.vehicles.filter(v=>v.type==='motorcycle').map(v=>({key:v.paintKey,color:v.mesh.children[0].material.color.clone().convertLinearToSRGB().getHexString()}))};},
     visitStation(id){activePrompt=null;document.getElementById('prompt').hidden=true;const p=WWPlaces.getStation(id);if(!p)throw new Error('No station');if(id.startsWith('bw-'))currentRealm.imported.load(W.DISTRICTS.find(d=>d.id===id));player.mount=null;player.x=p.x;player.y=p.y;player.z=p.z;player.vx=player.vy=player.vz=0;engineApi.preparePlayCamera();},
     auditRoutes(){const central=[],blockedCore=[];for(const b of currentRealm.imported.bridges){const len=Math.hypot(b.ex-b.sx,b.ez-b.sz),n=Math.ceil(len);for(let j=0;j<=n;j++){const t=j/n,x=b.sx+(b.ex-b.sx)*t,z=b.sz+(b.ez-b.sz)*t,y=b.sy+(b.ey-b.sy)*t;if(Math.abs(x)<45&&Math.abs(z)<45)central.push({x,y,z});if(Math.abs(x)<145&&Math.abs(z)<145&&currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+4&&Math.abs(z-s.z)<s.hd+4&&y<s.top+.3&&y>s.bottom-1))blockedCore.push({x,y,z});}}return {centralCrossings:central.length,blockedCore:blockedCore.length,gates:currentRealm.imported.gates};},

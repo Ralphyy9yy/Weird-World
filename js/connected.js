@@ -13,17 +13,51 @@
   ];
   districts.forEach(d=>Object.assign(d,{...W.REALMS.find(r=>r.id===d.id),...d}));
   W.DISTRICTS=districts;
-  E.createMotorcycle=(color='#e49d32')=>{
-    const g=new THREE.Group(),add=(...a)=>g.add(E.box(...a));
-    add(.48,.35,1.55,color,0,.78,0);add(.55,.35,.65,color,0,1,.25);
-    add(.43,.16,.85,'#26333c',0,1.07,-.4);add(.13,.8,.13,'#c0c9c9',-.18,.8,.83);add(.13,.8,.13,'#c0c9c9',.18,.8,.83);
-    add(.92,.1,.12,'#283b44',0,1.25,.65);add(.32,.24,.2,'#ffe5ad',0,1.04,.95,{emissive:'#ffd782',ei:.7});
-    add(.12,.2,.2,'#e4544b',0,.98,-1);add(.17,.16,.85,'#aab8bb',.3,.52,-.5);
-    const wheels=[];for(const z of [-.85,.85]){
-      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,12),E.mat('#202a31',{rough:.9}));wheel.rotation.z=Math.PI/2;wheel.position.set(0,.43,z);wheel.castShadow=true;
-      const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.27,8),E.mat('#9eb6ba',{metal:.6}));wheel.add(hub);g.add(wheel);wheels.push(wheel);
+  E.createMotorcycle=(color='#236a73')=>{
+    const g=new THREE.Group(),paintPanels=[],buckets=new Map(),dummy=new THREE.Object3D();
+    const add=(w,h,d,col,x,y,z,opts={})=>{const mesh=E.box(w,h,d,col,x,y,z,opts);g.add(mesh);return mesh;};
+    // The two paintable body panels stay separate from the dark chassis and cyan trim.
+    paintPanels.push(add(.57,.34,.64,color,0,1.12,.16));
+    paintPanels.push(add(.62,.25,.57,color,0,.91,-.32));
+    const block=(w,h,d,col,x,y,z,rx=0,ry=0,rz=0)=>{if(!buckets.has(col))buckets.set(col,[]);buckets.get(col).push({w,h,d,x,y,z,rx,ry,rz});};
+    block(.49,.13,.9,'#2b3030',0,1.25,-.35);block(.47,.10,.29,'#3b4140',0,1.32,-.64);
+    block(.36,.48,.52,'#48575a',0,.67,-.03);block(.47,.13,.6,'#1c3035',0,.43,-.05);
+    for(const side of [-1,1]){
+      block(.09,.13,1.25,'#263e44',side*.28,.69,-.05,.18);
+      block(.09,.55,.1,'#a9b7b6',side*.24,.92,.49,0,0,side*-.18);
+      block(.12,.12,.92,'#263e44',side*.28,.71,-.58,-.22);
+      block(.19,.18,.79,'#566465',side*.39,.53,-.51);
+      block(.24,.24,.16,'#b2bfba',side*.39,.53,-.94);
+      block(.25,.09,.16,'#28373a',side*.45,.55,-.18);
+      block(.035,.05,.50,'#59d5d1',side*.32,.94,-.27);
+      block(.035,.055,.40,'#59d5d1',side*.297,1.16,.16);
+      for(let i=0;i<4;i++)block(.015,.038,.4,'#9faaa5',side*.19,.54+i*.075,-.03);
+      block(.10,.46,.11,'#a8b6b4',side*.24,.83,-.64,-.25);
+      for(let i=0;i<5;i++)block(.16,.028,.16,'#30464b',side*.24,.65+i*.07,-.63-i*.018);
     }
-    g.userData={seatY:1.16,wheels,type:'motorcycle'};return g;
+    block(.58,.11,.57,'#1c3035',0,1.07,-.91);block(.36,.10,.11,'#d86751',0,1.13,-1.15);
+    block(.25,.16,.035,'#d5d6bf',0,.94,-1.16);
+    block(.17,.09,.17,'#253b40',0,1.35,.38);
+    block(.26,.07,.19,'#6ae5e1',0,1.40,.39,-.2);
+    for(const [col,parts]of buckets){const mat=E.mat(col,{rough:.68,metal:col==='#a8b6b4'?.5:.12}),mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat,parts.length);parts.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.rotation.set(p.rx,p.ry,p.rz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);}
+    const front=new THREE.Group();front.position.set(0,0,.97);g.add(front);
+    const detail=(parent,w,h,d,col,x,y,z,opts={})=>{const mesh=E.box(w,h,d,col,x,y,z,opts);parent.add(mesh);return mesh;};
+    for(const side of [-1,1]){const fork=detail(front,.105,.83,.105,'#a6b7b8',side*.235,.92,-.08,{metal:.6,rough:.35});fork.rotation.x=-.18;detail(front,.16,.25,.17,'#30454b',side*.235,.65,-.035);detail(front,.22,.09,.12,'#14272e',side*.48,1.48,-.23);}
+    detail(front,.95,.075,.09,'#687d7f',0,1.48,-.23,{metal:.6,rough:.3});detail(front,.14,.32,.14,'#30464b',0,1.30,-.25);
+    detail(front,.43,.28,.22,'#243e44',0,1.28,.09);
+    detail(front,.32,.14,.025,'#a7f4ee',0,1.28,.216,{emissive:'#67e5e0',ei:.8});
+    detail(front,.42,.25,.055,'#355961',0,1.56,-.015,{metal:.25,rough:.25});
+    detail(front,.48,.08,.56,'#254650',0,1.16,.04);
+    const wheels=[];
+    for(const [parent,z]of [[g,-1.0],[front,0]]){
+      const wheel=new THREE.Group();wheel.position.set(0,.54,z);parent.add(wheel);wheels.push(wheel);
+      const tire=new THREE.Mesh(new THREE.CylinderGeometry(.51,.51,.34,16),E.mat('#17252a',{rough:.97,metal:0}));tire.rotation.z=Math.PI/2;wheel.add(tire);tire.castShadow=true;
+      for(const side of [-1,1]){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.028,12),E.mat('#92a7a5',{rough:.4,metal:.65}));rim.rotation.z=Math.PI/2;rim.position.x=side*.184;wheel.add(rim);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.055,10),E.mat('#30484e',{rough:.45,metal:.4}));hub.rotation.z=Math.PI/2;hub.position.x=side*.204;wheel.add(hub);}
+      const tread=new THREE.InstancedMesh(new THREE.BoxGeometry(.37,.075,.14),E.mat('#243238',{rough:1,metal:0}),20);
+      for(let i=0;i<20;i++){const angle=i*Math.PI/10;dummy.position.set(0,Math.cos(angle)*.51,Math.sin(angle)*.51);dummy.rotation.set(angle,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();tread.setMatrixAt(i,dummy.matrix);}wheel.add(tread);
+    }
+    const seatPoint=new THREE.Object3D();seatPoint.position.set(0,1.29,-.32);g.add(seatPoint);
+    g.userData={seatY:1.29,seatPoint,wheels,wheelRadius:.54,frontAssembly:front,paintPanels,type:'motorcycle'};return g;
   };
   W.buildRealm=()=>{
     const world={meta:{...W.REALMS[0],name:'Weird World!',sub:'One open world · walk, ride and fly',bg:0x87cfe9,fog:0xb8dfe7,waterY:-9,spawn:[0,1.5,18]},group:new THREE.Group(),colliders:[],ramps:[],vehicles:[],npcs:[],interactables:[],collectibles:[],animated:[],dragons:[],solids:[],chunks:[],districts};
@@ -66,10 +100,10 @@
       // Direction sign above the district; map and travel share these coordinates.
       const cv=document.createElement('canvas');cv.width=512;cv.height=80;const ctx=cv.getContext('2d');ctx.fillStyle='#234b39';ctx.fillRect(0,0,512,80);ctx.fillStyle='#ffe5a4';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.fillText(d.name,256,53);
       const sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.09),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide}));sign.position.set(d.x+14,3.2,d.z+28);root.add(sign);
-      const bike=E.createMotorcycle(d.id==='hub'?'#e8a641':'#ce6351');bike.position.set(d.x+4,0,d.z+24);root.add(bike);world.vehicles.push({mesh:bike,type:'motorcycle',x:d.x+4,y:0,z:d.z+24,ry:Math.PI,maxSpeed:30,speed:0});
+      const bike=E.createMotorcycle(d.id==='hub'?'#236a73':'#375b60');bike.position.set(d.x+4,0,d.z+24);root.add(bike);world.vehicles.push({mesh:bike,type:'motorcycle',x:d.x+4,y:0,z:d.z+24,ry:Math.PI,maxSpeed:30,speed:0});
     }
     // A motorcycle and dragon are both easy to reach from the starting path.
-    const welcomeBike=E.createMotorcycle('#eaad45');welcomeBike.position.set(2,0,18);root.add(welcomeBike);world.vehicles.push({mesh:welcomeBike,type:'motorcycle',x:2,y:0,z:18,ry:Math.PI,maxSpeed:30,speed:0});
+    const welcomeBike=E.createMotorcycle('#236a73');welcomeBike.position.set(2,0,18);root.add(welcomeBike);world.vehicles.push({mesh:welcomeBike,type:'motorcycle',x:2,y:0,z:18,ry:Math.PI,maxSpeed:30,speed:0});
     // Elevated scenic loop: accessible by road ramps and by flight.
     for(const x of [-130,130]){
       const ridge=E.box(15,7,220,'#8a987b',x,1.5,-5);root.add(ridge);root.add(E.box(15,.3,220,'#84b35c',x,5.15,-5));world.colliders.push({x,z:-5,hw:7.5,hd:110,topY:5.3});

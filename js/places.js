@@ -72,7 +72,7 @@ window.WWPlaces=(()=>{
    text(body,'p','Press Escape to return to the world. Approach a visitor sign and press E to open it.','place-help');
   });
  }
- function paint(bike,color){bike.mesh.children.slice(0,2).forEach(m=>{if(m.isMesh)m.material=E.mat(color);});}
+ function paint(bike,color){(bike.mesh.userData.paintPanels||bike.mesh.children.slice(0,2)).forEach(m=>{if(m.isMesh)m.material=E.mat(color);});}
  function install(w){
   world=w;stations=new Map();for(const v of w.vehicles.filter(v=>v.type==='motorcycle')){v.paintKey=Math.round(v.x)+','+Math.round(v.z);if(P.paints[v.paintKey])paint(v,P.paints[v.paintKey]);}
   for(const d of W.DISTRICTS){const p=d.imported?{x:d.entry.x+2.4,y:d.entry.y,z:d.entry.z}:{x:d.x-3,y:0,z:d.z+24};stations.set(d.id,p);

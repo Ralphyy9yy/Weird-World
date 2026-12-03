@@ -8,7 +8,7 @@ window.WWLook=(()=>{
   m.userData.cinematic=true;const rgb=m.color?.clone().convertLinearToSRGB(),hsl={};rgb?.getHSL(hsl);
   if(rgb&&hsl.s>.35&&hsl.h>.18&&hsl.h<.47){rgb.setHSL(.22+(hsl.h-.18)*.2,hsl.s*.65,hsl.l*.84);m.color.copy(rgb.convertSRGBToLinear());}
   if(!m.map){const isWood=rgb&&rgb.r>rgb.g*1.15&&rgb.g>rgb.b*1.12,isStone=rgb&&hsl.s<.22&&hsl.l>.38;m.map=isWood?wood:isStone?stone:grain;}
-  if('roughness'in m){m.roughness=Math.max(.78,m.roughness);m.metalness=Math.min(m.metalness||0,.04);m.bumpMap=m.map;m.bumpScale=.045;}
+  if('roughness'in m){m.roughness=Math.max(.78,m.roughness);if((m.metalness||0)<.3)m.metalness=Math.min(m.metalness||0,.04);m.bumpMap=m.map;m.bumpScale=.045;}
   if('shininess'in m)m.shininess=Math.min(m.shininess,12);
   m.needsUpdate=true;
  }});}
