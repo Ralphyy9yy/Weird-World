@@ -190,6 +190,8 @@ const PANTS=['#2c3e50','#34495e','#3d3d5c','#5d4037','#1f2a44','#4a5568','#6b6b6
 function person(o={}){
   const g=new THREE.Group();
   const skin=o.skin||pick(SKIN),hair=o.hair||pick(HAIR),shirt=o.shirt||pick(SHIRT),pants=o.pants||pick(PANTS),shoe=o.shoe||'#2a1d14';
+  if(options.integrated&&window.WWEntities){const model=WWEntities.createCharacter('hero',{skin,hair,shirt,pants,shoes:shoe,bag:null,curly:!!o.curly,ponytail:!!o.long,beard:o.beard?hair:null,glasses:!!(o.glasses||o.shades),hat:o.hat?(o.hat==='straw'?'#d8b36a':o.capCol||'#c0392b'):null});const u=model.userData;return {g:model,legs:[u.legL,u.legR],arms:[u.armL,u.armR],torso:u.torso,head:u.head,phase:0,amp:0,enhanced:true,time:0};}
+
   const legs=[],arms=[];
   for(const s of[-1,1]){const hip=new THREE.Group();hip.position.set(s*.13,.8,0);g.add(hip);bx(.24,.8,.26,pants,0,-.4,0,hip);bx(.26,.13,.34,shoe,0,-.74,.03,hip);if(o.sneaker)bx(.27,.04,.35,'#f4f4f4',0,-.8,.03,hip);legs.push(hip)}
   const torso=new THREE.Group();torso.position.y=.8;g.add(torso);
@@ -214,6 +216,7 @@ function person(o={}){
   return {g,legs,arms,torso,head,phase:Math.random()*TAU,amp:0};
 }
 function animWalk(p,sp,dt,swim){
+  if(p.enhanced){p.time+=dt;WWEntities.animateCharacter(p.g,p.time,sp,false);return;}
   if(sp>.05)p.phase+=dt*sp*(swim?2:3.6);
   p.amp+=((sp>.05?Math.min(1,sp/1.5)*(sp>5?.95:.6):0)-p.amp)*Math.min(1,dt*8);
   const s=Math.sin(p.phase),a=p.amp;
@@ -223,8 +226,8 @@ function animWalk(p,sp,dt,swim){
   p.arms[0].rotation.set(-s*a*.9,0,0);p.arms[1].rotation.set(s*a*.9,0,0);
   p.torso.position.y=.8+Math.abs(Math.cos(p.phase))*.05*a;
 }
-function poseSit(p,drive){p.legs.forEach(l=>l.rotation.set(-Math.PI/2+.15,0,0));p.arms.forEach(a=>a.rotation.set(drive?-1.15:-.4,0,0));p.torso.rotation.x=0;p.torso.position.y=.8}
-function poseStand(p){p.legs.forEach(l=>l.rotation.set(0,0,0));p.arms.forEach(a=>a.rotation.set(-.6,0,0));p.torso.rotation.x=0;p.torso.position.y=.8}
+function poseSit(p,drive){if(p.enhanced){WWEntities.animateCharacter(p.g,p.time||0,0,true);return;}p.legs.forEach(l=>l.rotation.set(-Math.PI/2+.15,0,0));p.arms.forEach(a=>a.rotation.set(drive?-1.15:-.4,0,0));p.torso.rotation.x=0;p.torso.position.y=.8}
+function poseStand(p){if(p.enhanced){WWEntities.animateCharacter(p.g,p.time||0,0,false);return;}p.legs.forEach(l=>l.rotation.set(0,0,0));p.arms.forEach(a=>a.rotation.set(-.6,0,0));p.torso.rotation.x=0;p.torso.position.y=.8}
 
 /* ================= scenery ================= */
 const PINE=['#2f6b3a','#2a5e34','#356f3e','#23542e'],OAK=['#4f9a3c','#5aa844','#468d36','#3d7f30'];
@@ -1728,7 +1731,7 @@ return {group:world,info,vehicles,npcs,solids,
  ground:(x,z,y)=>groundAt(x,z,y),terrain:(x,z)=>terrH(x,z),
  walls:(x,z,y,r=.35)=>hitWall(x,z,y,r),
  sample:(x,z)=>({height:terrH(x,z),water:L.water,wet:inWater(x,z)}),
- tick(dt,time,localPlayer){T=time;waterT.value=time;if(localPlayer){player.pos.copy(localPlayer);camera.position.copy(localPlayer);}for(const fn of anims)fn(dt,time);for(const n of npcs)if(n.update)n.update(n,dt);updateParts(dt);},
+ tick(dt,time,localPlayer){T=time;waterT.value=time;if(localPlayer){player.pos.copy(localPlayer);camera.position.copy(localPlayer);}for(const fn of anims)fn(dt,time);for(const n of npcs){if(n.update)n.update(n,dt);if(n.p?.enhanced){n.p.time+=dt;WWEntities.animateCharacter(n.p.g,n.p.time,0,false);}}updateParts(dt);},
  animate(v,dt,time,speed,isRiding,ground){v.speed=speed;animateGround=ground;const pos=v.g.position.clone(),ry=v.g.rotation.y;
    if(v.kind==='dino'){animDino(v,dt);}else if(v.update){v.update(v,dt,{ridden:isRiding,r:0,f:speed>1?1:0,run:speed>16,up:false,down:false,T:time});}
    if(v.wheels)for(const w of v.wheels)w.rotation.x+=speed*dt/(v.p.r||.4);

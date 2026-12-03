@@ -14,6 +14,7 @@ window.WWAudio = (() => {
   let stepIdx = 0;
   let engineOsc = null;
   let engineGain = null;
+  let windGain=null,windFilter=null;
 
   const TRACKS = {
     hub: {
@@ -196,6 +197,18 @@ window.WWAudio = (() => {
     engineGain.gain.setTargetAtTime(0.08 + Math.min(1, speedRatio) * 0.07, ctx.currentTime, 0.06);
   }
 
+  function updateWind(active,ratio){
+    if(!ctx||ctx.state!=='running')return;
+    if(active&&!muted&&!windGain){
+      const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.45;
+      const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+      windFilter=ctx.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=800;
+      windGain=ctx.createGain();windGain.gain.value=0;source.connect(windFilter);windFilter.connect(windGain);windGain.connect(sfxGain);source.start();
+    }
+    if(windGain){const r=Math.min(1.5,Math.max(0,ratio));windGain.gain.setTargetAtTime(active&&!muted?r*.16:0,ctx.currentTime,.3);windFilter.frequency.setTargetAtTime(450+r*1500,ctx.currentTime,.25);}
+  }
+
   const sfx = {
     click() { tone(660, 0.05, 'sine', 0.18); },
     step() { noiseBurst(0.035, 650, 0.06); },
@@ -233,5 +246,5 @@ window.WWAudio = (() => {
   };
 
   const status = () => ({ musicPlaying: !soundtrack.paused, readyState: soundtrack.readyState, error: soundtrack.error?.message || null, context: ctx?.state, muted });
-  return { status, ensure, startMusic, setTrack, setMuted, isMuted, updateEngine, sfx };
+  return { status, ensure, startMusic, setTrack, setMuted, isMuted, updateEngine, updateWind, sfx };
 })();

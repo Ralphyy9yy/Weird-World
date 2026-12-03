@@ -81,7 +81,7 @@
   function unload(zone){
    root.remove(zone.native.group);for(const v of zone.vehicles)if(!v.isRail)root.remove(v.mesh);
    world.vehicles=world.vehicles.filter(v=>v.sourceId!==zone.d.id);world.npcs=world.npcs.filter(n=>n.sourceId!==zone.d.id);
-   const geometries=new Set(),materials=new Set(),textures=new Set();const collect=o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:o.material?[o.material]:[])){materials.add(m);if(m.map)textures.add(m.map);}};zone.native.group.traverse(collect);zone.vehicles.forEach(v=>v.mesh.traverse(collect));geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());zones.delete(zone.d.id);status.unloads++;
+   const geometries=new Set(),materials=new Set(),textures=new Set();const collect=o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:o.material?[o.material]:[])){if(m.userData.sharedCharacter)continue;materials.add(m);if(m.map)textures.add(m.map);}};zone.native.group.traverse(collect);zone.vehicles.forEach(v=>v.mesh.traverse(collect));geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());zones.delete(zone.d.id);status.unloads++;
   }
   world.updateImported=(dt,time,player)=>{
    const candidates=imported.filter(d=>!d.failed&&!zones.has(d.id)&&Math.hypot(player.x-d.x,player.z-d.z)<d.radius+115).sort((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)-Math.hypot(player.x-b.x,player.z-b.z));

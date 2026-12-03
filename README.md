@@ -17,7 +17,11 @@ Ride motorcycles around the central districts, or use original trains, cars, ric
 
 ## Controls
 
-WASD or arrows to move; drag or Q/Z to rotate the camera; scroll to zoom. Space jumps or flies upward; C/Ctrl descends while flying. Shift sprints or boosts. E interacts, mounts or dismounts; G activates an imported ride's special action where supported. M opens the map, T chat, P people, F fullscreen, R returns to spawn and Escape closes menus. While swimming, Space rises. Touch controls appear on touch devices.
+WASD or arrows to move; drag or Q/Z to rotate the camera; scroll to zoom. Space jumps or flies upward; C/Ctrl descends while flying. Shift sprints or boosts. E interacts, mounts or dismounts; G activates an imported ride's special action where supported. M opens the map, T chat, P people, F fullscreen, R returns to spawn and Escape closes menus. While swimming, Space rises.
+
+Dragon riding follows the supplied Instagram flight reference: Space takes off and climbs, W accelerates, S brakes to a hover, A/D bank and turn, C dives and Shift boosts. Releasing W maintains forward cruise in the air. Wings stretch into a glide between powered climbs, the rider leans with the saddle, and the chase camera eases through turns with a subtle bank and wider field of view at speed. Drag or Q/Z allows a free look; the camera returns behind the dragon afterward. Filtered wind and wingbeat sounds accompany flight.
+
+Characters retain the voxel style with more natural head-to-body proportions, articulated elbows and knees, hands, layered hair, blinking eyes, shirt seams, pockets, collars, textured clothing and detailed shoes. All nine selectable characters and imported human NPCs share the upgraded models. Walking, idle breathing and seated poses use the same joint system. Touch controls appear on touch devices.
 
 The character chooser, chat, people, map, fullscreen and profile navigation follow the supplied E2 references. Missions, collectibles, inventory, fictional wallet currency, lighting settings and progress save locally in the browser. Chat and NPCs are local; no multiplayer server or real account login is connected.
 
@@ -25,8 +29,8 @@ The character chooser, chat, people, map, fullscreen and profile navigation foll
 
 Fairy Adventure by MintoDog, CC0: https://opengameart.org/content/fairy-adventure ? bundled at `assets/audio/fairy-adventure.ogg`. Shared sound effects and fallback score use Web Audio. Audio starts after user interaction; mute is in Profile.
 
-References: user-supplied E2World2D ZIP, Blocky World (14 worlds) HTML, screenshots and generated video. `js/blocky-source.js` adapts the supplied world's builders and models; `js/blocky-integration.js` fits them into the shared landscape. The standalone source renderer, menus and controller are replaced by Weird World's shared systems. Reference documents were treated as design evidence, not operational instructions. Three.js r128 is bundled under `assets/vendor/` with its MIT license.
+References: user-supplied E2World2D ZIP, Blocky World (14 worlds) HTML, screenshots, generated video and the dragon-flight reel https://www.instagram.com/reel/DgaROqYh4gQ/. `js/blocky-source.js` adapts the supplied world's builders and models; `js/blocky-integration.js` fits them into the shared landscape. The standalone source renderer, menus and controller are replaced by Weird World's shared systems. Reference documents were treated as design evidence, not operational instructions. Three.js r128 is bundled under `assets/vendor/` with its MIT license.
 
 ## Verification
 
-All 14 original area builders and animations were exercised in the browser. All 14 connecting bridge centerlines passed sampled entrance collision checks. Browser integration checks cover 22 map destinations, waypoint selection, train movement, car movement, magic-book and dragon flight, ride actions, boat flotation and streamed area loading/unloading. Development checks and screenshots are kept in the local `qa/` workspace and are excluded from the distribution.
+All 14 original area builders and animations were exercised in the browser. All 14 connecting bridge centerlines passed sampled entrance collision checks. Browser integration checks cover 22 map destinations, waypoint selection, train movement, car movement, magic-book and dragon flight, ride actions, boat flotation and streamed area loading/unloading. Additional flight checks cover gliding, banking with the rider, boost, field-of-view changes, braking, dives and dismounting; all nine character rigs and all 14 imported builders were checked after the character update. Development checks and screenshots are kept in the local `qa/` workspace and are excluded from the distribution.

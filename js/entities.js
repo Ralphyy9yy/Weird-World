@@ -52,128 +52,90 @@ window.WWEntities = (() => {
     return mesh;
   }
 
-  /* Smooth Voxel Character with articulated limbs, accessories & shadows */
-  function createCharacter(charId) {
-    const c = CAST[charId] || CAST.dave;
-    const root = new THREE.Group();
-
-    const body = new THREE.Group();
-    root.add(body);
-
-    // Legs (pivoted at hip y = 0.72)
-    const legL = new THREE.Group();
-    legL.position.set(-0.16, 0.72, 0);
-    legL.add(box(0.24, 0.52, 0.26, c.pants, 0, -0.26, 0));
-    legL.add(box(0.26, 0.18, 0.32, c.shoes, 0, -0.61, 0.03));
-    legL.add(box(0.26, 0.06, 0.32, '#ffffff', 0, -0.69, 0.03));
-
-    const legR = new THREE.Group();
-    legR.position.set(0.16, 0.72, 0);
-    legR.add(box(0.24, 0.52, 0.26, c.pants, 0, -0.26, 0));
-    legR.add(box(0.26, 0.18, 0.32, c.shoes, 0, -0.61, 0.03));
-    legR.add(box(0.26, 0.06, 0.32, '#ffffff', 0, -0.69, 0.03));
-
-    body.add(legL, legR);
-
-    // Torso
-    const torso = new THREE.Group();
-    torso.position.set(0, 1.08, 0);
-    torso.add(box(0.62, 0.72, 0.34, c.shirt, 0, 0, 0));
-    // Collar / undershirt detail
-    torso.add(box(0.26, 0.14, 0.36, '#ffffff', 0, 0.28, 0));
-
-    // Explorer backpack / yellow crossbody bag
-    if (c.bag) {
-      torso.add(box(0.44, 0.48, 0.18, c.bag, 0, -0.02, -0.24));
-      torso.add(box(0.46, 0.1, 0.2, '#eab308', 0, 0.16, -0.24));
+  // Cloth grain is shared by every character, so detail stays inexpensive.
+  let clothTexture;
+  function fabric(color){
+    const m=mat(color,{rough:.94,metal:0});
+    if(!clothTexture){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#f6f6f6';x.fillRect(0,0,32,32);for(let i=0;i<32;i++){x.fillStyle=i%2?'#ededed':'#ffffff';x.fillRect(i,0,1,32);x.fillStyle='#e5e5e5';x.fillRect((i*7)%32,(i*13)%32,1,2);}clothTexture=new THREE.CanvasTexture(c);clothTexture.wrapS=clothTexture.wrapT=THREE.RepeatWrapping;clothTexture.magFilter=THREE.NearestFilter;}
+    m.map=clothTexture;m.bumpMap=clothTexture;m.bumpScale=.008;return m;
+  }
+  function createCharacter(charId, appearance={}) {
+    const c={...(CAST[charId]||CAST.dave),...appearance};
+    const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+    const add=(parent,w,h,d,col,x=0,y=0,z=0,cloth=false)=>{const mesh=box(w,h,d,col,x,y,z,{rough:cloth?.94:.76,metal:0});if(cloth)mesh.material=fabric(col);mesh.material.userData.sharedCharacter=true;mesh.material.userData.colorCorrected=true;parent.add(mesh);return mesh;};
+    const knees=[],elbows=[],eyes=[];
+    const legs=[-1,1].map(side=>{
+      const hip=new THREE.Group();hip.position.set(side*.155,.88,0);body.add(hip);
+      add(hip,.245,.41,.27,c.pants,0,-.2,0,true);
+      add(hip,.025,.35,.012,'#6c7580',side*.105,-.2,.14);
+      const knee=new THREE.Group();knee.position.y=-.40;hip.add(knee);knees.push(knee);
+      add(knee,.22,.35,.25,c.pants,0,-.175,0,true);
+      add(knee,.245,.14,.36,c.shoes,0,-.39,.05);
+      add(knee,.25,.045,.37,'#d8d8d1',0,-.465,.05);
+      add(knee,.16,.018,.08,'#b9bab8',0,-.32,.17);
+      return hip;
+    });
+    const torso=new THREE.Group();torso.position.y=1.17;body.add(torso);
+    add(torso,.58,.61,.33,c.shirt,0,0,0,true);
+    add(torso,.49,.12,.32,c.shirt,0,-.34,0,true);
+    add(torso,.5,.055,.345,'#493c32',0,-.385,0);
+    add(torso,.09,.065,.025,'#bb9b63',0,-.385,.185);
+    add(torso,.19,.10,.20,c.skin,0,.35,0);
+    for(const side of [-1,1]){const collar=add(torso,.13,.13,.035,'#eee8d9',side*.10,.25,.184,true);collar.rotation.z=side*.35;}
+    add(torso,.018,.48,.012,'#c4bbb0',0,-.02,.176);
+    for(let i=0;i<3;i++)add(torso,.025,.025,.02,'#e7dcca',.035,.12-i*.14,.19);
+    add(torso,.15,.15,.025,c.shirt,-.16,.035,.18,true);
+    add(torso,.15,.018,.035,'#afa99e',-.16,.10,.195);
+    const arms=[-1,1].map(side=>{
+      const arm=new THREE.Group();arm.position.set(side*.385,1.45,0);body.add(arm);
+      add(arm,.20,.30,.24,c.shirt,0,-.13,0,true);
+      const elbow=new THREE.Group();elbow.position.y=-.29;arm.add(elbow);elbows.push(elbow);
+      add(elbow,.17,.24,.20,c.skin,0,-.12,0);
+      add(elbow,.175,.09,.21,c.shirt,0,-.025,0,true);
+      add(elbow,.18,.15,.20,c.skin,0,-.30,.025);
+      add(elbow,.055,.10,.085,c.skin,-side*.10,-.28,.09);
+      return arm;
+    });
+    const head=new THREE.Group();head.position.y=1.82;body.add(head);
+    add(head,.52,.55,.48,c.skin);
+    add(head,.43,.14,.43,c.skin,0,-.23,.018);
+    for(const side of [-1,1]){
+      add(head,.085,.16,.12,c.skin,side*.29,-.035,-.005);
+      add(head,.035,.08,.04,'#b07863',side*.318,-.04,.025);
+      const eye=new THREE.Group();eye.position.set(side*.12,.015,.246);head.add(eye);eyes.push(eye);
+      add(eye,.112,.070,.025,'#ede9dd');add(eye,.050,.067,.03,'#594c3b',0,0,.018);add(eye,.024,.054,.032,'#17252b',0,0,.023);add(eye,.015,.018,.035,'#ffffff',-.01,.018,.025);
+      const brow=add(head,.135,.035,.035,c.hair,side*.12,.105,.25);brow.rotation.z=-side*.08;
     }
-
-    body.add(torso);
-
-    // Arms (pivoted at shoulder y = 1.38)
-    const armL = new THREE.Group();
-    armL.position.set(-0.42, 1.38, 0);
-    armL.add(box(0.2, 0.42, 0.22, c.shirt, 0, -0.18, 0));
-    armL.add(box(0.18, 0.24, 0.2, c.skin, 0, -0.48, 0));
-
-    const armR = new THREE.Group();
-    armR.position.set(0.42, 1.38, 0);
-    armR.add(box(0.2, 0.42, 0.22, c.shirt, 0, -0.18, 0));
-    armR.add(box(0.18, 0.24, 0.2, c.skin, 0, -0.48, 0));
-
-    body.add(armL, armR);
-
-    // Head
-    const head = new THREE.Group();
-    head.position.set(0, 1.78, 0);
-    head.add(box(0.66, 0.62, 0.62, c.skin, 0, 0, 0));
-
-    // Eyes
-    head.add(box(0.11, 0.13, 0.05, '#1e1b18', -0.15, 0.02, 0.31));
-    head.add(box(0.11, 0.13, 0.05, '#1e1b18', 0.15, 0.02, 0.31));
-    head.add(box(0.04, 0.05, 0.06, '#ffffff', -0.17, 0.05, 0.315));
-    head.add(box(0.04, 0.05, 0.06, '#ffffff', 0.13, 0.05, 0.315));
-    // Cheeks & smile
-    head.add(box(0.09, 0.06, 0.04, '#f4978e', -0.22, -0.09, 0.31));
-    head.add(box(0.09, 0.06, 0.04, '#f4978e', 0.22, -0.09, 0.31));
-    head.add(box(0.16, 0.05, 0.04, '#a8523f', 0, -0.15, 0.31));
-
-    if (c.glasses) {
-      head.add(box(0.22, 0.16, 0.06, '#18181b', -0.16, 0.03, 0.32));
-      head.add(box(0.22, 0.16, 0.06, '#18181b', 0.16, 0.03, 0.32));
-      head.add(box(0.14, 0.05, 0.06, '#18181b', 0, 0.05, 0.32));
-    }
-
-    // Hair
-    head.add(box(0.72, 0.2, 0.68, c.hair, 0, 0.32, 0));
-    head.add(box(0.72, 0.44, 0.2, c.hair, 0, 0.14, -0.26));
-    if (c.curly) {
-      head.add(box(0.78, 0.24, 0.72, c.hair, 0, 0.38, -0.02));
-      head.add(box(0.24, 0.2, 0.24, c.hair, -0.28, 0.38, 0.18));
-      head.add(box(0.24, 0.2, 0.24, c.hair, 0.28, 0.38, 0.18));
-    }
-    if (c.ponytail) {
-      head.add(box(0.22, 0.38, 0.2, c.hair, 0, 0.02, -0.4));
-    }
-    if (c.beard) {
-      head.add(box(0.54, 0.26, 0.16, c.beard, 0, -0.22, 0.28));
-    }
-    if (c.hat) {
-      head.add(box(0.98, 0.08, 0.96, c.hat, 0, 0.38, 0));
-      head.add(box(0.68, 0.26, 0.66, c.hat, 0, 0.52, 0));
-      if (c.band) head.add(box(0.7, 0.08, 0.68, c.band, 0, 0.44, 0));
-    }
-
-    // Small layered locks, ears and a satchel give each explorer a fuller silhouette.
-    if(!c.hat)for(let i=0;i<7;i++)head.add(box(.2,.16,.23,c.hair,-.3+(i%4)*.2,.36+(i%2)*.07,-.19+Math.floor(i/4)*.4));
-    for(const side of [-1,1])head.add(box(.12,.2,.2,c.skin,side*.36,-.02,0));
-    head.add(box(.19,.08,.07,'#fff1d0',0,-.13,.35));
-    head.add(box(.1,.1,.09,c.skin,0,-.04,.36));
-    head.scale.setScalar(1.1);
-    if(c.bag){const strap=box(.08,.8,.05,'#e5b63f',0,1.1,.205);strap.rotation.z=-.65;body.add(strap);body.add(box(.32,.26,.14,c.bag,.24,.86,.22));}
-    body.add(head);
-
-    root.userData = { legL, legR, armL, armR, head, torso, body, charData: c };
-    return root;
+    add(head,.075,.12,.09,c.skin,0,-.055,.27);
+    add(head,.095,.045,.07,c.skin,0,-.105,.29);
+    add(head,.13,.025,.02,'#945d50',0,-.178,.257);
+    add(head,.105,.012,.022,'#d2aa91',0,-.20,.258);
+    add(head,.54,.135,.51,c.hair,0,.27,-.005);
+    add(head,.54,.33,.105,c.hair,0,.12,-.215);
+    for(const side of [-1,1])add(head,.07,.23,.26,c.hair,side*.245,.13,-.10);
+    if(!c.hat)for(let i=0;i<9;i++){const lock=add(head,.13,.10+(i%3)*.025,.17,c.hair,-.23+(i%5)*.115,.32+(i%2)*.035,-.13+Math.floor(i/5)*.27);lock.rotation.z=(i%3-1)*.12;}
+    if(c.curly)for(let i=0;i<8;i++)add(head,.13,.13,.14,c.hair,-.23+(i%4)*.15,.35+(i%2)*.05,-.12+Math.floor(i/4)*.28);
+    if(c.ponytail)add(head,.19,.40,.15,c.hair,0,.04,-.32);
+    if(c.beard)add(head,.44,.17,.07,c.beard,0,-.225,.245);
+    if(c.glasses){for(const side of [-1,1]){add(head,.155,.11,.035,'#282b2d',side*.12,.025,.273);add(head,.115,.07,.04,'#536574',side*.12,.025,.29);}add(head,.07,.024,.035,'#282b2d',0,.045,.28);}
+    if(c.hat){add(head,.79,.065,.74,c.hat,0,.35,0,true);add(head,.52,.23,.49,c.hat,0,.46,-.015,true);if(c.band)add(head,.54,.06,.51,c.band,0,.39,-.015);}
+    if(c.bag){add(torso,.39,.43,.17,c.bag,0,-.02,-.25,true);add(torso,.32,.17,.06,c.bag,0,-.10,-.36,true);add(torso,.085,.055,.025,'#ae813d',0,-.02,-.4);for(const side of [-1,1])add(torso,.065,.57,.045,'#a88b52',side*.21,.005,.19,true);}
+    root.userData={legL:legs[0],legR:legs[1],armL:arms[0],armR:arms[1],knees,elbows,eyes,head,torso,body,charData:c,gait:0,lastTime:0};return root;
   }
 
-  function animateCharacter(charMesh, time, speed, isRiding) {
-    const u = charMesh.userData;
-    if (!u || !u.legL) return;
-    if (isRiding) {
-      u.legL.rotation.x = -1.1;
-      u.legR.rotation.x = -1.1;
-      u.armL.rotation.x = -0.65;
-      u.armR.rotation.x = -0.65;
-      u.body.position.y = -0.15;
-      return;
-    }
-    u.body.position.y = speed > 0.2 ? Math.abs(Math.sin(time * 10)) * 0.07 : Math.sin(time * 2.2) * 0.02;
-    const swing = speed > 0.2 ? Math.sin(time * 10) * Math.min(0.75, speed * 0.12) : 0;
-    u.legL.rotation.x = swing;
-    u.legR.rotation.x = -swing;
-    u.armL.rotation.x = -swing * 0.85;
-    u.armR.rotation.x = swing * 0.85;
+  function animateCharacter(charMesh,time,speed,isRiding){
+    const u=charMesh.userData;if(!u?.knees)return;
+    const dt=Math.max(0,Math.min(.05,time-(u.lastTime||time)));u.lastTime=time;
+    u.gait+=dt*(speed>.15?Math.min(15,4+speed*.8):0);
+    const phase=u.gait,amount=Math.min(.72,speed*.10);
+    u.body.position.y=isRiding?-.12:speed>.2?Math.abs(Math.sin(phase))*.035:Math.sin(time*1.9)*.012;
+    u.body.rotation.z=isRiding?0:Math.sin(phase)*amount*.035;
+    u.torso.rotation.y=isRiding?0:Math.sin(phase)*amount*.08;
+    u.head.rotation.y=isRiding?0:Math.sin(time*.6)*.035;
+    u.head.rotation.x=isRiding?-.08:Math.sin(time*1.8)*.012;
+    const blink=time%4.7>4.55?.12:1;u.eyes.forEach(e=>e.scale.y=blink);
+    [u.legL,u.legR].forEach((leg,i)=>{const step=Math.sin(phase+i*Math.PI);leg.rotation.x=isRiding?-1.12:step*amount;leg.rotation.z=isRiding?(i?-.13:.13):0;u.knees[i].rotation.x=isRiding?1.18:Math.max(0,-step)*amount*.85;});
+    [u.armL,u.armR].forEach((arm,i)=>{const step=Math.sin(phase+i*Math.PI);arm.rotation.x=isRiding?-.72:-step*amount*.7;arm.rotation.z=isRiding?(i?.10:-.10):(i?.035:-.035);u.elbows[i].rotation.x=isRiding?-.65:-.10-Math.max(0,step)*amount*.25;});
   }
 
   /* Sleek Voxel Hoverbike from the Video */
@@ -333,13 +295,17 @@ window.WWEntities = (() => {
       for(let i=0;i<3;i++)g.add(box(.1,.11,.17,'#fff0c8',x-.16+i*.16,.2,z+.45));
     }
     for(let i=0;i<5;i++)g.add(box(.28,.3,.32,'#f8dfaf',0,2.36,-1+i*.44));
-    g.scale.setScalar(scale);g.userData={type:'dragon',head,wingL,wingR,tail,seatY:2.25*scale};return g;
+    // A low leather saddle keeps the rider tucked between the wing roots.
+    g.add(box(1.0,.22,1.05,'#744832',0,2.31,-.12));
+    g.add(box(1.12,.13,.18,'#e4b45d',0,2.45,.3));
+    for(const side of [-1,1])g.add(box(.09,.55,1.05,'#553726',side*.79,1.75,-.12));
+    g.scale.setScalar(scale);g.userData={type:'dragon',head,wingL,wingR,tail,seatY:2.46*scale};return g;
   }
 
-  function animateDragon(dragon, time, flapSpeed = 5.5) {
+  function animateDragon(dragon, time, flapSpeed = 5.5, flight = null) {
     const u = dragon.userData;
     if (!u || !u.wingL) return;
-    const flap = Math.sin(time * flapSpeed) * 0.52;
+    const flap = Math.sin(flight?.phase ?? time * flapSpeed) * (flight?.glide ? .10 : .52) + (flight ? .08 : 0);
     u.wingL.rotation.z = flap;
     u.wingR.rotation.z = -flap;
     u.tail.rotation.y = Math.sin(time * 3.5) * 0.25;
