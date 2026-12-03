@@ -24,6 +24,7 @@
  W.buildRealm=()=>{
   const world=baseBuild(),root=world.group,oldGround=world.groundHeight;
   W.MAP_ROUTES=[];for(const v of [-85,0,85]){W.MAP_ROUTES.push([{x:-130,z:v},{x:130,z:v}],[{x:v,z:-125},{x:v,z:125}]);}
+  W.MAP_CORE_SAMPLE=(x,z)=>world.naturalLand(x,z);
   const zones=new Map(),bridges=[],status={loads:0,unloads:0,pending:false};
   const dummy=new THREE.Object3D();
   const batch=(group,color,boxes)=>{const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),E.mat(color,{rough:.9,metal:0}),boxes.length);boxes.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(b.rx||0,b.ry||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;};

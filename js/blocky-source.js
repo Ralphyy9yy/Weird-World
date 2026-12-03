@@ -1719,6 +1719,15 @@ N=L.size||160;HALF=N/2;CELL=L.cell||1;seed(1000+LEVELS.indexOf(L)*77);if(L.prep)
 if(options.integrated&&id==='library'){const original=L.terrain;L.terrain=(x,z)=>Math.abs(x-18)<4.5&&z>=44?[2,'#9a6638','#5b3519']:original(x,z);}
 const entry=options.entry||L.spawn;
 const info={id:L.id,name:L.name,sub:L.blurb,rides:L.rides,size:N*CELL,spawn:entry,water:L.water,night:!!L.night,sky:L.sky,fog:L.fog,spawnY:Math.floor(L.terrain(entry[0],entry[1])[0]/CELL)*CELL};
+if(options.map){
+ const resolution=64,grid=[];
+ for(let z=0;z<resolution;z++)for(let x=0;x<resolution;x++){
+  const px=(x/resolution-.5)*N*CELL,pz=(z/resolution-.5)*N*CELL,r=L.terrain(px,pz);
+  grid.push({h:r[0],color:r[1],wet:inWater(px,pz)&&r[0]<L.water,water:L.water});
+ }
+ blockTex.dispose();worldMat.dispose();glowMat.dispose();
+ return {resolution,size:N*CELL,grid};
+}
 if(options.preview){let maximum=info.spawnY;for(let x=-HALF*CELL;x<HALF*CELL;x+=Math.max(10,HALF*CELL/5))for(let z=-HALF*CELL;z<HALF*CELL;z+=Math.max(10,HALF*CELL/5))maximum=Math.max(maximum,L.terrain(x,z)[0]);info.maxHeight=maximum;return info;}
 world=new THREE.Group();SG=new Geo();GG=new Geo();buildTerrain();
 if(L.water>-50){const span=N*CELL;if(!L.waterBox||L.waterBox[2]>span+10||L.waterBox[3]>span+10)L.waterBox=[0,0,span,span];buildWater();}

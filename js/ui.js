@@ -152,38 +152,15 @@ window.WWUI = (() => {
     closePopovers();
     $('modalTitle').textContent = title;
     const body = $('modalBody');
+    window.WWMap?.dispose();
+    $('modalBox').classList.remove('atlas-modal');
     body.innerHTML = '';
     renderFn(body);
     $('modalBackdrop').hidden = false;
   }
 
   function openMapModal() {
-    openModal('Weird World · Explore the map', (body) => {
-      const grid = document.createElement('div');
-      grid.className = 'map-grid';
-      const cur = engineRef ? engineRef.getCurrentRealmId() : 'hub';
-      const note=document.createElement('p');note.className='map-intro';note.textContent='One connected landscape. Choose a destination, then walk, ride or fly there. Bridges and roads connect 22 districts, including all 14 original Blocky World areas.';body.appendChild(note);
-      const position=engineRef.getPosition();
-      const chart=document.createElement('div');chart.className='world-chart extended-map';
-      const bounds=window.WWWorlds.MAP_BOUNDS||{minX:-155,maxX:155,minZ:-170,maxZ:160};
-      const point=(x,z)=>[(x-bounds.minX)/(bounds.maxX-bounds.minX)*100,(z-bounds.minZ)/(bounds.maxZ-bounds.minZ)*100];
-      const routes=document.createElementNS('http://www.w3.org/2000/svg','svg');routes.setAttribute('viewBox','0 0 100 100');routes.setAttribute('preserveAspectRatio','none');routes.classList.add('map-routes');for(const route of window.WWWorlds.MAP_ROUTES||[]){const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',route.map(p=>point(p.x,p.z).join(',')).join(' '));routes.appendChild(line);}chart.appendChild(routes);
-      window.WWWorlds.DISTRICTS.forEach(d=>{const [x,y]=point(d.x,d.z);const marker=document.createElement('button');marker.className='map-marker';marker.style.left=x+'%';marker.style.top=y+'%';marker.textContent=d.imported?'◆':'●';marker.title=d.name;marker.setAttribute('aria-label',d.name);marker.addEventListener('click',()=>{engineRef.setWaypoint(d.id);$('modalBackdrop').hidden=true;});chart.appendChild(marker);});
-      const [px,py]=point(position.x,position.z);const you=document.createElement('span');you.className='map-you';you.style.left=Math.max(0,Math.min(100,px))+'%';you.style.top=Math.max(0,Math.min(100,py))+'%';you.textContent='You';chart.appendChild(you);body.appendChild(chart);
-      window.WWWorlds.DISTRICTS.forEach(r => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'realm-card' + (r.id === cur ? ' active' : '');
-        card.innerHTML = `<b>${r.name}</b><span>${r.sub}</span>`;
-        card.addEventListener('click', () => {
-          A.sfx.portal();
-          $('modalBackdrop').hidden = true;
-          if (engineRef) engineRef.setWaypoint(r.id);
-        });
-        grid.appendChild(card);
-      });
-      body.appendChild(grid);
-    });
+    openModal('Weird World - World atlas',body=>WWMap.mount(body,engineRef));
   }
 
   function openMissionsModal() {

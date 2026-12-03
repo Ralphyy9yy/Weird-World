@@ -372,6 +372,8 @@
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     const t = now / 1000;
+    // Keep the atlas responsive on laptops and prevent flight drifting while planning.
+    if(!document.getElementById('modalBackdrop').hidden&&document.getElementById('modalBox').classList.contains('atlas-modal')){A.updateEngine(false,0);A.updateWind(false,0);return;}
     if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
 
     // Gentle starter camera orbit
