@@ -9,7 +9,8 @@
     {id:'sea',x:85,z:85,name:'Umbrella Lake'},
     {id:'gravity',x:0,z:85,name:'Gravity Gardens'},
     {id:'space',x:0,z:-100,name:'Moonstone Observatory'},
-    {id:'storm',x:-85,z:85,name:'Storm Orchard'}
+    {id:'storm',x:-85,z:85,name:'Storm Orchard'},
+    {id:'blocky',x:-145,z:-145,name:'Blocky World',entry:{x:-145,y:0,z:-121},radius:38,sub:'14 original Blocky World areas'}
   ];
   districts.forEach(d=>Object.assign(d,{...W.REALMS.find(r=>r.id===d.id),...d}));
   W.DISTRICTS=districts;

@@ -4,18 +4,17 @@ window.WWCollection=(()=>{
  function show(){
   UI.openModal('Blocky World Collection',body=>{
    document.getElementById('modalBox').classList.add('collection-modal');
-   const intro=document.createElement('p');intro.className='place-purpose';intro.textContent='Your 14 original Blocky World areas. Choose one to visit. The main map stays focused on Weird World games.';body.append(intro);
-   const back=document.createElement('button');back.type='button';back.className='place-action';back.textContent='Return to Weird World village';back.onclick=()=>{WWAdventures.stop();WWEngine.teleportTo('hub');};body.append(back);
-   const launch=document.createElement('button');launch.type='button';launch.className='place-action collection-launch';launch.textContent='Play Blocky World - choose from all 14 worlds';launch.onclick=()=>openOriginal();body.append(launch);
-   const note=document.createElement('p');note.className='place-help';note.textContent='The collection includes a swim-to-shore fix. Your untouched original is also available from its own link.';body.append(note);
+   WWBlockyMap.mount(body);
   });
  }
- function openOriginal(){
+ function openOriginal(worldId){
+  const selected=typeof worldId==='string'?BlockyWorldSource(null,{integrated:true}).find(w=>w.id===worldId):null;
+  const source='assets/blocky-world-playable.html'+(selected?'?world='+encodeURIComponent(selected.id):'');
   const wasMuted=WWAudio.isMuted();WWAudio.setMuted(true);
-  UI.openModal('Blocky World / 14 worlds',body=>{
+  UI.openModal(selected?'Blocky World / '+selected.name:'Blocky World / 14 worlds',body=>{
    document.getElementById('modalBox').classList.add('collection-modal','collection-player');
-   const toolbar=document.createElement('div');toolbar.className='collection-toolbar';const back=document.createElement('button');back.type='button';back.className='place-action';back.textContent='Back to collection';back.onclick=show;const tab=document.createElement('a');tab.href='assets/blocky-world-playable.html';tab.target='_blank';tab.rel='noopener';tab.textContent='Open full page';const untouched=document.createElement('a');untouched.href='assets/original-blocky-world.html';untouched.target='_blank';untouched.rel='noopener';untouched.textContent='Untouched original';const hint=document.createElement('small');hint.textContent='Swim toward a low edge + Space to climb out. Esc releases the mouse.';toolbar.append(back,hint,tab,untouched);body.append(toolbar);
-   const frame=document.createElement('iframe');frame.className='original-blocky-frame';frame.title='Blocky World - fourteen worlds with shore climbing';frame.src='assets/blocky-world-playable.html';frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;body.append(frame);
+   const toolbar=document.createElement('div');toolbar.className='collection-toolbar';const back=document.createElement('button');back.type='button';back.className='place-action';back.textContent='Back to collection';back.onclick=show;const tab=document.createElement('a');tab.href=source;tab.target='_blank';tab.rel='noopener';tab.textContent='Open full page';const untouched=document.createElement('a');untouched.href='assets/original-blocky-world.html';untouched.target='_blank';untouched.rel='noopener';untouched.textContent='Untouched original';const hint=document.createElement('small');hint.textContent='Swim toward a low edge + Space to climb out. Esc releases the mouse.';toolbar.append(back,hint,tab,untouched);body.append(toolbar);
+   const frame=document.createElement('iframe');frame.className='original-blocky-frame';frame.title='Blocky World - fourteen worlds with shore climbing';frame.src=source;frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;body.append(frame);
    const observer=new MutationObserver(()=>{if(document.getElementById('modalBackdrop').hidden||!frame.isConnected){observer.disconnect();frame.remove();document.getElementById('modalBox').classList.remove('collection-player');WWAudio.setMuted(wasMuted);}});
    observer.observe(document.getElementById('modalBackdrop'),{attributes:true,attributeFilter:['hidden']});observer.observe(body,{childList:true});
   });

@@ -2327,6 +2327,9 @@ $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)
   setTimeout(()=>{try{loadLevel(i)}catch(err){console.error(err)}$('loading').style.display='none';$('menu').classList.add('gone');started=true;requestLock();if(musicOn===false)setMusic(false)},30)});
 function openMenu(){$('menu').classList.remove('gone');started=false;if(document.exitPointerLock&&locked)document.exitPointerLock()}
 
+const requestedWorld=new URLSearchParams(location.search).get('world');
+if(requestedWorld)window.addEventListener('pointerdown',()=>{if(L){initAudio();startMusic(L.music);startAmb(L.amb);}},{once:true});
+if(requestedWorld){const index=LEVELS.findIndex(level=>level.id===requestedWorld);if(index>=0){loadLevel(index);$('menu').classList.add('gone');started=true;$('loading').style.display='none';}}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(L){update(dt);renderer.render(scene,camera)}}
 (async()=>{

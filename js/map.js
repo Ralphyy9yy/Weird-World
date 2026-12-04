@@ -1,9 +1,9 @@
 ﻿/* Terrain atlas: actual terrain samples, world coordinates and the playable road graph. */
 window.WWMap=(()=>{
  const W=WWWorlds,terrainCache=new Map();let cleanup=()=>{};
- const bounds=()=>({minX:-145,maxX:145,minZ:-155,maxZ:150});
- const names={hub:'Dragon Skylands',town:'Village Plaza',toast:'Toast Valley',library:'Living Library',sea:'Umbrella Sea',gravity:'Gravity Flip Town',space:'Space Laundromat',storm:'Storm Orchard'};
- const mapDistricts=()=>W.DISTRICTS.filter(d=>!d.imported).map(d=>({...d,name:names[d.id]||d.name}));
+ const bounds=()=>({minX:-175,maxX:145,minZ:-175,maxZ:150});
+ const names={hub:'Dragon Skylands',town:'Village Plaza',toast:'Toast Valley',library:'Living Library',sea:'Umbrella Sea',gravity:'Gravity Flip Town',space:'Space Laundromat',storm:'Storm Orchard',blocky:'Blocky World'};
+ const mapDistricts=()=>W.DISTRICTS.filter(d=>!d.imported||d.id==='blocky').map(d=>({...d,name:names[d.id]||d.name}));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function baseMap(engine){
   if(!terrainCache.has('atlas'))terrainCache.set('atlas',engine.captureMap(bounds()));
@@ -12,6 +12,7 @@ window.WWMap=(()=>{
  function mount(body,engine){
   cleanup();document.getElementById('modalBox').classList.add('atlas-modal');
   body.innerHTML='<div class="atlas-layout"><section class="atlas-main"><div class="atlas-topline"><span>WEIRD WORLD / GAME MAP</span><span>8 Weird World places</span></div><div class="atlas-viewport"><canvas class="atlas-canvas" aria-label="Overhead render of the actual playable 3D world"></canvas><div class="atlas-pins"></div><div class="atlas-compass" aria-hidden="true">N<span>&uarr;</span></div><div class="atlas-tools"><button type="button" data-action="in" aria-label="Zoom in">+</button><button type="button" data-action="out" aria-label="Zoom out">&minus;</button><button type="button" data-action="fit" aria-label="Show entire world">Fit</button><button type="button" data-action="locate" aria-label="Center on your position">You</button></div><div class="atlas-scale"></div></div><div class="atlas-legend"><span><i class="land-key"></i>Actual game world</span><span><i class="road-key"></i>Buildings & roads</span><span><i class="you-key"></i>You</span><span>Double-click a place to teleport &middot; drag to pan</span></div></section><aside class="atlas-sidebar"><label class="atlas-search-label">Find a place<input class="atlas-search" type="search" placeholder="Search Weird World..."></label><div class="atlas-selected"></div><div class="atlas-places" aria-label="World destinations"></div></aside></div>';
+  body.querySelector('.atlas-topline span:last-child').textContent=`${mapDistricts().length} destinations, including Blocky World`;
   const view=body.querySelector('.atlas-viewport'),canvas=body.querySelector('canvas'),ctx=canvas.getContext('2d'),pins=body.querySelector('.atlas-pins'),list=body.querySelector('.atlas-places'),selectedBox=body.querySelector('.atlas-selected'),search=body.querySelector('input');
   const b=bounds(),map=baseMap(engine),districts=mapDistricts();let width=0,height=0,zoom=1,panX=0,panY=0,fit=1,chosen=mapDistricts().some(d=>d.id===engine.getCurrentRealmId())?engine.getCurrentRealmId():'hub',query='',drag=null,moved=false,disposed=false;
   const nodes=new Map(),cards=new Map();

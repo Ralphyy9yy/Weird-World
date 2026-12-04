@@ -2,6 +2,7 @@
 window.WWPlaces=(()=>{
  const W=WWWorlds,E=WWEntities,UI=WWUI,P=UI.state.places,baseBuild=W.buildRealm;
  const purposes={
+  blocky:['Blocky World Map','Fourteen separate games. Choose a numbered entrance on the Blocky World map or walk up to a coloured pad and press E.'],
   hub:['Skyway Garage','Play Dragon Sky Trail through eight sky gates, or paint your motorcycle at the garage.'],
   town:['Village Outfitters','Buy permanent walking boots or take a parcel delivery to Toast Valley.'],
   toast:['Buttercup Cafe','Play Toast & Jam Dash on flying toast around the giant toaster. Buy a trail snack for a walking boost.'],
@@ -10,6 +11,7 @@ window.WWPlaces=(()=>{
   gravity:['Gravity Playground','Drive the chicken-leg house, or play Upside-down Post: flip gravity and collect five letters on the ceiling.'],
   space:['Moonstone Lookout','Play Lost Socks in Space: fly a wooden clothespin around the giant space washing machine.'],
   storm:['Storm Orchard','Play Stormcloud Orchard: pilot the grumpy voxel cloud through six weather gates above the apple trees.'],
+  blocky:['Blocky World Collection','Visit the 14 original Blocky World areas: Canyon Railway, E2 Main Street, Gateway of India, Cold Street India, E2 World Valley, The Living Library, Sky Island, Dragon Skies, Toast Valley, Mountain Highway, Euroville, Open Sea, Umbrella Sea and Tabletop Isle.'],
   'bw-canyon':['Canyon Railway','Ride the steam train along its rails or fly the hot-air balloon above the canyon.'],
   'bw-town':['Main Street Welcome Desk','Meet the local NPCs, drive the Jeep or coupe, and explore the original main street.'],
   'bw-gateway':['Gateway Waterfront','Sail the ferry and explore the waterfront around the Gateway of India.'],
@@ -35,6 +37,7 @@ window.WWPlaces=(()=>{
  const buttons=(parent,label,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';b.className='place-action';b.textContent=label;b.disabled=disabled;b.addEventListener('click',fn);parent.append(b);return b;};
  const text=(parent,tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;parent.append(e);return e;};
  function show(id,message=''){
+  if(id==='blocky'){WWCollection.show();return;}
   const d=W.DISTRICTS.find(d=>d.id===id),info=describe(id);if(!d)return;
   UI.openModal(info.title,body=>{
    document.getElementById('modalBox').classList.add('place-modal');

@@ -17,7 +17,7 @@ window.WWWorldViews={capture(renderer,scene,sun,{world,player,bounds,district,to
    sun.position.set(-180,300,-140);sun.target.position.set(0,0,0);shadow.left=shadow.bottom=-220;shadow.right=shadow.top=220;shadow.far=800;
   }else{
    view=new THREE.PerspectiveCamera(52,width/height,.1,220);const d=district;
-   const shots={hub:[26,27,47,0,7,-20],town:[27,21,39,0,4,-8],toast:[26,20,35,-1,5,-9],library:[0,14,29,0,7,-13],sea:[29,24,35,0,4,-8],gravity:[30,12,39,0,10,0],space:[24,23,32,0,6,-8],storm:[24,20,35,0,3,0]};
+   const shots={hub:[26,27,47,0,7,-20],town:[27,21,39,0,4,-8],toast:[26,20,35,-1,5,-9],library:[0,14,29,0,7,-13],sea:[29,24,35,0,4,-8],gravity:[30,12,39,0,10,0],space:[24,23,32,0,6,-8],storm:[24,20,35,0,3,0],blocky:[45,105,50,0,2,0]};
    const a=shots[d.id];view.position.set(d.x+a[0],a[1],d.z+a[2]);view.lookAt(d.x+a[3],a[4],d.z+a[5]);sun.position.set(d.x-65,75,d.z-45);sun.target.position.set(d.x,6,d.z);
   }
   shadow.updateProjectionMatrix();sun.target.updateMatrixWorld();view.updateMatrixWorld();renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,view);

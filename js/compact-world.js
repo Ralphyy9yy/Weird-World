@@ -3,7 +3,7 @@ window.WWCompactWorld=(()=>{
  const axis=v=>{const a=Math.abs(v),sign=Math.sign(v);return a<=32?v:sign*(a>=53?a-15:32+(a-32)*6/21);};
  const inverseAxis=v=>{const a=Math.abs(v),sign=Math.sign(v);return a<=32?v:sign*(a>=38?a+15:32+(a-32)*21/6);};
  const core=(x,z)=>Math.abs(x)<170&&Math.abs(z)<180;
- const point=(x,z)=>core(x,z)?{x:axis(x),z:axis(z)}:{x,z};
+ const point=(x,z)=>(x< -105&&z< -105)?{x:x+15,z:z+15}:core(x,z)?{x:axis(x),z:axis(z)}:{x,z};
  const inverse=(x,z)=>core(x,z)?{x:inverseAxis(x),z:inverseAxis(z)}:{x,z};
  const base=WWWorlds.buildRealm;
  WWWorlds.buildRealm=(...args)=>{

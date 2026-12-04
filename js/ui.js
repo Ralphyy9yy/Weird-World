@@ -56,7 +56,7 @@ window.WWUI = (() => {
     $('loggedLabel').textContent = `Logged in as ${state.loggedName}.`;
     $('profWalletLbl').textContent = `Wallet ₱${state.wallet.toLocaleString()}`;
     $('walletHud').textContent = `₱${state.wallet.toLocaleString()}`;
-    $('realmCount').textContent = `${window.WWWorlds.DISTRICTS.filter(d=>!d.imported&&state.visitedRealms.has(d.id)).length}/8 Weird Places`;
+    $('realmCount').textContent = `${window.WWWorlds.DISTRICTS.filter(d=>!d.imported&&d.id!=='blocky'&&state.visitedRealms.has(d.id)).length}/8 Weird Places`;
   }
 
   function buildStarterCards() {
@@ -119,7 +119,7 @@ window.WWUI = (() => {
       const bub = document.createElement('div');
       bub.className = 'chat-bubble';
       bub.innerHTML = `<div class="chat-meta">${m.name}<span>· ${m.time}</span></div><div class="chat-text"></div>`;
-      bub.querySelector(".chat-meta").textContent=m.name+" ? "+m.time;
+      bub.querySelector(".chat-meta").textContent=m.name+" · "+m.time;
       bub.querySelector('.chat-text').textContent = m.text;
       row.append(cv, bub);
       box.appendChild(row);
@@ -158,7 +158,7 @@ window.WWUI = (() => {
     $('modalTitle').textContent = title;
     const body = $('modalBody');
     window.WWMap?.dispose();
-    $('modalBox').classList.remove('atlas-modal','place-modal','adventure-modal','collection-modal','collection-player');
+    $('modalBox').classList.remove('atlas-modal','place-modal','adventure-modal','collection-modal','collection-player','blocky-atlas-modal');
     body.innerHTML = '';
     renderFn(body);
     $('modalBackdrop').hidden = false;
@@ -254,6 +254,8 @@ window.WWUI = (() => {
     // Detect touch device
     if ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth < 1024) {
       document.body.classList.add('touch');
+      const hint=$('starter').querySelector('.starter-hint');
+      hint.textContent='On mobile: left joystick moves · drag the world to look · JUMP to jump or climb · ACT to interact or ride. Map and chat are at the top right.';
     }
 
     $('moreCharsBtn').addEventListener('click', () => {
