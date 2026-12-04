@@ -546,8 +546,13 @@
     }
     parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
     const blocked = (x,z) => currentRealm.nativeBlocked?.(x,z,player.y) || (currentRealm.solids || []).some(s => player.y < s.top && player.y+1.8 > s.bottom && Math.abs(x-s.x) < s.hw+.35 && Math.abs(z-s.z) < s.hd+.35);
-    if (!blocked(player.x+player.vx*dt,player.z)) player.x += player.vx*dt;
-    if (!blocked(player.x,player.z+player.vz*dt)) player.z += player.vz*dt;
+    // Small collision steps keep fast bikes from skipping through thin fence rails.
+    const collisionSteps=Math.max(1,Math.ceil(Math.max(Math.abs(player.vx),Math.abs(player.vz))*dt/.2));
+    for(let step=0;step<collisionSteps;step++){
+      const dx=player.vx*dt/collisionSteps,dz=player.vz*dt/collisionSteps;
+      if(!blocked(player.x+dx,player.z))player.x+=dx;
+      if(!blocked(player.x,player.z+dz))player.z+=dz;
+    }
     player.y += player.vy * dt;
 
     // Ground / Ramp collision

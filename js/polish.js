@@ -85,7 +85,7 @@
       }
       for(let i=0;i<7;i++) {box(1.4,.9,.8,'#e1dfc7',-11+i*2,23.2,-39);}
       // Suspension fences and warm lanterns bordering the approach.
-      for(const x of [-4.3,4.3])for(let z=7;z<25;z+=4){box(.3,1.5,.3,'#86613f',x,.75,z);box(.65,.2,.65,'#b19153',x,1.55,z);box(.14,.16,4,'#b79965',x,1.25,z+1.7);box(.14,.14,4,'#8a6d47',x,.6,z+1.7);}
+      for(const x of [-4.3,4.3])for(let z=7;z<25;z+=4){box(.3,1.5,.3,'#86613f',x,.75,z);box(.65,.2,.65,'#b19153',x,1.55,z);r.solids.push({x,z,hw:.16,hd:.16,bottom:0,top:1.65,fence:true});if(x<0&&z===23)continue;box(.14,.16,4,'#b79965',x,1.25,z+1.7);box(.14,.14,4,'#8a6d47',x,.6,z+1.7);r.solids.push({x,z:z+1.7,hw:.18,hd:2,bottom:0,top:1.4,fence:true});}
       for(const [x,z] of [[-6,10],[6,10],[-6,-7],[6,-7]]) {
         box(.2,3,.2,'#594b37',x,1.5,z);box(.65,.8,.65,'#ffd581',x,3.1,z,{emissive:'#ffc15b',ei:1});box(.9,.18,.9,'#554a39',x,3.6,z);
       }

@@ -138,3 +138,8 @@ The Weird World library has a detailed voxel timber reading hall, recessed shelf
 ## Main-world boundary cleanup
 
 Legacy streaming of the fourteen adapted Blocky areas into the main scene is disabled. Only the eight Weird World destinations are present in the main world; the separate collection launcher still contains the fourteen-world playable copy and untouched original. Legacy coastal water tiles and off-map city scenery no longer appear when flying beyond the main islands. Village deliveries now stay within mapped destinations (library to Village Plaza, Village Plaza to Toast Valley). Flight height falls back to the actual water surface over void areas instead of subtracting the -999 missing-ground sentinel. This supersedes the older integrated-world layout described above.
+
+
+## Solid fences
+
+The village approach rails/posts and ravine bridge railings now have physical collision bounds aligned with their visible geometry. A clear opening on the left side near Sam remains walkable. Horizontal movement uses collision steps of at most 0.2 m, preventing fast motorcycles from skipping thin rails. Players can move along fences or jump over a low rail when their feet clear its height.

@@ -76,10 +76,10 @@
   world.naturalLand=(x,z)=>cells.has(Math.round(x/cell)*cell+','+Math.round(z/cell)*cell);
   // Wooden suspension railings over the ravines; the existing road network is continuous.
   for(const z of [-85,0,85])for(let x=-125;x<=125;x+=2.5)if(!natural(x,z)){
-   a.box(x,.09,z,2.48,.2,7.8,'#b18b54');for(const side of [-1,1]){a.box(x,1,z+side*3.8,.16,1.9,.16,'#805638');a.box(x,1.45,z+side*3.8,2.6,.13,.13,'#e0bd7e');}
+   a.box(x,.09,z,2.48,.2,7.8,'#b18b54');for(const side of [-1,1]){a.box(x,1,z+side*3.8,.16,1.9,.16,'#805638');a.box(x,1.45,z+side*3.8,2.6,.13,.13,'#e0bd7e');world.solids.push({x,z:z+side*3.8,hw:1.3,hd:.09,bottom:0,top:1.95,fence:true});}
   }
   for(const x of [-85,0,85])for(let z=-125;z<=125;z+=2.5)if(!natural(x,z)){
-   a.box(x,.1,z,7.8,.2,2.48,'#b18b54');for(const side of [-1,1]){a.box(x+side*3.8,1,z,.16,1.9,.16,'#805638');a.box(x+side*3.8,1.45,z,.13,.13,2.6,'#e0bd7e');}
+   a.box(x,.1,z,7.8,.2,2.48,'#b18b54');for(const side of [-1,1]){a.box(x+side*3.8,1,z,.16,1.9,.16,'#805638');a.box(x+side*3.8,1.45,z,.13,.13,2.6,'#e0bd7e');world.solids.push({x:x+side*3.8,z,hw:.09,hd:1.3,bottom:0,top:1.95,fence:true});}
   }
  };
  E.finishReferenceArt=world=>{
