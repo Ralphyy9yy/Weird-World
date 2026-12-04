@@ -2,6 +2,7 @@
 window.WWEntities = (() => {
   const CAST = {
     dave:  { id: 'dave',  name: 'Dave',  tag: 'Founder',  skin: '#f0c4a0', hair: '#c4c6d0', shirt: '#2b45b8', pants: '#cdb184', shoes: '#6a4326', bag: '#facc15', hat: null, glasses: false, starter: true },
+    ralph: { id: 'ralph', name: 'Ralph', tag: 'Sky Explorer', skin: '#e2ab7e', hair: '#754831', shirt: '#2457b2', pants: '#344454', shoes: '#f7eacb', bag: '#facc15', curly: true, starter: true },
     harsh: { id: 'harsh', name: 'Harsh', tag: 'Builder',  skin: '#dba67c', hair: '#17110f', shirt: '#ee88aa', pants: '#e3d6bc', shoes: '#f4f4f4', bag: null, hat: '#e2bd72', band: '#d23a3a', glasses: true, starter: true },
     sam:   { id: 'sam',   name: 'Sam',   tag: 'Explorer', skin: '#e8a676', hair: '#1b1512', shirt: '#f0e4cc', pants: '#4f72b0', shoes: '#f4f4f4', bag: null, hat: null, ponytail: true, starter: true },
     raj:   { id: 'raj',   name: 'Raj',   tag: 'Chef',     skin: '#9c6b40', hair: '#14100e', shirt: '#26355e', pants: '#3a3f4a', shoes: '#f4f4f4', bag: null, hat: null, glasses: true, starter: true },
