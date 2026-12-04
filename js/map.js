@@ -3,20 +3,29 @@ window.WWMap=(()=>{
  const W=WWWorlds,terrainCache=new Map();let cleanup=()=>{},lastTravel={id:null,time:0};
  function travel(id){const now=performance.now();if(lastTravel.id===id&&now-lastTravel.time<600)return;lastTravel={id,time:now};WWEngine.teleportTo(id);}
  function doubleTap(element,action,single=null){let previous=null,start=null,timer=null;element.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')start={x:e.clientX,y:e.clientY};});element.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){previous=null;return;}const now=performance.now();if(previous&&now-previous.time<400&&Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<24){previous=null;clearTimeout(timer);e.preventDefault();action(e);}else{previous={time:now,x:e.clientX,y:e.clientY};clearTimeout(timer);if(single)timer=setTimeout(()=>{if(element.isConnected)single();},420);}});}
- const bounds=()=>({minX:-420,maxX:1620,minZ:-350,maxZ:820});
+ const bounds=()=>({minX:-500,maxX:1680,minZ:-460,maxZ:860});
  const names={hub:'Dragon Skylands',town:'Village Plaza',toast:'Toast Valley',library:'Living Library',sea:'Umbrella Sea',gravity:'Gravity Flip Town',space:'Space Laundromat',storm:'Storm Orchard',blocky:'Blocky World Island'};
  const mapDistricts=()=>W.DISTRICTS.filter(d=>d.id!=='blocky').map(d=>({...d,name:names[d.id]||d.name}));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function baseMap(engine){
   if(!terrainCache.has('atlas')){
-   const b=bounds(),canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1152;const ctx=canvas.getContext('2d');ctx.fillStyle='#91c7ce';ctx.fillRect(0,0,canvas.width,canvas.height);
+   const b=bounds(),canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1152;const ctx=canvas.getContext('2d');
    const paint=(image,area)=>ctx.drawImage(image,(area.minX-b.minX)/(b.maxX-b.minX)*canvas.width,(area.minZ-b.minZ)/(b.maxZ-b.minZ)*canvas.height,(area.maxX-area.minX)/(b.maxX-b.minX)*canvas.width,(area.maxZ-area.minZ)/(b.maxZ-b.minZ)*canvas.height);
-   const local={minX:-370,maxX:370,minZ:-320,maxZ:320};paint(engine.captureMap(local),local);paint(WWBlockyMap.overview(),W.BLOCKY_BOUNDS);
+   const local={minX:-450,maxX:450,minZ:-400,maxZ:400},weirdMap=engine.captureMap(local),weirdCtx=weirdMap.getContext('2d'),pixels=weirdCtx.getImageData(0,0,weirdMap.width,weirdMap.height),water=[pixels.data[0],pixels.data[1],pixels.data[2]];
+   for(let i=0;i<pixels.data.length;i+=4)if(Math.abs(pixels.data[i]-water[0])<=1&&Math.abs(pixels.data[i+1]-water[1])<=1&&Math.abs(pixels.data[i+2]-water[2])<=1)pixels.data[i+3]=0;
+   weirdCtx.putImageData(pixels,0,0);ctx.fillStyle='#91c7ce';ctx.fillRect(0,0,canvas.width,canvas.height);paint(weirdMap,local);paint(WWBlockyMap.overview(),W.BLOCKY_BOUNDS);
    const point=(x,z)=>[(x-b.minX)/(b.maxX-b.minX)*canvas.width,(z-b.minZ)/(b.maxZ-b.minZ)*canvas.height];
-   const start=point(300,0),end=point(740,0);
-   ctx.lineCap='round';ctx.lineWidth=100/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#d8c593';ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(end[0],end[1]);ctx.stroke();
-   ctx.lineWidth=70/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#739457';ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(end[0],end[1]);ctx.stroke();
-   ctx.lineWidth=12/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#b9b99d';ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(end[0],end[1]);ctx.stroke();
+   const link=W.WORLD_LAND_LINK;
+   const fillLink=(inset,color)=>{
+    ctx.beginPath();
+    for(let x=link.start;x<=link.end;x+=8){const p=point(x,link.centerZ(x)-link.halfWidth(x)+inset);if(x===link.start)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}
+    for(let x=link.end;x>=link.start;x-=8){const p=point(x,link.centerZ(x)+link.halfWidth(x)-inset);ctx.lineTo(p[0],p[1]);}
+    ctx.closePath();ctx.fillStyle=color;ctx.fill();
+   };
+   fillLink(0,'#d8c593');fillLink(20,'#739457');
+   ctx.lineCap='round';ctx.lineWidth=12/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#b9b99d';ctx.beginPath();
+   for(let x=link.start;x<=link.end;x+=8){const p=point(x,link.centerZ(x));if(x===link.start)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}
+   ctx.stroke();
    terrainCache.set('atlas',canvas);
   }
   return terrainCache.get('atlas');
@@ -26,7 +35,7 @@ window.WWMap=(()=>{
   body.innerHTML='<div class="atlas-layout"><section class="atlas-main"><div class="atlas-topline"><span>WEIRD WORLD / GAME MAP</span><span>8 Weird World places</span></div><div class="atlas-viewport"><canvas class="atlas-canvas" aria-label="Overhead render of the actual playable 3D world"></canvas><div class="atlas-pins"></div><div class="atlas-compass" aria-hidden="true">N<span>&uarr;</span></div><div class="atlas-tools"><button type="button" data-action="in" aria-label="Zoom in">+</button><button type="button" data-action="out" aria-label="Zoom out">&minus;</button><button type="button" data-action="fit" aria-label="Show entire world">Fit</button><button type="button" data-action="locate" aria-label="Center on your position">You</button></div><div class="atlas-scale"></div></div><div class="atlas-legend"><span><i class="land-key"></i>Actual game world</span><span><i class="road-key"></i>Buildings & roads</span><span><i class="you-key"></i>You</span><span>Double-click / double-tap a place to teleport &middot; drag to pan</span></div></section><aside class="atlas-sidebar"><label class="atlas-search-label">Find a place<input class="atlas-search" type="search" placeholder="Search Weird World..."></label><div class="atlas-selected"></div><div class="atlas-places" aria-label="World destinations"></div></aside></div>';
   body.querySelector('.atlas-topline span:last-child').textContent='One big world / 22 places';
   const view=body.querySelector('.atlas-viewport'),canvas=body.querySelector('canvas'),ctx=canvas.getContext('2d'),pins=body.querySelector('.atlas-pins'),list=body.querySelector('.atlas-places'),selectedBox=body.querySelector('.atlas-selected'),search=body.querySelector('input');
-  const mapHasImages=WWBlockyMap.isReady,b=bounds();let map=baseMap(engine);const districts=mapDistricts();let width=0,height=0,zoom=1,panX=0,panY=0,fit=1,chosen=mapDistricts().some(d=>d.id===engine.getCurrentRealmId())?engine.getCurrentRealmId():engine.getCurrentRealmId().startsWith('bw-')?'blocky':'hub',query='',drag=null,moved=false,disposed=false;
+  const b=bounds();let map=baseMap(engine);const districts=mapDistricts();let width=0,height=0,zoom=1,panX=0,panY=0,fit=1,chosen=mapDistricts().some(d=>d.id===engine.getCurrentRealmId())?engine.getCurrentRealmId():engine.getCurrentRealmId().startsWith('bw-')?'blocky':'hub',query='',drag=null,moved=false,disposed=false;
   const nodes=new Map(),cards=new Map();
   const project=(wx,wz)=>({x:width/2+panX+(wx-(b.minX+b.maxX)/2)*fit*zoom,y:height/2+panY+(wz-(b.minZ+b.maxZ)/2)*fit*zoom});
   const distance=d=>{const p=engine.getPosition();return Math.round(Math.hypot(d.x-p.x,d.z-p.z));};
@@ -42,7 +51,7 @@ window.WWMap=(()=>{
    // Measured grid is part of the map, rather than a decorative road pattern.
    ctx.strokeStyle='#e3ebd812';ctx.lineWidth=1;for(let wx=Math.ceil(b.minX/100)*100;wx<b.maxX;wx+=100){const q=project(wx,0);ctx.beginPath();ctx.moveTo(q.x,0);ctx.lineTo(q.x,height);ctx.stroke();}for(let z=Math.ceil(b.minZ/100)*100;z<b.maxZ;z+=100){const q=project(0,z);ctx.beginPath();ctx.moveTo(0,q.y);ctx.lineTo(width,q.y);ctx.stroke();}
    ctx.font='700 11px Arial';ctx.fillStyle='#eaf2e1b8';ctx.textAlign='center';
-   for(const [text,wx,z] of [['WEIRD WORLD',0,-152],['BLOCKY WORLD / 14 AREAS',1130,-100],['ONE BIG WORLD',415,-38]]){const q=project(wx,z);ctx.fillText(text,q.x,q.y);}
+   for(const [text,wx,z] of [['WEIRD WORLD',0,-152],['BLOCKY WORLD / 14 AREAS',1130,-100],['ONE BIG WORLD',490,100]]){const q=project(wx,z);ctx.fillText(text,q.x,q.y);}
    const playerPoint=project(engine.getPosition().x,engine.getPosition().z);
    const placed=[{x:playerPoint.x-21,y:playerPoint.y-12,w:42,h:24},{x:10,y:10,w:42,h:140},{x:width-45,y:8,w:40,h:60},{x:10,y:height-40,w:80,h:35}],sorted=districts;
    for(const d of districts){const p=project(d.x,d.z);placed.push({x:p.x-9,y:p.y-9,w:18,h:18});}
@@ -65,7 +74,6 @@ window.WWMap=(()=>{
   search.addEventListener('input',()=>{query=search.value.trim().toLowerCase();for(const d of districts)cards.get(d.id).hidden=!!query&&!d.name.toLowerCase().includes(query);draw();});
   const travelAt=e=>{if(moved||e.target.closest('button'))return;const r=view.getBoundingClientRect(),x=(e.clientX-r.left-width/2-panX)/(fit*zoom)+(b.minX+b.maxX)/2,z=(e.clientY-r.top-height/2-panY)/(fit*zoom)+(b.minZ+b.maxZ)/2;const target=districts.filter(d=>d.imported?Math.abs(x-d.x)<=d.half&&Math.abs(z-d.z)<=d.half:Math.hypot(x-d.x,z-d.z)<39).sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z))[0];if(target)travel(target.id);};
   view.addEventListener('dblclick',travelAt);doubleTap(view,travelAt);
-  WWBlockyMap.ready.then(()=>{if(disposed||mapHasImages)return;terrainCache.clear();map=baseMap(engine);draw();});
   const observer=new ResizeObserver(resize);observer.observe(view);select(chosen);requestAnimationFrame(resize);
   const timer=setInterval(()=>{if(!document.getElementById('modalBackdrop').hidden)draw();},500);
   cleanup=()=>{disposed=true;observer.disconnect();clearInterval(timer);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);};
