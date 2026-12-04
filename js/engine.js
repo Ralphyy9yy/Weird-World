@@ -36,8 +36,8 @@
   sun.shadow.camera.right = d;
   sun.shadow.camera.top = d;
   sun.shadow.camera.bottom = -d;
-  sun.shadow.bias = -0.0003;
-  sun.shadow.normalBias = .025;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = .065;
   scene.add(sun);
 
   // Decorative floating voxel clouds

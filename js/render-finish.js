@@ -1,4 +1,4 @@
-﻿/* Gentle contact shading gives small voxel blocks depth without an external postprocess library. */
+/* Gentle contact shading gives small voxel blocks depth without an external postprocess library. */
 window.WWRenderFactory=(renderer,scene,camera)=>{
  const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
  const target=new THREE.WebGLRenderTarget(size.x,size.y,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true});
@@ -9,8 +9,8 @@ window.WWRenderFactory=(renderer,scene,camera)=>{
  float distanceAt(vec2 uv){float z=texture2D(depth,uv).x*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
  void main(){
   vec3 color=texture2D(image,uv0).rgb;float center=distanceAt(uv0);float shade=0.;
-  for(int i=0;i<8;i++){float angle=float(i)*.785398;vec2 offset=vec2(cos(angle),sin(angle))*pixel*7.;float delta=center-distanceAt(uv0+offset);shade+=smoothstep(.15,.45,delta)*(1.-smoothstep(.7,2.5,delta));}
-  color*=1.-min(.28,shade*.047);
+  for(int i=0;i<8;i++){float angle=float(i)*.785398;vec2 offset=vec2(cos(angle),sin(angle))*pixel*5.;float delta=center-distanceAt(uv0+offset);shade+=smoothstep(.48,1.15,delta)*(1.-smoothstep(1.4,3.2,delta));}
+  color*=1.-min(.22,shade*.032);
   float luma=dot(color,vec3(.2126,.7152,.0722));
   color=mix(vec3(luma),color,1.12);
   color=mix(color*vec3(.96,.99,1.03),color*vec3(1.06,1.01,.93),smoothstep(.18,.85,luma));
