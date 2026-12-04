@@ -283,7 +283,7 @@ window.WWWorlds = (() => {
     // ==================== 5. UMBRELLA SEA ====================
     else if (id === 'sea') {
       // Starting dock
-      addPlat(0, 1.5, 14, 10, 3, 10, '#d97706', '#78350f');
+      addPlat(0, 1.5, 14, 10, .45, 10, '#b18a59', '#775638');
       // Crab-Shoe Lighthouse Island
       addPlat(0, 1.5, -20, 16, 4, 16, '#84cc16', '#64748b');
       addBuilding(group, 0, 1.5, -22, 5, 10, 5, '#f8fafc', '#dc2626', '#facc15');
@@ -291,9 +291,9 @@ window.WWWorlds = (() => {
       group.add(E.box(3.5, 1.5, 2.5, '#f97316', 0, 13.5, -22));
 
       // Floating Giant Purple Button, Golden Key & Yellow Duck
-      group.add(E.box(4.5, 0.6, 4.5, '#9333ea', -12, 0.2, 0));
-      group.add(E.box(5.5, 0.5, 1.6, '#facc15', 11, 0.2, -3, { emissive: '#eab308', ei: 0.4 }));
-      group.add(E.box(2.5, 2.2, 3.0, '#fde047', 12, 1.0, 9));
+      const button=E.createLagoonButton();button.position.set(-12,.2,0);group.add(button);
+      const key=E.createLagoonKey();key.position.set(11,.2,-3);group.add(key);
+      const duck=E.createLagoonDuck();duck.position.set(12,.1,9);group.add(duck);
 
       // Rideable Red Umbrella Boat
       const boat = E.createUmbrellaBoat();

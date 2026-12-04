@@ -243,7 +243,7 @@
       if (dist < bestDist) {
         bestDist = dist;
         activePrompt = {
-          label: 'Ride ' + v.type.charAt(0).toUpperCase() + v.type.slice(1),
+          label: 'Ride ' + (v.mesh.userData.displayName||(v.type.charAt(0).toUpperCase()+v.type.slice(1))),
           action: () => {
             player.mount = v;if(v.type==='motorcycle'){v.driveSpeed=0;v.steerAngle=0;v.bikeFlying=false;v.canFly=false;v.flightHeld=!!keys[' '];cam.yaw=v.ry+Math.PI;}
             player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;
@@ -617,6 +617,7 @@
       const m = player.mount;
       m.x = player.x; m.y = player.y; m.z = player.z; m.ry = player.ry;
       if(!m.isRail){m.mesh.position.set(m.x, m.y, m.z);m.mesh.rotation.y=m.ry;}
+      if(['car','scooter'].includes(m.type))for(const wheel of m.mesh.userData.wheels||[])wheel.rotation.x+=horizSpeed*dt/.4;
       if(m.animate)m.animate(dt,t,horizSpeed,true,player.vy);
       if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.x+=((m.bikeFlying?Math.max(-.2,Math.min(.2,-player.vy*.025)):0)-m.mesh.rotation.x)*(1-Math.exp(-dt*6));m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
       if(ridingDragon){

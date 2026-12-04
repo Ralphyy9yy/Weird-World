@@ -24,9 +24,9 @@
   // A real lagoon: submerged ground, separate dock/island collision, floating boats and swimming.
   const oldGround=w.groundHeight,oldWater=w.waterHeight;
   const lagoon=(x,z)=>Math.abs(x-85)<22&&Math.abs(z-85)<23&&!(Math.abs(x-85)<5.3&&Math.abs(z-99)<5.3)&&!(Math.abs(x-85)<8.3&&Math.abs(z-65)<8.3);
-  w.groundHeight=(x,z,y)=>lagoon(x,z)?Math.min(-3,oldGround(x,z,y)):oldGround(x,z,y);
+  w.groundHeight=(x,z,y)=>lagoon(x,z)?-3:oldGround(x,z,y);
   w.waterHeight=(x,z)=>lagoon(x,z)?.12:oldWater(x,z);
-  for(let x=64;x<107;x+=2)for(let z=63;z<108;z+=2)if(lagoon(x,z))detail.push([((x+z)%6)?'#398da8':'#4b9db3',x,.08,z,2,.12,2]);
+  // One transparent lagoon surface lives in ride-polish.js.
   // Voxel washing-machine bezel, stars and orchard apples.
   for(let i=0;i<20;i++){const a=i*Math.PI/10;detail.push(['#99b7c9',Math.sin(a)*3.2,6+Math.cos(a)*3.2,-109.8,.8,.8,.3]);}
   for(const x of [-99,-71])for(const z of [75,89])for(let i=0;i<6;i++)detail.push([i%3?'#db6b63':'#edbf5d',x+Math.sin(i*2)*1.3,3.7+Math.cos(i)*.5,z+Math.cos(i*2)*1.3,.38,.38,.38]);

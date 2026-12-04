@@ -148,3 +148,10 @@ The village approach rails/posts and ravine bridge railings now have physical co
 ## Ground flicker and seam cleanup
 
 Terrain and road instances now map their edges as well as their centres when compacting the world. This keeps neighbouring tiles adjacent instead of overlapping at the compressed travel gaps. Vertical road pieces are trimmed around horizontal intersections, giving each crossing a single road surface. Terrain top faces use one consistent height, and the duplicate floating-book cover surface is removed. The actual geometry audit checks terrain/road rectangles for coplanar overlap; map and destination previews are refreshed from the resulting scene.
+
+
+## Pool and ride model improvements
+
+Umbrella Sea now has one gently animated transparent water surface, a real 3 m tiled basin, pale stone coping, ladder rails, loungers and a supported plank dock. Obsolete planks and fences across the water are removed. The giant key, duck and button have recognisable silhouettes instead of simple blocks. Swimming, boats and Space-to-climb shoreline behavior remain active.
+
+The cyan hoverbike has round tyres, glowing hubs, grips and a windscreen; the scooter has shaped body panels, a headlight, seat and round wheels; the roadster has an open cockpit, windscreen, trim, lights and tyre/rim assemblies. Car and scooter wheels turn while riding. The red umbrella boat has a curved voxel fabric bowl, contrasting panels/ribs, a bench and a hooked handle. The cloud has a saddle, and ride prompts use clearer display names. Model parts are batched where useful. The separate Blocky World collection files are unchanged.

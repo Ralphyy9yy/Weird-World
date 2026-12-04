@@ -81,10 +81,10 @@
   world.groundHeight=(x,z)=>{if(road(x,z))return -.02;return cells.has(Math.round(x/cell)*cell+','+Math.round(z/cell)*cell)?-.05:-999;};
   world.naturalLand=(x,z)=>cells.has(Math.round(x/cell)*cell+','+Math.round(z/cell)*cell);
   // Wooden suspension railings over the ravines; only between connected districts.
-  for(const z of [-85,0,85])for(let x=-85;x<=85;x+=2.5)if(world.hasRoadSegment('h',z,x)&&!natural(x,z)){
+  for(const z of [-85,0,85])for(let x=-85;x<=85;x+=2.5)if(world.hasRoadSegment('h',z,x)&&!natural(x,z)&&!(Math.abs(x-85)<24&&Math.abs(z-85)<25)){
    a.box(x,.09,z,2.48,.2,7.8,'#b18b54');for(const side of [-1,1]){a.box(x,1,z+side*3.8,.16,1.9,.16,'#805638');a.box(x,1.45,z+side*3.8,2.6,.13,.13,'#e0bd7e');world.solids.push({x,z:z+side*3.8,hw:1.35,hd:.18,bottom:-.5,top:2.2,fence:true});}
   }
-  for(const x of [-85,0,85])for(let z=-85;z<=85;z+=2.5)if(world.hasRoadSegment('v',x,z)&&!natural(x,z)){
+  for(const x of [-85,0,85])for(let z=-85;z<=85;z+=2.5)if(world.hasRoadSegment('v',x,z)&&!natural(x,z)&&!(Math.abs(x-85)<24&&Math.abs(z-85)<25)){
    a.box(x,.1,z,7.8,.2,2.48,'#b18b54');for(const side of [-1,1]){a.box(x+side*3.8,1,z,.16,1.9,.16,'#805638');a.box(x+side*3.8,1.45,z,.13,.13,2.6,'#e0bd7e');world.solids.push({x:x+side*3.8,z,hw:.18,hd:1.35,bottom:-.5,top:2.2,fence:true});}
   }
  };
@@ -118,9 +118,9 @@
   for(let i=0;i<9;i++){const dx=-3.2+i*.8,y=4.4+Math.pow(Math.abs(dx)/3.2,1.5)*1.6;a.box(-85+dx,y,-100.5,.83,.45,.5,'#ffcf69');}
   for(let j=0;j<2;j++)for(let i=0;i<16;i++)a.box(-92+i*.9,1.5+j*1.9,-100.8,.65,1.2+(i%3)*.2,.4,['#b93a66','#588ea7','#d3a248','#6a9c5c'][i%4]);
   // Turquoise water and raised planks preserve the umbrella-lake silhouette.
-  a.box(85,.005,85,50,.12,50,'#309ec5');
-  for(let j=0;j<20;j++){a.box(62+j*2.4,.14,85,2.3,.17,7.7,'#c0a574');a.box(85,.15,62+j*2.4,7.7,.17,2.3,'#c0a574');}
-  for(let j=0;j<45;j++){const x=63+(j*17%45),z=63+(j*23%44);if(Math.abs(x-85)<5||Math.abs(z-85)<5)continue;a.box(x,.08,z,1.5,.06,.16,j%2?'#8ae0e5':'#5ec8d9');}
+  // Lagoon water is rendered once by the swimming-pool model.
+  // Docks use their actual raised platforms, leaving the swimming basin clear.
+
   // A cheerful crab crowns the lighthouse at Umbrella Lake.
   for(const side of [-1,1]){
    a.box(85+side*.7,15.1,63,.24,1.2,.24,'#f5aa48');a.box(85+side*.7,15.8,63,.6,.65,.6,'#fff1cb');a.box(85+side*.7,15.8,63.33,.25,.32,.1,'#2c3b3b');
