@@ -1,4 +1,4 @@
-﻿/* One continuous world: themed districts share terrain, roads, airspace and physics. */
+/* One continuous world: themed districts share terrain, roads, airspace and physics. */
 (() => {
   const W=WWWorlds,E=WWEntities,buildDistrict=W.buildRealm;
   const districts=[
@@ -69,9 +69,10 @@
     };
     E.makeReferenceTerrain(world);
     const roads=[],vertical=[],marks=[],verges=[];
-    for(const z of [-85,0,85])for(let x=-130;x<=130;x+=5){roads.push([x,.015,z]);if(Math.abs(x)%15===0)marks.push([x,.045,z]);verges.push([x,.025,z-4.6],[x,.025,z+4.6]);}
-    for(const x of [-85,0,85])for(let z=-125;z<=125;z+=5){vertical.push([x,.02,z]);if(Math.abs(z)%15===0)marks.push([x,.05,z]);}
-    inst(roads,[5.05,.1,8],'#b9b99d');inst(vertical,[8,.1,5.05],'#b9b99d');inst(marks,[1.8,.035,.18],'#e7d6a3');
+    const inLake=(x,z)=>Math.abs(x-85)<18&&Math.abs(z-85)<18;
+    for(const z of [-85,0,85])for(let x=-85;x<=85;x+=5)if(world.hasRoadSegment('h',z,x)&&!inLake(x,z)){roads.push([x,.015,z]);if(Math.abs(x)%15===0)marks.push([x,.045,z]);verges.push([x,.025,z-4.6],[x,.025,z+4.6]);}
+    for(const x of [-85,0,85])for(let z=-85;z<=85;z+=5)if(world.hasRoadSegment('v',x,z)&&!inLake(x,z)){vertical.push([x,.02,z]);if(Math.abs(z)%15===0)marks.push([x,.05,z]);}
+    inst(roads,[5.0,.1,8],'#b9b99d');inst(vertical,[8,.1,5.0],'#b9b99d');inst(marks,[1.8,.035,.18],'#e7d6a3');
     let seed=193;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     const trunks=[],leaf1=[],leaf2=[],flowers=[],rocks=[];
     for(let i=0;i<300;i++){
@@ -108,11 +109,6 @@
       'Our friendly dragon is on the left. Press E beside the dragon to ride, Space to climb and C to descend. Open Adventures for a guided flight!'
     ]});world.animated.push(t=>E.animateCharacter(sam,t,0,false));
     const samCanvas=document.createElement('canvas');samCanvas.width=256;samCanvas.height=64;const sg=samCanvas.getContext('2d');sg.fillStyle='#214c40';sg.fillRect(0,0,256,64);sg.font='bold 25px Arial';sg.textAlign='center';sg.fillStyle='#fff0bd';sg.fillText('Sam | Talk [E]',128,42);const samTag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(samCanvas),transparent:true,depthTest:true}));samTag.position.set(0,3.25,0);samTag.scale.set(2.8,.7,1);sam.add(samTag);
-    // Elevated scenic loop: accessible by road ramps and by flight.
-    for(const x of [-130,130]){
-      const ridge=E.box(15,7,220,'#8a987b',x,1.5,-5);root.add(ridge);root.add(E.box(15,.3,220,'#84b35c',x,5.15,-5));world.colliders.push({x,z:-5,hw:7.5,hd:110,topY:5.3});
-      const length=Math.hypot(30,5.36),ramp=E.box(8,.25,length,'#9d9984',x,2.62,120);ramp.rotation.x=Math.atan2(5.36,30);root.add(ramp);world.ramps.push({x,hw:4,startZ:135,endZ:105,startY:-.06,endY:5.3});
-    }
     E.finishReferenceArt(world);
     return world;
   };

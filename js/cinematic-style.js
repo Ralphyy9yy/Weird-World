@@ -6,7 +6,7 @@ window.WWLook=(()=>{
  function apply(root){root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){
   if(!m||m.userData.cinematic||m.userData.sharedCharacter||m.transparent||m.isMeshBasicMaterial||m.isShaderMaterial)continue;
   m.userData.cinematic=true;const rgb=m.color?.clone().convertLinearToSRGB(),hsl={};rgb?.getHSL(hsl);
-  if(rgb&&hsl.s>.35&&hsl.h>.18&&hsl.h<.47){rgb.setHSL(.22+(hsl.h-.18)*.2,hsl.s*.65,hsl.l*.84);m.color.copy(rgb.convertSRGBToLinear());}
+  if(rgb&&hsl.s>.35&&hsl.h>.18&&hsl.h<.47){rgb.setHSL(.24+(hsl.h-.18)*.25,hsl.s*.88,hsl.l*.96);m.color.copy(rgb.convertSRGBToLinear());}
   if(!m.map){const isWood=rgb&&rgb.r>rgb.g*1.15&&rgb.g>rgb.b*1.12,isStone=rgb&&hsl.s<.22&&hsl.l>.38;m.map=isWood?wood:isStone?stone:grain;}
   if('roughness'in m){m.roughness=Math.max(.78,m.roughness);if((m.metalness||0)<.3)m.metalness=Math.min(m.metalness||0,.04);m.bumpMap=m.map;m.bumpScale=.045;}
   if('shininess'in m)m.shininess=Math.min(m.shininess,12);
@@ -19,6 +19,6 @@ window.WWLook=(()=>{
   for(let x=-16;x<=16;x+=1.3){if(Math.abs(x+11)<2||Math.abs(x-12)<2)continue;const length=2+Math.floor(rnd()*7);for(let j=0;j<length;j++){const y=13.4-j*.75,xx=x+Math.sin(j*1.7)*.35;block(xx,y,-23.1,.14,.85,.12,'#4b653b');if(j%2===0)for(const side of[-1,1])block(xx+side*.22,y-.1,-22.95,.42,.24,.28,j%3?'#658048':'#84944e');}}
   for(const [color,items]of batches){const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),E.mat(color,{rough:.95,metal:0}),items.length);items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.ry,0);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.castShadow=false;m.receiveShadow=true;world.group.add(m);}
  }
- const build=WWWorlds.buildRealm;WWWorlds.buildRealm=()=>{const world=build();greenery(world);apply(world.group);world.meta.bg=0xa8b4b4;world.meta.fog=0xc5c7b3;return world;};
+ const build=WWWorlds.buildRealm;WWWorlds.buildRealm=()=>{const world=build();greenery(world);apply(world.group);world.meta.bg=0xd9c7a8;world.meta.fog=0xe8d4b2;return world;};
  return {apply};
 })();

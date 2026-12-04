@@ -1,4 +1,4 @@
-﻿/* Reference-led voxel art: layered cliffs, hand-built villages and storybook creatures. */
+/* Reference-led voxel art: layered cliffs, hand-built villages and storybook creatures. */
 (() => {
  const E=WWEntities, buckets=new WeakMap();
  const grainCanvas=document.createElement('canvas');grainCanvas.width=grainCanvas.height=32;const grain=grainCanvas.getContext('2d');grain.fillStyle='#ffffff';grain.fillRect(0,0,32,32);for(let i=0;i<80;i++){const tone=233+(i%5)*4;grain.fillStyle='rgb('+tone+','+tone+','+tone+')';grain.fillRect((i*13)%32,(i*19)%32,2+(i%4),2+(i%3));}const grainTexture=new THREE.CanvasTexture(grainCanvas);grainTexture.magFilter=THREE.NearestFilter;grainTexture.wrapS=grainTexture.wrapT=THREE.RepeatWrapping;
@@ -6,7 +6,7 @@
  class Voxels {
   constructor(group){this.group=group;this.colors=new Map();}
   box(x,y,z,w,h,d,color,ry=0){if(!this.colors.has(color))this.colors.set(color,[]);this.colors.get(color).push([x,y,z,w,h,d,ry]);}
-  flush(){const dummy=new THREE.Object3D();for(const [color,items] of this.colors){const geo=new THREE.BoxGeometry(1,1,1),mat=E.mat(color,{rough:.84,metal:0}).clone();mat.map=grainTexture;mat.bumpMap=grainTexture;mat.bumpScale=.035;const mesh=new THREE.InstancedMesh(geo,mat,items.length);items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.scale.set(p[3],p[4],p[5]);dummy.rotation.set(0,p[6],0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.referenceArt=true;this.group.add(mesh);}this.colors.clear();}
+  flush(){const dummy=new THREE.Object3D();for(const [color,items] of this.colors){const geo=new THREE.BoxGeometry(1,1,1),mat=E.mat(color,{rough:.84,metal:0}).clone();mat.map=grainTexture;mat.bumpMap=grainTexture;mat.bumpScale=.035;mat.polygonOffset=true;mat.polygonOffsetFactor=1;mat.polygonOffsetUnits=1;const mesh=new THREE.InstancedMesh(geo,mat,items.length);items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.scale.set(p[3],p[4],p[5]);dummy.rotation.set(0,p[6],0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.referenceArt=true;this.group.add(mesh);}this.colors.clear();}
  }
  const art=g=>{if(!buckets.has(g))buckets.set(g,new Voxels(g));return buckets.get(g);};
  function tree(g,x,y,z,s=1,pink=false){
@@ -55,17 +55,24 @@
  E.referenceTree=tree;E.referenceMushroom=mushroom;E.referenceCottage=cottage;
  E.makeReferenceTerrain=world=>{
   const g=world.group,a=art(g),districts=world.districts,cell=5;
-  const natural=(x,z)=>districts.some(d=>{
-    const dx=x-d.x,dz=z-d.z,r=d.id==='hub'?43:36;
-    return dx*dx+dz*dz<Math.pow(r+Math.sin(x*.13+z*.1)*3+Math.cos(z*.22)*2,2);
-  });
-  const road=(x,z)=>([-85,0,85].some(v=>Math.abs(z-v)<=4)&&Math.abs(x)<=132.5)||([-85,0,85].some(v=>Math.abs(x-v)<=4)&&Math.abs(z)<=127.5);
+  const natural=(x,z)=>{
+    const wave=Math.sin(x*.075+z*.06)*5+Math.cos(z*.11-x*.04)*4;
+    const rx=Math.max(0,Math.abs(x)-95),rz=Math.max(0,Math.abs(z)-95);
+    const inMain=Math.hypot(rx,rz)<26+wave;
+    const inLagoon=Math.abs(x-85)<20&&Math.abs(z-85)<20;
+    return inMain&&!inLagoon;
+  };
+  const onH=(x,z)=>(Math.abs(z+85)<=4&&x>=-87.5&&x<=2.5)||(Math.abs(z)<=4&&Math.abs(x)<=87.5)||(Math.abs(z-85)<=4&&Math.abs(x)<=87.5);
+  const onV=(x,z)=>(Math.abs(x+85)<=4&&Math.abs(z)<=87.5)||(Math.abs(x)<=4&&Math.abs(z)<=87.5)||(Math.abs(x-85)<=4&&z>=-2.5&&z<=87.5);
+  const road=(x,z)=>onH(x,z)||onV(x,z);
+  world.hasRoadSegment=(axis,fixed,pos)=>axis==='h'?(fixed===-85?pos>=-85&&pos<=0:Math.abs(pos)<=85):(fixed===85?pos>=0&&pos<=85:Math.abs(pos)<=85);
   const cells=new Set();
   for(let x=-150;x<=150;x+=cell)for(let z=-160;z<=150;z+=cell){
    if(!natural(x,z))continue;cells.add(x+','+z);
    const depth=12+Math.floor((Math.sin(x*.16)+Math.cos(z*.11)+2)*3);
-   a.box(x,-.25,z,5.04,.4,5.04,['#63ac3f','#75bd48','#83c650'][Math.abs(Math.round(x+z))%3]);
-   a.box(x,-1.05,z,5,1.25,5,'#8a6144');
+   const yJitter=((Math.abs(Math.round(x*7+z*13))%5)*0.004);
+   a.box(x,-.25+yJitter,z,5.0,.4,5.0,['#63ac3f','#75bd48','#83c650'][Math.abs(Math.round(x+z))%3]);
+   a.box(x,-1.05,z,5.0,1.25,5.0,'#8a6144');
    for(let level=0;level<depth;level+=3){const shrink=level/depth*.42;const size=5-shrink*3;a.box(x+(Math.sin(z+level)*.35),-3-level,z,size,3.1,size,['#7b8d90','#9ca99f','#627b86','#8e9997'][Math.abs(Math.round(x+z+level))%4]);}
    if(!natural(x+5,z)||!natural(x-5,z)||!natural(x,z+5)||!natural(x,z-5)){
     for(let j=0;j<3;j++)a.box(x+Math.sin(j*3+x)*2,-1-j*2,z+Math.cos(j+z)*2,1.7,2.3,1.7,'#a7b3a4');
@@ -74,12 +81,12 @@
   }
   world.groundHeight=(x,z)=>{if(road(x,z))return -.02;return cells.has(Math.round(x/cell)*cell+','+Math.round(z/cell)*cell)?-.05:-999;};
   world.naturalLand=(x,z)=>cells.has(Math.round(x/cell)*cell+','+Math.round(z/cell)*cell);
-  // Wooden suspension railings over the ravines; the existing road network is continuous.
-  for(const z of [-85,0,85])for(let x=-125;x<=125;x+=2.5)if(!natural(x,z)){
-   a.box(x,.09,z,2.48,.2,7.8,'#b18b54');for(const side of [-1,1]){a.box(x,1,z+side*3.8,.16,1.9,.16,'#805638');a.box(x,1.45,z+side*3.8,2.6,.13,.13,'#e0bd7e');world.solids.push({x,z:z+side*3.8,hw:1.3,hd:.09,bottom:0,top:1.95,fence:true});}
+  // Wooden suspension railings over the ravines; only between connected districts.
+  for(const z of [-85,0,85])for(let x=-85;x<=85;x+=2.5)if(world.hasRoadSegment('h',z,x)&&!natural(x,z)){
+   a.box(x,.09,z,2.48,.2,7.8,'#b18b54');for(const side of [-1,1]){a.box(x,1,z+side*3.8,.16,1.9,.16,'#805638');a.box(x,1.45,z+side*3.8,2.6,.13,.13,'#e0bd7e');world.solids.push({x,z:z+side*3.8,hw:1.35,hd:.18,bottom:-.5,top:2.2,fence:true});}
   }
-  for(const x of [-85,0,85])for(let z=-125;z<=125;z+=2.5)if(!natural(x,z)){
-   a.box(x,.1,z,7.8,.2,2.48,'#b18b54');for(const side of [-1,1]){a.box(x+side*3.8,1,z,.16,1.9,.16,'#805638');a.box(x+side*3.8,1.45,z,.13,.13,2.6,'#e0bd7e');world.solids.push({x:x+side*3.8,z,hw:.09,hd:1.3,bottom:0,top:1.95,fence:true});}
+  for(const x of [-85,0,85])for(let z=-85;z<=85;z+=2.5)if(world.hasRoadSegment('v',x,z)&&!natural(x,z)){
+   a.box(x,.1,z,7.8,.2,2.48,'#b18b54');for(const side of [-1,1]){a.box(x+side*3.8,1,z,.16,1.9,.16,'#805638');a.box(x+side*3.8,1.45,z,.13,.13,2.6,'#e0bd7e');world.solids.push({x:x+side*3.8,z,hw:.18,hd:1.35,bottom:-.5,top:2.2,fence:true});}
   }
  };
  E.finishReferenceArt=world=>{

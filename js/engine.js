@@ -13,7 +13,7 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .88;
+  renderer.toneMappingExposure = 1.04;
 
   const scene = new THREE.Scene();
   const bikeEffects=WWBikeEffects(scene);
@@ -23,9 +23,9 @@
   const finish=WWRenderFactory(renderer,scene,camera);
 
   // Lighting
-  const hemi = new THREE.HemisphereLight(0xc6d3ce, 0x4c5439, 0.46);
+  const hemi = new THREE.HemisphereLight(0xcce4f7, 0x5d6b3f, 0.62);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffd6a0, 1.85);
+  const sun = new THREE.DirectionalLight(0xffcf88, 2.15);
   sun.position.set(35, 55, 30);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -59,7 +59,7 @@
   // Storybook sky: blue zenith, warm horizon and a soft voxel sun.
   const skyCanvas=document.createElement('canvas');skyCanvas.width=16;skyCanvas.height=256;
   const skyPaint=skyCanvas.getContext('2d'),skyGradient=skyPaint.createLinearGradient(0,0,0,256);
-  skyGradient.addColorStop(0,'#748d9e');skyGradient.addColorStop(.38,'#9badb1');skyGradient.addColorStop(.52,'#dfc9a4');skyGradient.addColorStop(.7,'#f2d4a6');skyGradient.addColorStop(1,'#ebd7b6');skyPaint.fillStyle=skyGradient;skyPaint.fillRect(0,0,16,256);
+  skyGradient.addColorStop(0,'#5b89b8');skyGradient.addColorStop(.38,'#8eb7d4');skyGradient.addColorStop(.52,'#ecc896');skyGradient.addColorStop(.7,'#f5c98e');skyGradient.addColorStop(1,'#f2d6aa');skyPaint.fillStyle=skyGradient;skyPaint.fillRect(0,0,16,256);
   const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.encoding=THREE.sRGBEncoding;
   const skyDome=new THREE.Mesh(new THREE.SphereGeometry(510,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));skyDome.renderOrder=-10;scene.add(skyDome);
   const sunCanvas=document.createElement('canvas');sunCanvas.width=sunCanvas.height=128;const sp=sunCanvas.getContext('2d'),sg=sp.createRadialGradient(64,64,3,64,64,64);sg.addColorStop(0,'#fffde8');sg.addColorStop(.17,'#fff8be');sg.addColorStop(.32,'#ffe4a080');sg.addColorStop(1,'#ffd88c00');sp.fillStyle=sg;sp.fillRect(0,0,128,128);
@@ -545,7 +545,13 @@
       if(water!=null){const ledge=WWShore.find({x:player.x,y:player.y,z:player.z,dx:moveX,dz:moveZ,water,ground:getGroundY,clear:(x,z,y)=>!currentRealm.nativeBlocked?.(x,z,y)&&!currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+.35&&Math.abs(z-s.z)<s.hd+.35&&y<s.top&&y+1.8>s.bottom)});if(ledge){Object.assign(player,ledge,{vy:0,swimming:false,onGround:true});A.sfx.land();}}
     }
     parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
-    const blocked = (x,z) => currentRealm.nativeBlocked?.(x,z,player.y) || (currentRealm.solids || []).some(s => player.y < s.top && player.y+1.8 > s.bottom && Math.abs(x-s.x) < s.hw+.35 && Math.abs(z-s.z) < s.hd+.35);
+    const pad = player.mount ? 0.55 : 0.38;
+    const isFlyingMount = !!(ridingDragon || ridingAirToy || (ridingBike && player.mount.bikeFlying));
+    const blocked = (x, z) => currentRealm.nativeBlocked?.(x, z, player.y) || (currentRealm.solids || []).some(s => {
+      const effectiveTop = (s.fence && !isFlyingMount) ? Math.max(s.top, 3.2) : s.top;
+      const effectiveBottom = s.fence ? Math.min(s.bottom, -0.5) : s.bottom;
+      return player.y < effectiveTop && player.y + 1.8 > effectiveBottom && Math.abs(x - s.x) < s.hw + pad && Math.abs(z - s.z) < s.hd + pad;
+    });
     // Small collision steps keep fast bikes from skipping through thin fence rails.
     const collisionSteps=Math.max(1,Math.ceil(Math.max(Math.abs(player.vx),Math.abs(player.vz))*dt/.2));
     for(let step=0;step<collisionSteps;step++){
