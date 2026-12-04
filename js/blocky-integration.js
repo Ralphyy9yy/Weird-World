@@ -22,18 +22,51 @@
   const zones=new Map(),bridges=[],status={loads:0,unloads:0,pending:false};
   const dummy=new THREE.Object3D();
   const batch=(group,color,boxes)=>{const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),E.mat(color,{rough:.9,metal:0}),boxes.length);boxes.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(b.rx||0,b.ry||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;};
-  // A separate connected region: original scenery and rides, no game-launch portals.
+  // The original Blocky areas share the same world scene without game-launch portals.
   const region=W.BLOCKY_BOUNDS,inside=(x,z)=>W.BLOCKY_LAND(x,z);
   const land=[],beach=[];
   for(let x=680;x<1580;x+=10)for(let z=-120;z<780;z+=10)if(inside(x+5,z+5))(W.BLOCKY_LAND(x+5,z+5,20)?land:beach).push({x:x+5,y:-14,z:z+5,w:10,h:4,d:10});
   batch(root,'#739457',land);batch(root,'#d8c593',beach);
   const ocean=E.box(1400,.15,1400,'#399fb7',1130,-15.2,330);ocean.castShadow=false;root.add(ocean);
+  const seaFloor=-15.2;
+  const weirdLandHeight=(x,z)=>{
+   const radius=Math.hypot(x/340,z/300),edge=1+.025*Math.sin(x*.025+z*.02)+.02*Math.cos(z*.035-x*.02);
+   if(radius>edge||(Math.abs(x-85)<20&&Math.abs(z-85)<20))return -999;
+   const t=Math.max(0,Math.min(1,(radius-.36)/(edge-.36))),ease=t*t*(3-2*t);
+   return -12*ease;
+  };
+  const expandedLand=[],expandedBeach=[];
+  for(let x=-360;x<360;x+=10)for(let z=-320;z<320;z+=10){
+   const px=x+5,pz=z+5,top=weirdLandHeight(px,pz);
+   if(top<=seaFloor||oldGround(px,pz)>-100)continue;
+   const height=top-seaFloor,box={x:px,y:seaFloor+height/2,z:pz,w:10,h:height,d:10};
+   (Math.hypot(px/340,pz/300)>.9?expandedBeach:expandedLand).push(box);
+  }
+  for(const surface of [batch(root,'#739457',expandedLand),batch(root,'#d8c593',expandedBeach)])if(surface)surface.userData.continuousSurface=true;
+  // A broad, gently sloping land causeway joins the enlarged Weird World shore to Blocky World.
+  const landStart=300,landEnd=740,landHalfWidth=50;
+  const startHeight=weirdLandHeight(landStart,0);
+  const landHeight=x=>{const t=Math.max(0,Math.min(1,(x-landStart)/(landEnd-landStart))),ease=t*t*(3-2*t);return startHeight+(-12-startHeight)*ease;};
+  const causeway=[],causewayBeach=[],causewayRoad=[];
+  for(let x=landStart;x<landEnd;x+=10)for(let z=-landHalfWidth;z<landHalfWidth;z+=10){
+   const top=landHeight(x+5),height=top-seaFloor,box={x:x+5,y:seaFloor+height/2,z:z+5,w:10,h:height,d:10};
+   (Math.abs(z+5)<35?causeway:causewayBeach).push(box);
+   if(Math.abs(z+5)<6)causewayRoad.push({x:x+5,y:top+.06,z:z+5,w:10,h:.12,d:10});
+  }
+  for(const surface of [batch(root,'#739457',causeway),batch(root,'#d8c593',causewayBeach),batch(root,'#b9b99d',causewayRoad)])if(surface)surface.userData.continuousSurface=true;
+  const mainRoad=[];
+  for(let x=85;x<landStart;x+=10){const top=Math.max(weirdLandHeight(x+5,0),oldGround(x+5,0));for(let z=-5;z<5;z+=10)mainRoad.push({x:x+5,y:top+.06,z:z+5,w:10,h:.12,d:10});}
+  const roadSurface=batch(root,'#b9b99d',mainRoad);if(roadSurface)roadSurface.userData.continuousSurface=true;
   const lanes=[];for(let x=690;x<1580;x+=10)for(let z=-110;z<780;z+=10){const gx=(x-800+110)%220,gz=(z+110)%220;if(inside(x+5,z+5)&&(gx<14||gz<14))lanes.push({x:x+5,y:-11.96,z:z+5,w:10,h:.08,d:10});}
   batch(root,'#d8c593',lanes);
   function nativeGround(x,z,y=999){let best=-999;for(const zone of zones.values()){const d=zone.d;const ax=Math.abs(x-d.x),az=Math.abs(z-d.z),distance=Math.max(ax,az);if(distance>d.half+24)continue;if(distance>d.half){const ratio=(d.half-.02)/distance,ex=(x-d.x)*ratio/d.scale,ez=(z-d.z)*ratio/d.scale,edge=Math.max(-12,zone.native.terrain(ex,ez)*d.scale+d.y);best=Math.max(best,edge+(-12-edge)*(distance-d.half)/24);continue;}const h=zone.native.ground((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale)*d.scale+d.y;if(h>best)best=h;}return best;}
-  world.groundHeight=(x,z,y=999)=>Math.max(oldGround(x,z,y),inside(x,z)?-12:-999,nativeGround(x,z,y));
+  const onCauseway=(x,z)=>x>=landStart&&x<=landEnd&&Math.abs(z)<=landHalfWidth;
+  const onWeirdLand=(x,z)=>weirdLandHeight(x,z)>-100;
+  const oldNaturalLand=world.naturalLand;
+  world.naturalLand=(x,z)=>oldNaturalLand(x,z)||onWeirdLand(x,z)||inside(x,z)||onCauseway(x,z);
+  world.groundHeight=(x,z,y=999)=>Math.max(oldGround(x,z,y),onWeirdLand(x,z)?weirdLandHeight(x,z):-999,inside(x,z)?-12:onCauseway(x,z)?landHeight(x):-999,nativeGround(x,z,y));
   world.nativeBlocked=(x,z,y)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;if(zone.native.walls((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale,.35/d.scale))return true;}return false;};
-  world.waterHeight=(x,z)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half||d.info.water<-50)continue;const s=zone.native.sample((x-d.x)/d.scale,(z-d.z)/d.scale);if(s.wet)return d.y+s.water*d.scale;}return x>500&&!inside(x,z)?-15:null;};
+  world.waterHeight=(x,z)=>{if(onCauseway(x,z))return -15;for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half||d.info.water<-50)continue;const s=zone.native.sample((x-d.x)/d.scale,(z-d.z)/d.scale);if(s.wet)return d.y+s.water*d.scale;}if(Math.abs(x-85)<18&&Math.abs(z-85)<18)return null;if(onWeirdLand(x,z))return -15;return x>500&&!inside(x,z)?-15:null;};
   const tmp=new THREE.Vector3(),seat=new THREE.Vector3();
   function load(d){
    if(zones.has(d.id))return zones.get(d.id);

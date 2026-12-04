@@ -3,7 +3,7 @@ window.WWMap=(()=>{
  const W=WWWorlds,terrainCache=new Map();let cleanup=()=>{},lastTravel={id:null,time:0};
  function travel(id){const now=performance.now();if(lastTravel.id===id&&now-lastTravel.time<600)return;lastTravel={id,time:now};WWEngine.teleportTo(id);}
  function doubleTap(element,action,single=null){let previous=null,start=null,timer=null;element.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')start={x:e.clientX,y:e.clientY};});element.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){previous=null;return;}const now=performance.now();if(previous&&now-previous.time<400&&Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<24){previous=null;clearTimeout(timer);e.preventDefault();action(e);}else{previous={time:now,x:e.clientX,y:e.clientY};clearTimeout(timer);if(single)timer=setTimeout(()=>{if(element.isConnected)single();},420);}});}
- const bounds=()=>({minX:-200,maxX:1620,minZ:-200,maxZ:820});
+ const bounds=()=>({minX:-420,maxX:1620,minZ:-350,maxZ:820});
  const names={hub:'Dragon Skylands',town:'Village Plaza',toast:'Toast Valley',library:'Living Library',sea:'Umbrella Sea',gravity:'Gravity Flip Town',space:'Space Laundromat',storm:'Storm Orchard',blocky:'Blocky World Island'};
  const mapDistricts=()=>W.DISTRICTS.filter(d=>d.id!=='blocky').map(d=>({...d,name:names[d.id]||d.name}));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -11,15 +11,20 @@ window.WWMap=(()=>{
   if(!terrainCache.has('atlas')){
    const b=bounds(),canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1152;const ctx=canvas.getContext('2d');ctx.fillStyle='#91c7ce';ctx.fillRect(0,0,canvas.width,canvas.height);
    const paint=(image,area)=>ctx.drawImage(image,(area.minX-b.minX)/(b.maxX-b.minX)*canvas.width,(area.minZ-b.minZ)/(b.maxZ-b.minZ)*canvas.height,(area.maxX-area.minX)/(b.maxX-b.minX)*canvas.width,(area.maxZ-area.minZ)/(b.maxZ-b.minZ)*canvas.height);
-   const local={minX:-175,maxX:145,minZ:-175,maxZ:150};paint(engine.captureMap(local),local);paint(WWBlockyMap.overview(),W.BLOCKY_BOUNDS);terrainCache.set('atlas',canvas);
+   const local={minX:-370,maxX:370,minZ:-320,maxZ:320};paint(engine.captureMap(local),local);paint(WWBlockyMap.overview(),W.BLOCKY_BOUNDS);
+   const point=(x,z)=>[(x-b.minX)/(b.maxX-b.minX)*canvas.width,(z-b.minZ)/(b.maxZ-b.minZ)*canvas.height];
+   const start=point(300,0),end=point(740,0);
+   ctx.lineCap='round';ctx.lineWidth=100/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#d8c593';ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(end[0],end[1]);ctx.stroke();
+   ctx.lineWidth=70/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#739457';ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(end[0],end[1]);ctx.stroke();
+   ctx.lineWidth=12/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#b9b99d';ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(end[0],end[1]);ctx.stroke();
+   terrainCache.set('atlas',canvas);
   }
   return terrainCache.get('atlas');
  }
  function mount(body,engine){
   cleanup();document.getElementById('modalBox').classList.add('atlas-modal');
   body.innerHTML='<div class="atlas-layout"><section class="atlas-main"><div class="atlas-topline"><span>WEIRD WORLD / GAME MAP</span><span>8 Weird World places</span></div><div class="atlas-viewport"><canvas class="atlas-canvas" aria-label="Overhead render of the actual playable 3D world"></canvas><div class="atlas-pins"></div><div class="atlas-compass" aria-hidden="true">N<span>&uarr;</span></div><div class="atlas-tools"><button type="button" data-action="in" aria-label="Zoom in">+</button><button type="button" data-action="out" aria-label="Zoom out">&minus;</button><button type="button" data-action="fit" aria-label="Show entire world">Fit</button><button type="button" data-action="locate" aria-label="Center on your position">You</button></div><div class="atlas-scale"></div></div><div class="atlas-legend"><span><i class="land-key"></i>Actual game world</span><span><i class="road-key"></i>Buildings & roads</span><span><i class="you-key"></i>You</span><span>Double-click / double-tap a place to teleport &middot; drag to pan</span></div></section><aside class="atlas-sidebar"><label class="atlas-search-label">Find a place<input class="atlas-search" type="search" placeholder="Search Weird World..."></label><div class="atlas-selected"></div><div class="atlas-places" aria-label="World destinations"></div></aside></div>';
-  body.querySelector('.atlas-topline span:last-child').textContent='Two islands / separated by sea';
-  const island=document.createElement('button');island.className='atlas-island-link';island.type='button';island.innerHTML='<b>Blocky World Island</b><span>One large island / all 14 original areas</span>';island.onclick=()=>{cleanup();body.replaceChildren();document.getElementById('modalBox').classList.remove('atlas-modal');document.getElementById('modalTitle').textContent='Blocky World Island - 14 areas';WWBlockyMap.mount(body);};body.querySelector('.atlas-sidebar').prepend(island);
+  body.querySelector('.atlas-topline span:last-child').textContent='One big world / 22 places';
   const view=body.querySelector('.atlas-viewport'),canvas=body.querySelector('canvas'),ctx=canvas.getContext('2d'),pins=body.querySelector('.atlas-pins'),list=body.querySelector('.atlas-places'),selectedBox=body.querySelector('.atlas-selected'),search=body.querySelector('input');
   const mapHasImages=WWBlockyMap.isReady,b=bounds();let map=baseMap(engine);const districts=mapDistricts();let width=0,height=0,zoom=1,panX=0,panY=0,fit=1,chosen=mapDistricts().some(d=>d.id===engine.getCurrentRealmId())?engine.getCurrentRealmId():engine.getCurrentRealmId().startsWith('bw-')?'blocky':'hub',query='',drag=null,moved=false,disposed=false;
   const nodes=new Map(),cards=new Map();
@@ -36,7 +41,8 @@ window.WWMap=(()=>{
    const corner=project(b.minX,b.minZ),scale=fit*zoom;ctx.imageSmoothingEnabled=true;ctx.drawImage(map,corner.x,corner.y,(b.maxX-b.minX)*scale,(b.maxZ-b.minZ)*scale);
    // Measured grid is part of the map, rather than a decorative road pattern.
    ctx.strokeStyle='#e3ebd812';ctx.lineWidth=1;for(let wx=Math.ceil(b.minX/100)*100;wx<b.maxX;wx+=100){const q=project(wx,0);ctx.beginPath();ctx.moveTo(q.x,0);ctx.lineTo(q.x,height);ctx.stroke();}for(let z=Math.ceil(b.minZ/100)*100;z<b.maxZ;z+=100){const q=project(0,z);ctx.beginPath();ctx.moveTo(0,q.y);ctx.lineTo(width,q.y);ctx.stroke();}
-   ctx.font='600 10px Arial';ctx.fillStyle='#d9e9e04a';ctx.textAlign='center';for(const [text,wx,z] of [['WEIRD WORLD',0,-152],['BLOCKY WORLD / 14 AREAS',1130,-100],['OPEN SEA',420,220]]){const q=project(wx,z);ctx.fillText(text,q.x,q.y);}
+   ctx.font='700 11px Arial';ctx.fillStyle='#eaf2e1b8';ctx.textAlign='center';
+   for(const [text,wx,z] of [['WEIRD WORLD',0,-152],['BLOCKY WORLD / 14 AREAS',1130,-100],['ONE BIG WORLD',415,-38]]){const q=project(wx,z);ctx.fillText(text,q.x,q.y);}
    const playerPoint=project(engine.getPosition().x,engine.getPosition().z);
    const placed=[{x:playerPoint.x-21,y:playerPoint.y-12,w:42,h:24},{x:10,y:10,w:42,h:140},{x:width-45,y:8,w:40,h:60},{x:10,y:height-40,w:80,h:35}],sorted=districts;
    for(const d of districts){const p=project(d.x,d.z);placed.push({x:p.x-9,y:p.y-9,w:18,h:18});}

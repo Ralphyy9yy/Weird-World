@@ -56,7 +56,8 @@ window.WWUI = (() => {
     $('loggedLabel').textContent = `Logged in as ${state.loggedName}.`;
     $('profWalletLbl').textContent = `Wallet ₱${state.wallet.toLocaleString()}`;
     $('walletHud').textContent = `₱${state.wallet.toLocaleString()}`;
-    $('realmCount').textContent = `${window.WWWorlds.DISTRICTS.filter(d=>!d.imported&&d.id!=='blocky'&&state.visitedRealms.has(d.id)).length}/8 Weird Places`;
+    const places=window.WWWorlds.DISTRICTS.filter(d=>d.id!=='blocky');
+    $('realmCount').textContent = `${places.filter(d=>state.visitedRealms.has(d.id)).length}/${places.length} Places`;
   }
 
   function buildStarterCards() {
