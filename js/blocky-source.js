@@ -554,9 +554,9 @@ LEVELS.push({id:'highway',rides:['Sports car','Jeep'],cardAcc:'#ffa53d',name:'Mo
   build(){
     const ry=6.02;let prev=null;const pts=[];
     for(let th=0;th<TAU+.001;th+=.02)pts.push(th);
-    const lineAt=(off,col,w,dash,y=ry)=>{for(let i=0;i<pts.length-1;i++){if(dash&&i%2)continue;const a=pts[i],b=pts[i+1],ra=RR(a)+off,rb=RR(b)+off;const x1=Math.cos(a)*ra,z1=Math.sin(a)*ra,x2=Math.cos(b)*rb,z2=Math.sin(b)*rb;B(w,.03,Math.hypot(x2-x1,z2-z1)*(dash?.9:1.02),col,(x1+x2)/2,y,(z1+z2)/2,{ry:Math.atan2(x2-x1,z2-z1)})}};
+    const lineAt=(off,col,w,dash,y=ry)=>{for(let i=0;i<pts.length-1;i++){if(dash&&i%2)continue;const a=pts[i],b=pts[i+1],ra=RR(a)+off,rb=RR(b)+off;const x1=Math.cos(a)*ra,z1=Math.sin(a)*ra,x2=Math.cos(b)*rb,z2=Math.sin(b)*rb;if(options.integrated&&id==='highway'&&Math.abs(off)>9&&x1< -42&&Math.abs(z1)<8)continue;B(w,.03,Math.hypot(x2-x1,z2-z1)*(dash?.9:1.02),col,(x1+x2)/2,y,(z1+z2)/2,{ry:Math.atan2(x2-x1,z2-z1)})}};
     lineAt(-.15,'#f2c230',.14,false);lineAt(.15,'#f2c230',.14,false);lineAt(-3.9,'#f4f4f4',.14,true);lineAt(3.9,'#f4f4f4',.14,true);lineAt(-7.8,'#f4f4f4',.16,false);lineAt(7.8,'#f4f4f4',.16,false);
-    for(const off of[-9.8,9.8]){lineAt(off,'#c9cdd3',.1,false,6.75);for(let i=0;i<pts.length;i+=3){const a=pts[i],r=RR(a)+off;B(.16,.8,.16,'#8a8f98',Math.cos(a)*r,6.4,Math.sin(a)*r)}}
+    for(const off of[-9.8,9.8]){lineAt(off,'#c9cdd3',.1,false,6.75);for(let i=0;i<pts.length;i+=3){const a=pts[i],r=RR(a)+off;if(options.integrated&&id==='highway'&&Math.cos(a)*r< -42&&Math.abs(Math.sin(a)*r)<8)continue;B(.16,.8,.16,'#8a8f98',Math.cos(a)*r,6.4,Math.sin(a)*r)}}
     // fuel stop
     for(const px of[38,46])for(const pz of[-4,4])S(.4,4.6,.4,'#d9d9d9',px,6+2.3,pz);
     B(11,.45,10,'#f2f2f2',42,10.8,0);B(11.1,.5,10.1,'#d63a2f',42,10.4,0);
@@ -567,7 +567,7 @@ LEVELS.push({id:'highway',rides:['Sports car','Jeep'],cardAcc:'#ffa53d',name:'Mo
     const jp=carModel('jeep');jp.g.position.set(43,6,6.5);jp.yaw=Math.PI/2;addVehicle(jp);
     // E2 on the hillside
     {let mx=0;for(let x=-9;x<=9;x++)mx=Math.max(mx,terrH(x,-77));bigText('E2',0,mx+.3,-77,2.3,'#f4f4f4')}
-    for(let i=0;i<340;i++){const x=rr(-79,79),z=rr(-79,79);const r=Math.hypot(x,z),d=r-RR(Math.atan2(z,x));if(Math.abs(d)<13||r<19||Math.abs(x-42)<12&&Math.abs(z)<11)continue;const h=terrH(x,z);if(h>30)continue;pine(x,z,rr(.8,1.4),h>20)}
+    for(let i=0;i<340;i++){const x=rr(-79,79),z=rr(-79,79);const r=Math.hypot(x,z),d=r-RR(Math.atan2(z,x));if(Math.abs(d)<13||r<19||Math.abs(x-42)<12&&Math.abs(z)<11||options.integrated&&id==='highway'&&x< -42&&Math.abs(z)<9)continue;const h=terrH(x,z);if(h>30)continue;pine(x,z,rr(.8,1.4),h>20)}
     for(let i=0;i<40;i++){const x=rr(-40,40),z=rr(-40,40);if(Math.hypot(x,z)>20&&Math.hypot(x,z)<42)flowers(x,z,3)}
     // AI traffic around the loop
     const traffic=[];
@@ -1717,6 +1717,10 @@ if(id==null)return LEVELS.map(l=>({id:l.id,name:l.name,sub:l.blurb,rides:l.rides
 L=LEVELS.find(l=>l.id===id);if(!L)throw new Error('Unknown Blocky World district: '+id);
 N=L.size||160;HALF=N/2;CELL=L.cell||1;seed(1000+LEVELS.indexOf(L)*77);if(L.prep)L.prep();
 if(options.integrated&&id==='library'){const original=L.terrain;L.terrain=(x,z)=>Math.abs(x-18)<4.5&&z>=44?[2,'#9a6638','#5b3519']:original(x,z);}
+if(options.integrated&&id==='highway'){
+ L.edge=6; // Outside collision probes must match the open road entrance, not a 40m wall.
+ const terrain=L.terrain;L.terrain=(x,z)=>x< -42&&Math.abs(z)<7?[6,'#3a3c42','#6b6157']:terrain(x,z);
+}
 const entry=options.entry||L.spawn;
 const info={id:L.id,name:L.name,sub:L.blurb,rides:L.rides,size:N*CELL,spawn:entry,water:L.water,night:!!L.night,sky:L.sky,fog:L.fog,spawnY:Math.floor(L.terrain(entry[0],entry[1])[0]/CELL)*CELL};
 if(options.map){

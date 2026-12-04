@@ -3,7 +3,7 @@
  const W=WWWorlds,E=WWEntities,baseBuild=W.buildRealm;
  const catalog=BlockyWorldSource(null);
  const layout=catalog.map((level,i)=>[level.id,800+(i%4)*220,Math.floor(i/4)*220,.7,'blocky',null]);
- const entrances={canyon:[-68,14],town:[132,-9],gateway:[-60,26],india:[0,-72],library:[18,45],highway:[-68,0],euro:[-90,45],diorama:[-9,-15]};
+ const entrances={canyon:[-68,14],town:[132,-9],gateway:[-60,26],india:[0,-72],library:[18,45],highway:[43,-12],euro:[-90,45],diorama:[-9,-15]};
  const imported=layout.map(([sourceId,x,z,scale,region,from])=>{
   const info=BlockyWorldSource(sourceId,{preview:true,entry:entrances[sourceId]});
   const y=info.water>-50?-info.water*scale:0;
@@ -24,7 +24,7 @@
   const floor=E.box(900,4,900,'#739457',1130,-14,330);root.add(floor);
   const lanes=[];for(let x=690;x<1580;x+=10)for(let z=-110;z<780;z+=10){const gx=(x-800+110)%220,gz=(z+110)%220;if(gx<14||gz<14)lanes.push({x:x+5,y:-11.96,z:z+5,w:10,h:.08,d:10});}
   batch(root,'#d8c593',lanes);
-  function nativeGround(x,z,y=999){let best=-999;for(const zone of zones.values()){const d=zone.d;const ax=Math.abs(x-d.x),az=Math.abs(z-d.z),distance=Math.max(ax,az);if(distance>d.half+24)continue;if(distance>d.half){const ratio=d.half/distance,ex=(x-d.x)*ratio/d.scale,ez=(z-d.z)*ratio/d.scale,edge=Math.max(-12,zone.native.terrain(ex,ez)*d.scale+d.y);best=Math.max(best,edge+(-12-edge)*(distance-d.half)/24);continue;}const h=zone.native.ground((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale)*d.scale+d.y;if(h>best)best=h;}return best;}
+  function nativeGround(x,z,y=999){let best=-999;for(const zone of zones.values()){const d=zone.d;const ax=Math.abs(x-d.x),az=Math.abs(z-d.z),distance=Math.max(ax,az);if(distance>d.half+24)continue;if(distance>d.half){const ratio=(d.half-.02)/distance,ex=(x-d.x)*ratio/d.scale,ez=(z-d.z)*ratio/d.scale,edge=Math.max(-12,zone.native.terrain(ex,ez)*d.scale+d.y);best=Math.max(best,edge+(-12-edge)*(distance-d.half)/24);continue;}const h=zone.native.ground((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale)*d.scale+d.y;if(h>best)best=h;}return best;}
   world.groundHeight=(x,z,y=999)=>Math.max(oldGround(x,z,y),inside(x,z)?-12:-999,nativeGround(x,z,y));
   world.nativeBlocked=(x,z,y)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;if(zone.native.walls((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale,.35/d.scale))return true;}return false;};
   world.waterHeight=(x,z)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half||d.info.water<-50)continue;const s=zone.native.sample((x-d.x)/d.scale,(z-d.z)/d.scale);if(s.wet)return d.y+s.water*d.scale;}return null;};
@@ -34,7 +34,7 @@
    const native=BlockyWorldSource(d.sourceId,{integrated:true}),zone={d,native,vehicles:[],npcs:[],last:performance.now()};native.group.position.set(d.x,d.y,d.z);native.group.scale.setScalar(d.scale);root.add(native.group);zones.set(d.id,zone);status.loads++;
    // Broad earth slopes join the original level edges to the shared walking ground.
    const vertices=[],colors=[],color=new THREE.Color('#739457');
-   for(let side=0;side<4;side++)for(let a=-d.half;a<d.half;a+=4){const end=Math.min(d.half,a+4),edge=t=>side===0?[t,-d.half]:side===1?[d.half,t]:side===2?[-t,d.half]:[-d.half,-t],p=edge(a),q=edge(end),outer=v=>v.map(n=>n*(d.half+24)/d.half),o=outer(p),r=outer(q),h=v=>Math.max(-12,native.terrain(v[0]/d.scale,v[1]/d.scale)*d.scale+d.y);for(const v of [[...p,h(p)],[...q,h(q)],[...r,-12],[...p,h(p)],[...r,-12],[...o,-12]]){vertices.push(v[0]+d.x,v[2],v[1]+d.z);colors.push(color.r,color.g,color.b);}}
+   for(let side=0;side<4;side++)for(let a=-d.half;a<d.half;a+=4){const end=Math.min(d.half,a+4),edge=t=>side===0?[t,-d.half]:side===1?[d.half,t]:side===2?[-t,d.half]:[-d.half,-t],p=edge(a),q=edge(end),outer=v=>v.map(n=>n*(d.half+24)/d.half),o=outer(p),r=outer(q),h=v=>Math.max(-12,native.terrain(Math.max(-d.half+.02,Math.min(d.half-.02,v[0]))/d.scale,Math.max(-d.half+.02,Math.min(d.half-.02,v[1]))/d.scale)*d.scale+d.y);for(const v of [[...p,h(p)],[...q,h(q)],[...r,-12],[...p,h(p)],[...r,-12],[...o,-12]]){vertices.push(v[0]+d.x,v[2],v[1]+d.z);colors.push(color.r,color.g,color.b);}}
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();zone.skirt=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));root.add(zone.skirt);
    native.group.updateMatrixWorld(true);
    for(const v of native.vehicles){
