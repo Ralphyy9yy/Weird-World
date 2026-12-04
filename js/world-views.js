@@ -7,14 +7,14 @@ window.WWWorldViews={capture(renderer,scene,sun,{world,player,bounds,district,to
  const target=new THREE.WebGLRenderTarget(width,height,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});target.texture.encoding=THREE.sRGBEncoding;
  try{
   for(const chunk of world.chunks){remember(chunk.group,true);chunk.moving.forEach(m=>remember(m,true));}
-  for(const zone of world.imported?.zones.values()||[])remember(zone.native.group,false);
+  for(const zone of world.imported?.zones.values()||[])remember(zone.native.group,!!bounds&&zone.d.x>=bounds.minX&&zone.d.x<=bounds.maxX&&zone.d.z>=bounds.minZ&&zone.d.z<=bounds.maxZ);
   world.group.traverse(o=>{if(o.isSprite||o.userData.adventureCourse)remember(o,false);});
   remember(player,false);hide.forEach(o=>remember(o,false));scene.fog=null;
   let view;
   if(topDown){
    const x=(bounds.minX+bounds.maxX)/2,z=(bounds.minZ+bounds.maxZ)/2,w=bounds.maxX-bounds.minX,h=bounds.maxZ-bounds.minZ;
    view=new THREE.OrthographicCamera(-w/2,w/2,h/2,-h/2,.1,800);view.position.set(x,400,z);view.up.set(0,0,-1);view.lookAt(x,0,z);scene.background=new THREE.Color('#294e60');
-   sun.position.set(-180,300,-140);sun.target.position.set(0,0,0);shadow.left=shadow.bottom=-220;shadow.right=shadow.top=220;shadow.far=800;
+   sun.position.set(x-180,300,z-140);sun.target.position.set(x,0,z);const extent=Math.max(220,w*.7,h*.7);shadow.left=shadow.bottom=-extent;shadow.right=shadow.top=extent;shadow.far=1600;
   }else{
    view=new THREE.PerspectiveCamera(52,width/height,.1,220);const d=district;
    const shots={hub:[26,27,47,0,7,-20],town:[27,21,39,0,4,-8],toast:[26,20,35,-1,5,-9],library:[0,14,29,0,7,-13],sea:[29,24,35,0,4,-8],gravity:[30,12,39,0,10,0],space:[24,23,32,0,6,-8],storm:[24,20,35,0,3,0],blocky:[45,105,50,0,2,0]};

@@ -124,10 +124,11 @@
   function setWaypoint(id) {
     const destination=W.DISTRICTS.find(d=>d.id===id),station=window.WWPlaces?.getStation(id);
     waypoint=destination?{...destination,x:station?.x??destination.x,z:station?.z??destination.z}:null;
-    if(waypoint) UI.showBanner('DESTINATION SET',waypoint.name + ' - Find the green visitor sign; press E');
+    if(waypoint) UI.showBanner('DESTINATION SET',waypoint.name + (destination.imported?' - Follow the map; press E beside a ride or local':' - Find the green visitor sign; press E'));
   }
   function teleportTo(id){
     parachute.reset();
+    if(id==='blocky')id=WWWorlds.BLOCKY_DISTRICTS[0].id;
     const d=W.DISTRICTS.find(d=>d.id===id);if(!d)return false;
     try{if(d.imported)currentRealm.imported.load(d);}catch(error){UI.showBanner('TRAVEL UNAVAILABLE','This area could not load. Try again.');return false;}
     const anchor=window.WWPlaces?.getStation(id)||d.entry||{x:d.x,y:0,z:d.z};let landing=null;
@@ -147,7 +148,7 @@
     UI.state.visitedRealms.add(id);UI.refreshAvatars();setWaypoint(id);
     document.getElementById('placeName').textContent='Weird World! - '+d.name;
     A.setTrack(d.imported?(['library','dragon','toast'].includes(d.sourceId)?d.sourceId:['sea','brolly','gateway','euro'].includes(d.sourceId)?'sea':'hub'):(W.REALMS.find(r=>r.id===id)?.track||'hub'));
-    A.updateEngine(false,0);A.updateWind(false,0);A.sfx.portal();UI.showBanner('ARRIVED',d.name+' - Press E at the visitor sign');return true;
+    A.updateEngine(false,0);A.updateWind(false,0);A.sfx.portal();UI.showBanner('ARRIVED',d.name+(d.imported?' - Walk freely; E rides / talks, G uses ride abilities':' - Press E at the visitor sign'));return true;
   }
   function getAltitude(){
     const ground=getGroundY(player.x,player.z,player.y);

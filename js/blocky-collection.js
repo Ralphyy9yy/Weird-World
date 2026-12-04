@@ -1,12 +1,7 @@
 /* The original fourteen levels live in their own collection, outside the Weird World map. */
 window.WWCollection=(()=>{
  const W=WWWorlds,E=WWEntities,UI=WWUI,base=W.buildRealm;
- function show(){
-  UI.openModal('Blocky World Collection',body=>{
-   document.getElementById('modalBox').classList.add('collection-modal');
-   WWBlockyMap.mount(body);
-  });
- }
+ function show(){WWEngine.teleportTo('bw-'+WWWorlds.BLOCKY_DISTRICTS[0].sourceId);}
  function openOriginal(worldId){
   const selected=typeof worldId==='string'?BlockyWorldSource(null,{integrated:true}).find(w=>w.id===worldId):null;
   const source='assets/blocky-world-playable.html'+(selected?'?world='+encodeURIComponent(selected.id):'');
@@ -26,7 +21,7 @@ window.WWCollection=(()=>{
   for(const x of [-1.2,1.2])g.add(E.box(.14,2.8,.14,'#775638',x,1.4,-.55));
   const c=document.createElement('canvas');c.width=768;c.height=176;const ctx=c.getContext('2d');ctx.fillStyle='#214e49';ctx.fillRect(0,0,768,176);ctx.strokeStyle='#d6bd78';ctx.lineWidth=12;ctx.strokeRect(6,6,756,164);ctx.fillStyle='#ffdf8c';ctx.textAlign='center';ctx.font='bold 44px Arial';ctx.fillText('BLOCKY WORLD',384,77);ctx.font='28px Arial';ctx.fillStyle='#e8ead6';ctx.fillText('COLLECTION / 14 ORIGINAL AREAS',384,127);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.64),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));sign.position.set(0,2.45,-.54);g.add(sign);w.group.add(g);
-  w.interactables.push({x:9,y:0,z:30.5,r:3,service:true,label:'Open Blocky World Collection',onUse:show});
+  w.interactables.push({x:9,y:0,z:30.5,r:3,service:true,label:'Explore Blocky World - all 14 areas',onUse:show});
   return w;
  };
  return {show,openOriginal};

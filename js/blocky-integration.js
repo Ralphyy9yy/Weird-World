@@ -1,67 +1,76 @@
-/* Blocky World is an island destination with its original 14-area collection. */
-(()=>{
- const W=WWWorlds,E=WWEntities,base=W.buildRealm;
- const catalog=typeof BlockyWorldSource==='function'?BlockyWorldSource(null,{integrated:true}):[];
- W.buildRealm=(...args)=>{
-  const world=base(...args);
-  const x=-145,z=-145;
-
-  const island=new THREE.Group();
-  island.name='Blocky World Island';
-  island.position.set(x,0,z);
-  island.add(E.box(78,4,78,'#4a5568',0,-2,0));
-  island.add(E.box(74,.35,74,'#d8c37a',0,.18,0));
-  island.add(E.box(68,.55,68,'#596b52',0,.45,0));
-
-  const ring=['#ffd34d','#8fd8ff','#ffb36b','#8be06a','#ff7a4a','#b89ae8','#3fd0e8','#ffb75a','#ffcf3a','#ffa53d','#ffcf6a','#5fd4ff','#ffd34d','#a3be68'];
-  catalog.forEach((level,i)=>{
-   const angle=i/catalog.length*Math.PI*2,r=25;
-   const px=Math.cos(angle)*r,pz=Math.sin(angle)*r;
-   const pad=new THREE.Group();pad.position.set(px,0,pz);pad.rotation.y=-angle+Math.PI/2;
-   pad.add(E.box(5.2,.18,3.6,ring[i%ring.length],0,.85,0));
-   for(const side of [-1,1]){pad.add(E.box(.2,3,.2,'#4b3e2a',side*1.9,2.2,-.7));pad.add(E.box(.22,2.7,.22,ring[i%ring.length],side*1.65,2.2,-.7,{emissive:ring[i%ring.length],ei:.3}));}
-   pad.add(E.box(4,.24,.3,'#d6ba77',0,3.7,-.7));
-   const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#214e49';c.fillRect(0,0,512,96);c.fillStyle='#fff0c3';c.textAlign='center';c.font='bold 29px Arial';c.fillText((i+1)+'. '+level.name,256,57);const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));tag.position.set(0,4.25,-.7);tag.scale.set(5.5,1.03,1);pad.add(tag);island.add(pad);
-   world.colliders.push({x:x+px,z:z+pz,hw:2.5,hd:1.8,topY:.94});
-   world.interactables.push({x:x+px,y:.94,z:z+pz,r:3.2,service:true,blockyGame:level.id,label:'Play '+level.name,onUse:()=>window.WWCollection?.openOriginal(level.id)});
-
-  });
-
-  island.add(E.box(16,.18,8,'#b9b99d',0,.75,-8));
-  island.add(E.box(4,.8,4,'#775638',0,1.2,-8));
-  island.add(E.box(4.4,.16,4.4,'#c4a366',0,1.68,-8));
-
-  for(const px of [-1.8,1.8])island.add(E.box(.14,3.4,.14,'#775638',px,1.7,-9.7));
-  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=176;
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#214e49';ctx.fillRect(0,0,768,176);
-  ctx.strokeStyle='#d6bd78';ctx.lineWidth=12;ctx.strokeRect(6,6,756,164);
-  ctx.fillStyle='#ffdf8c';ctx.textAlign='center';ctx.font='bold 44px Arial';ctx.fillText('BLOCKY WORLD',384,77);
-  ctx.font='28px Arial';ctx.fillStyle='#e8ead6';ctx.fillText('COLLECTION / 14 ORIGINAL AREAS',384,127);
-  const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;
-  const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:texture}));
-  sign.position.set(0,4.2,-9.7);sign.scale.set(8,1.84,1);
-  island.add(sign);
-  world.group.add(island);
-  world.chunks.push({group:island,x,z,moving:[]});
-  world.colliders.push({x,z,hw:34,hd:34,topY:.75});
-  world.interactables.push({
-   x:x,y:.75,z:z,r:6,service:true,
-   label:'Open Blocky World - 14 areas',
-   onUse:()=>window.WWCollection?.show()
-  });
-
-  world.imported={
-   catalog,
-   zones:new Map(),
-   status:{loads:0,unloads:0,pending:false,error:null},
-   bridges:[],gates:[],
-   ground:(gx,gz)=>Math.abs(gx-x)<34&&Math.abs(gz-z)<34?0.75:-999,
-   load:()=>catalog.length?catalog[0]:null
+/* Fits the fourteen original Blocky World levels into the existing continuous world. */
+(() => {
+ const W=WWWorlds,E=WWEntities,baseBuild=W.buildRealm;
+ const catalog=BlockyWorldSource(null);
+ const layout=catalog.map((level,i)=>[level.id,800+(i%4)*220,Math.floor(i/4)*220,.7,'blocky',null]);
+ const entrances={canyon:[-68,14],town:[132,-9],gateway:[-60,26],india:[0,-72],library:[18,45],highway:[-68,0],euro:[-90,45],diorama:[-9,-15]};
+ const imported=layout.map(([sourceId,x,z,scale,region,from])=>{
+  const info=BlockyWorldSource(sourceId,{preview:true,entry:entrances[sourceId]});
+  const y=info.water>-50?-info.water*scale:0;
+  return {id:'bw-'+sourceId,sourceId,name:info.name,sub:info.sub+' · Original Blocky World',rides:info.rides,x,z,y,scale,region,from,info,radius:info.size*scale*.56,half:info.size*scale/2,entry:{x:x+info.spawn[0]*scale,y:y+info.spawnY*scale,z:z+info.spawn[1]*scale},imported:true};
+ });
+ W.BLOCKY_DISTRICTS=imported;
+ W.BLOCKY_BOUNDS={minX:680,maxX:1580,minZ:-120,maxZ:780};
+ W.DISTRICTS.push(...imported);
+ W.buildRealm=()=>{
+  const world=baseBuild(),root=world.group,oldGround=world.groundHeight;
+  W.MAP_ROUTES=[];for(const v of [-85,0,85]){W.MAP_ROUTES.push([{x:-130,z:v},{x:130,z:v}],[{x:v,z:-125},{x:v,z:125}]);}
+  W.MAP_CORE_SAMPLE=(x,z)=>world.naturalLand(x,z);
+  const zones=new Map(),bridges=[],status={loads:0,unloads:0,pending:false};
+  const dummy=new THREE.Object3D();
+  const batch=(group,color,boxes)=>{const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),E.mat(color,{rough:.9,metal:0}),boxes.length);boxes.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(b.rx||0,b.ry||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;};
+  // A separate connected region: original scenery and rides, no game-launch portals.
+  const region=W.BLOCKY_BOUNDS,inside=(x,z)=>x>=region.minX&&x<=region.maxX&&z>=region.minZ&&z<=region.maxZ;
+  const floor=E.box(900,4,900,'#739457',1130,-14,330);root.add(floor);
+  const lanes=[];for(let x=690;x<1580;x+=10)for(let z=-110;z<780;z+=10){const gx=(x-800+110)%220,gz=(z+110)%220;if(gx<14||gz<14)lanes.push({x:x+5,y:-11.96,z:z+5,w:10,h:.08,d:10});}
+  batch(root,'#d8c593',lanes);
+  function nativeGround(x,z,y=999){let best=-999;for(const zone of zones.values()){const d=zone.d;const ax=Math.abs(x-d.x),az=Math.abs(z-d.z),distance=Math.max(ax,az);if(distance>d.half+24)continue;if(distance>d.half){const ratio=d.half/distance,ex=(x-d.x)*ratio/d.scale,ez=(z-d.z)*ratio/d.scale,edge=Math.max(-12,zone.native.terrain(ex,ez)*d.scale+d.y);best=Math.max(best,edge+(-12-edge)*(distance-d.half)/24);continue;}const h=zone.native.ground((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale)*d.scale+d.y;if(h>best)best=h;}return best;}
+  world.groundHeight=(x,z,y=999)=>Math.max(oldGround(x,z,y),inside(x,z)?-12:-999,nativeGround(x,z,y));
+  world.nativeBlocked=(x,z,y)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;if(zone.native.walls((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale,.35/d.scale))return true;}return false;};
+  world.waterHeight=(x,z)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half||d.info.water<-50)continue;const s=zone.native.sample((x-d.x)/d.scale,(z-d.z)/d.scale);if(s.wet)return d.y+s.water*d.scale;}return null;};
+  const tmp=new THREE.Vector3(),seat=new THREE.Vector3();
+  function load(d){
+   if(zones.has(d.id))return zones.get(d.id);
+   const native=BlockyWorldSource(d.sourceId,{integrated:true}),zone={d,native,vehicles:[],npcs:[],last:performance.now()};native.group.position.set(d.x,d.y,d.z);native.group.scale.setScalar(d.scale);root.add(native.group);zones.set(d.id,zone);status.loads++;
+   // Broad earth slopes join the original level edges to the shared walking ground.
+   const vertices=[],colors=[],color=new THREE.Color('#739457');
+   for(let side=0;side<4;side++)for(let a=-d.half;a<d.half;a+=4){const end=Math.min(d.half,a+4),edge=t=>side===0?[t,-d.half]:side===1?[d.half,t]:side===2?[-t,d.half]:[-d.half,-t],p=edge(a),q=edge(end),outer=v=>v.map(n=>n*(d.half+24)/d.half),o=outer(p),r=outer(q),h=v=>Math.max(-12,native.terrain(v[0]/d.scale,v[1]/d.scale)*d.scale+d.y);for(const v of [[...p,h(p)],[...q,h(q)],[...r,-12],[...p,h(p)],[...r,-12],[...o,-12]]){vertices.push(v[0]+d.x,v[2],v[1]+d.z);colors.push(color.r,color.g,color.b);}}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();zone.skirt=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));root.add(zone.skirt);
+   native.group.updateMatrixWorld(true);
+   for(const v of native.vehicles){
+    const isRail=v.kind==='train';let mesh;
+    v.g.getWorldPosition(tmp);const pos=tmp.clone();
+    if(isRail)mesh=v.g;else{mesh=new THREE.Group();mesh.position.copy(pos);mesh.scale.setScalar(d.scale);mesh.rotation.y=v.yaw||0;native.group.remove(v.g);v.g.position.set(0,0,0);v.g.rotation.y=0;mesh.add(v.g);root.add(mesh);}
+    const adapter={mesh,type:v.name||v.kind,x:pos.x,y:pos.y,z:pos.z,ry:v.yaw||0,maxSpeed:(v.p.max||12)*d.scale,speed:0,canFly:!!v.flies||['dragon','magicbook','toast','balloon'].includes(v.kind),isBoat:v.kind==='boat',isRail,sourceId:d.id,native:v,zone,
+      getSeat(){root.updateMatrixWorld(true);v.seat.getWorldPosition(seat);return seat.clone();},
+      nativeAction(){native.action(v);},
+      animate(dt,time,speed,ridden,vertical=0){if(isRail)return;v.vy=vertical/d.scale;const restore=v.g.position.clone();v.g.position.set((mesh.position.x-d.x)/d.scale,(mesh.position.y-d.y)/d.scale,(mesh.position.z-d.z)/d.scale);v.yaw=adapter.ry;native.animate(v,dt,time,speed/d.scale,ridden,(world.groundHeight(adapter.x,adapter.z,adapter.y)-d.y)/d.scale);v.g.position.copy(restore);if(v.spin>0&&v.body){const turn=Math.min(v.spin,dt*6);v.spin-=turn;v.body.rotation.y+=turn;}if(adapter.isBoat){v.g.rotation.z=Math.sin(time*1.1)*.025;v.g.rotation.x=Math.cos(time*.9)*.02;}},
+      railStep(dt,throttle,ridden){native.train(v,dt,throttle,ridden);native.group.updateMatrixWorld(true);v.g.getWorldPosition(tmp);adapter.x=tmp.x;adapter.y=tmp.y;adapter.z=tmp.z;adapter.ry=v.yaw;},
+    };
+    mesh.userData.seatY=(v.seat.position.y||1)*d.scale;zone.vehicles.push(adapter);world.vehicles.push(adapter);
+   }
+   for(const n of native.npcs){if(!n.talk)continue;n.p.g.getWorldPosition(tmp);const adapter={mesh:n.p.g,charId:'hero',name:n.talk.name+' · NPC',x:tmp.x,y:tmp.y,z:tmp.z,lines:n.talk.lines.map(line=>line.replace(/press R/gi,'press G').replace('Press E again and she lands by herself. Just do not ask her to land over the void.','Use C to descend toward an island, then press E to hop off.')),sourceId:d.id};zone.npcs.push(adapter);world.npcs.push(adapter);}
+   return zone;
+  }
+  function unload(zone){
+   root.remove(zone.native.group);root.remove(zone.skirt);zone.skirt.geometry.dispose();zone.skirt.material.dispose();for(const v of zone.vehicles)if(!v.isRail)root.remove(v.mesh);
+   world.vehicles=world.vehicles.filter(v=>v.sourceId!==zone.d.id);world.npcs=world.npcs.filter(n=>n.sourceId!==zone.d.id);
+   const geometries=new Set(),materials=new Set(),textures=new Set();const collect=o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:o.material?[o.material]:[])){if(m.userData.sharedCharacter)continue;materials.add(m);if(m.map)textures.add(m.map);}};zone.native.group.traverse(collect);zone.vehicles.forEach(v=>v.mesh.traverse(collect));geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());zones.delete(zone.d.id);status.unloads++;
+  }
+  world.updateImported=(dt,time,player)=>{
+   const candidates=imported.filter(d=>!d.failed&&!zones.has(d.id)&&Math.hypot(player.x-d.x,player.z-d.z)<d.half+95).sort((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)-Math.hypot(player.x-b.x,player.z-b.z));
+   if(candidates.length&&!status.pending){status.pending=true;setTimeout(()=>{try{load(candidates[0]);}catch(e){candidates[0].failed=true;status.error=String(e);console.error('Blocky World import failed',candidates[0].id,e);}finally{status.pending=false;}},20);}
+   for(const zone of [...zones.values()]){
+    const d=zone.d,pinned=zone.vehicles.some(v=>v===player.mount||Math.hypot(player.x-v.x,player.z-v.z)<90);
+    if(!pinned&&Math.hypot(player.x-d.x,player.z-d.z)>d.half+300){unload(zone);continue;}
+    zone.native.group.visible=Math.hypot(player.x-d.x,player.z-d.z)<d.half+260;
+    if(!zone.native.group.visible&&!pinned)continue;
+    zone.native.tick(dt,time,new THREE.Vector3((player.x-d.x)/d.scale,(player.y-d.y)/d.scale,(player.z-d.z)/d.scale));
+    for(const v of zone.vehicles){if(v.isRail&&v!==player.mount)v.railStep(dt,0,false);else if(v!==player.mount){v.mesh.visible=Math.hypot(player.x-v.x,player.z-v.z)<145;v.animate(dt,time,0,false);}}
+   }
   };
-  world.waterHeight=(gx,gz)=>Math.abs(gx-x)>34||Math.abs(gz-z)>34?world.meta.waterY:null;
-  world.nativeBlocked=()=>false;
-  world.updateImported=()=>{};
+  world.imported={catalog:imported,zones,status,load,unload,bridges,gates:[],ground:nativeGround};
+  world.enterBlocky=()=>load(imported[0]);
   return world;
  };
 })();
