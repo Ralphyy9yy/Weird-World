@@ -133,3 +133,8 @@ Swim toward a low, clear dock or shore edge and press Space (Jump on touch). The
 ## Living Library redesign
 
 The Weird World library has a detailed voxel timber reading hall, recessed shelf bays with individual book spines, carved columns and arches, a friendly smiling bookcase, warm hanging lanterns, floorboards, a runner and a reading desk. Floating books now have visible covers, spines, page lines and gilded corners; their original route and collision heights remain intact. Side stacks and the reading desk have physical bounds. The map/adventure preview is captured from the new game model. The original Blocky World collection is unchanged.
+
+
+## Main-world boundary cleanup
+
+Legacy streaming of the fourteen adapted Blocky areas into the main scene is disabled. Only the eight Weird World destinations are present in the main world; the separate collection launcher still contains the fourteen-world playable copy and untouched original. Legacy coastal water tiles and off-map city scenery no longer appear when flying beyond the main islands. Village deliveries now stay within mapped destinations (library to Village Plaza, Village Plaza to Toast Valley). Flight height falls back to the actual water surface over void areas instead of subtracting the -999 missing-ground sentinel. This supersedes the older integrated-world layout described above.

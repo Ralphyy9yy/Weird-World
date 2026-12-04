@@ -149,6 +149,12 @@
     A.setTrack(d.imported?(['library','dragon','toast'].includes(d.sourceId)?d.sourceId:['sea','brolly','gateway','euro'].includes(d.sourceId)?'sea':'hub'):(W.REALMS.find(r=>r.id===id)?.track||'hub'));
     A.updateEngine(false,0);A.updateWind(false,0);A.sfx.portal();UI.showBanner('ARRIVED',d.name+' - Press E at the visitor sign');return true;
   }
+  function getAltitude(){
+    const ground=getGroundY(player.x,player.z,player.y);
+    if(Number.isFinite(ground)&&ground>-100)return {height:Math.max(0,player.y-ground),surface:'ground'};
+    const water=currentRealm.waterHeight?.(player.x,player.z)??currentRealm.meta.waterY??0;
+    return {height:Math.max(0,player.y-water),surface:'water'};
+  }
   function switchRealm(id) {
     if(currentRealm) {setWaypoint(id); return;}
     currentRealm = W.buildRealm('hub');
@@ -467,7 +473,7 @@
       const beat=Math.floor(dragonFlight.phase/(Math.PI*2));
       if(airborne&&!dragonFlight.glide&&beat!==dragonFlight.flap)A.sfx.flap();
       dragonFlight.flap=beat;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Dragon flight | '+Math.round(dragonFlight.speed*3.6)+' km/h | '+Math.round(Math.max(0,player.y-getGroundY(player.x,player.z,player.y)))+' m above ground | W speed / S brake | A/D bank | Space climb / C dive | Shift boost';
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Dragon flight | '+Math.round(dragonFlight.speed*3.6)+' km/h | '+Math.round(getAltitude().height)+' m above '+getAltitude().surface+' | W speed / S brake | A/D bank | Space climb / C dive | Shift boost';
     } else if(ridingAirToy){
       const m=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
       const turn=enabled?inX:0,throttle=enabled?-inZ:0;
@@ -488,7 +494,7 @@
       bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
       player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
       player.vx=Math.sin(player.ry)*bike.driveSpeed;player.vz=Math.cos(player.ry)*bike.driveSpeed;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=(bike.bikeFlying?'Flying bike ? '+Math.round(Math.max(0,player.y-getGroundY(player.x,player.z,player.y)))+' m high':'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=(bike.bikeFlying?'Flying bike ? '+Math.round(getAltitude().height)+' m above '+getAltitude().surface:'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
     } else if (inLen > 0.05 && !ridingRail) {
       const response = player.mount?.type === 'motorcycle' ? 1-Math.exp(-dt*4) : 1;
       player.vx += (moveX*baseSpeed-player.vx)*response;
@@ -736,6 +742,7 @@
     setWaypoint,
     teleportTo,
     networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
+    getAltitude,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
     captureMap(bounds){return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,bounds,topDown:true,width:960,height:1005,hide:[cloudGroup,skyDome]});},
     inspectWorld: () => ({districts:W.DISTRICTS.length,bridgeSegments:currentRealm.imported?.bridges.length||0,mapRoutes:W.MAP_ROUTES.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),

@@ -3,7 +3,7 @@ window.WWPlaces=(()=>{
  const W=WWWorlds,E=WWEntities,UI=WWUI,P=UI.state.places,baseBuild=W.buildRealm;
  const purposes={
   hub:['Skyway Garage','Play Dragon Sky Trail through eight sky gates, or paint your motorcycle at the garage.'],
-  town:['Village Outfitters','Buy permanent walking boots or take a parcel delivery to Euroville.'],
+  town:['Village Outfitters','Buy permanent walking boots or take a parcel delivery to Toast Valley.'],
   toast:['Buttercup Cafe','Play Toast & Jam Dash on flying toast around the giant toaster. Buy a trail snack for a walking boost.'],
   library:['Bookkeeper Dispatch','Play The Golden Chapter: jump across eight floating books. You can also take a book delivery job.'],
   sea:['Lagoon Landing','Play Umbrella Harbour Hunt, sail between giant floating objects, or dismount in the lagoon to swim.'],
@@ -25,7 +25,7 @@ window.WWPlaces=(()=>{
   'bw-brolly':['Umbrella Dock','Sail the umbrella boat or rubber duck. G activates a ride trick when supported.'],
   'bw-diorama':['Tabletop Visitor Desk','Explore the miniature island, walk its stairs and take the little sailboat.']
  };
- const jobs=[{id:'books',from:'library',to:'bw-library',name:'Library book delivery',reward:180},{id:'parcel',from:'town',to:'bw-euro',name:'Euroville parcel delivery',reward:160}];
+ const jobs=[{id:'books',from:'library',to:'town',name:'Village book delivery',reward:180},{id:'parcel',from:'town',to:'toast',name:'Toast Valley parcel delivery',reward:160}];
  let world=null,engine=null,stations=new Map(),last=null,saveClock=0;
  for(const key of ['surveys','deliveries'])if(!Array.isArray(P[key]))P[key]=[];
  if(!P.paints||typeof P.paints!=='object')P.paints={};
@@ -76,7 +76,7 @@ window.WWPlaces=(()=>{
  }
  function paint(bike,color){(bike.mesh.userData.paintPanels||bike.mesh.children.slice(0,2)).forEach(m=>{if(m.isMesh)m.material=E.mat(color);});}
  function install(w){
-  world=w;stations=new Map();for(const v of w.vehicles.filter(v=>v.type==='motorcycle')){v.paintKey=Math.round(v.x)+','+Math.round(v.z);if(P.paints[v.paintKey])paint(v,P.paints[v.paintKey]);}
+  world=w;stations=new Map();if(P.activeSurvey&&!W.DISTRICTS.some(d=>d.id===P.activeSurvey.id))P.activeSurvey=null;for(const v of w.vehicles.filter(v=>v.type==='motorcycle')){v.paintKey=Math.round(v.x)+','+Math.round(v.z);if(P.paints[v.paintKey])paint(v,P.paints[v.paintKey]);}
   for(const d of W.DISTRICTS){const p=d.imported?{x:d.entry.x+2.4,y:d.entry.y,z:d.entry.z}:{x:d.x-3,y:0,z:d.z+24};stations.set(d.id,p);
    const info=describe(d.id),canvas=document.createElement('canvas');canvas.width=768;canvas.height=144;const c=canvas.getContext('2d');c.fillStyle='#224f42';c.fillRect(0,0,768,144);c.strokeStyle='#d9bf75';c.lineWidth=9;c.strokeRect(5,5,758,134);c.textAlign='center';c.fillStyle='#ffe7ac';c.font='bold 37px Arial';c.fillText(info.title,384,61);c.fillStyle='#dfebd8';c.font='24px Arial';c.fillText('E  |  '+(d.id==='hub'?'Paint motorcycles':d.id==='town'?'Gear + delivery jobs':d.id==='toast'?'Snacks + exploration':d.id==='library'?'Book delivery jobs':'Activities + exploration reward'),384,108);
    const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:texture}));sign.scale.set(2.8,.525,1);sign.position.set(p.x,p.y+2.25,p.z);w.group.add(sign);w.group.add(E.box(.14,2.2,.14,'#80633c',p.x,p.y+1.05,p.z));w.group.add(E.box(.9,.09,.9,'#d6b66d',p.x,p.y+.04,p.z));
