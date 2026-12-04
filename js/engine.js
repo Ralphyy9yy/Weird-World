@@ -272,7 +272,7 @@
           label: 'Talk to ' + n.name,
           action: () => {
             A.sfx.click();
-            UI.showDialog(n.charId, n.name, n.lines);
+            if(n.charId==='sam')WWSam.show(engineApi);else UI.showDialog(n.charId, n.name, n.lines);
           }
         };
       }

@@ -101,12 +101,13 @@
     }
     // A motorcycle and dragon are both easy to reach from the starting path.
     const welcomeBike=E.createMotorcycle('#236a73');welcomeBike.position.set(3,0,19);root.add(welcomeBike);world.vehicles.push({mesh:welcomeBike,type:'motorcycle',x:3,y:0,z:19,ry:Math.PI,maxSpeed:30,speed:0});
-    const sam=E.createCharacter('sam');sam.position.set(-2.4,0,18.5);sam.rotation.y=.3;root.add(sam);
-    world.npcs.push({mesh:sam,charId:'sam',name:'Sam',x:-2.4,y:0,z:18.5,lines:[
+    const sam=E.createCharacter('sam');sam.position.set(-4.8,0,24.5);sam.rotation.y=.3;root.add(sam);
+    world.npcs.push({mesh:sam,charId:'sam',name:'Sam',x:-4.8,y:0,z:24.5,lines:[
       'Hi! I am Sam. The cyan hoverbike just ahead is yours to try. Walk up and press E to ride.',
       'WASD moves and steers the hoverbike. The teal motorcycle beside it can fly: Space toggles flight, Q climbs and Shift descends.',
       'Our friendly dragon is on the left. Press E beside the dragon to ride, Space to climb and C to descend. Open Adventures for a guided flight!'
     ]});world.animated.push(t=>E.animateCharacter(sam,t,0,false));
+    const samCanvas=document.createElement('canvas');samCanvas.width=256;samCanvas.height=64;const sg=samCanvas.getContext('2d');sg.fillStyle='#214c40';sg.fillRect(0,0,256,64);sg.font='bold 25px Arial';sg.textAlign='center';sg.fillStyle='#fff0bd';sg.fillText('Sam | Talk [E]',128,42);const samTag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(samCanvas),transparent:true,depthTest:true}));samTag.position.set(0,3.25,0);samTag.scale.set(2.8,.7,1);sam.add(samTag);
     // Elevated scenic loop: accessible by road ramps and by flight.
     for(const x of [-130,130]){
       const ridge=E.box(15,7,220,'#8a987b',x,1.5,-5);root.add(ridge);root.add(E.box(15,.3,220,'#84b35c',x,5.15,-5));world.colliders.push({x,z:-5,hw:7.5,hd:110,topY:5.3});

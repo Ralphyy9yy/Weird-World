@@ -118,3 +118,8 @@ When an unmounted player falls more than 1.8 m and is still at least 7 m above t
 ## Closer islands
 
 The main neighbouring Weird World district centres are now 70 m apart (previously 85 m); Space Laundromat is 85 m north of the hub (previously 100 m). `js/compact-world.js` translates district scenery, decorative instances, collision, rides, NPCs, service stations and adventure objectives together. Models retain their size. Terrain and water queries map back to the original terrain coordinates, while the overview renders the compact scene and uses matching bounds. The original Blocky World HTML and its separate collection remain untouched.
+
+
+## Sam welcome conversation
+
+Sam now stands closer to the arrival path at (-4.8, 0, 24.5), beside the starting bikes, with a small talk indicator. Approach her and press E to open her welcome-crew conversation. Choose topics or type questions about rides, flight, dragons, places, pesos and the original Blocky collection. Map and adventure buttons lead directly into those screens. Her appearance follows Sam in the supplied E2 character file. Responses are a local game guide, not the external AI conversation service used by the E2 reference.
