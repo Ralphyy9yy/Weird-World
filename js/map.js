@@ -17,7 +17,7 @@ window.WWMap=(()=>{
     for(let x=0;x<weirdMap.width;x++){
      const i=(y*weirdMap.width+x)*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2],background=Math.abs(r-water[0])<=1&&Math.abs(g-water[1])<=1&&Math.abs(b-water[2])<=1;
      const ocean=g>130&&b>130&&b>=g-5&&g-r>20&&b-r>25,worldX=local.minX+(x+.5)/weirdMap.width*(local.maxX-local.minX),lake=Math.abs(worldX-85)<20&&Math.abs(worldZ-85)<20;
-     if(background||(ocean&&!lake))pixels.data[i+3]=0;
+     if(background||(ocean&&!lake)||Math.abs(worldX)>125||Math.abs(worldZ)>125)pixels.data[i+3]=0;
     }
    }
    weirdCtx.putImageData(pixels,0,0);
@@ -115,7 +115,7 @@ window.WWMap=(()=>{
    const placed=[{x:playerPoint.x-21,y:playerPoint.y-12,w:42,h:24},{x:10,y:10,w:42,h:140},{x:width-45,y:8,w:40,h:60},{x:10,y:height-40,w:80,h:35}],sorted=districts;
    for(const d of districts){const p=project(d.x,d.z);placed.push({x:p.x-9,y:p.y-9,w:18,h:18});}
    for(const d of sorted){const p=project(d.x,d.z),pin=nodes.get(d.id),matches=!query||d.name.toLowerCase().includes(query);pin.hidden=p.x<-15||p.x>width+15||p.y<-15||p.y>height+15;pin.classList.toggle('selected',d.id===chosen);pin.classList.toggle('dimmed',!matches);pin.style.left=p.x+'px';pin.style.top=p.y+'px';if(pin.hidden)continue;
-    const label=pin.firstChild;label.hidden=(zoom<1.8&&!d.imported&&d.id!=='hub')||(width<450&&zoom<2&&d.imported);label.textContent=d.id==='hub'&&zoom<1.8?'Weird World':d.name;if(label.hidden)continue;const w=Math.min(180,ctx.measureText(label.textContent).width+20),h=22;let best=null;
+    ctx.font='700 12px system-ui, sans-serif';const label=pin.firstChild;label.hidden=(zoom<1.8&&!d.imported&&d.id!=='hub')||(width<450&&zoom<2&&d.imported);label.textContent=d.id==='hub'&&zoom<1.8?'Weird World':d.name;if(label.hidden)continue;const w=Math.min(200,Math.ceil(ctx.measureText(label.textContent).width)+24),h=22;let best=null;
     const choices=[[ -w/2,14 ]];for(const gap of [12,35,60,90])for(const [dx,dy]of [[gap,-10],[-w-gap,-10],[gap,-30],[-w-gap,14],[gap,14],[-w-gap,-30],[0,-gap-20],[0,gap]])choices.push([dx,dy]);
     for(const [dx,dy]of choices){const x=clamp(p.x+dx,8,width-w-8),y=clamp(p.y+dy,8,height-h-8),overlap=placed.reduce((sum,r)=>sum+Math.max(0,Math.min(x+w,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+h,r.y+r.h)-Math.max(y,r.y)),0),score=overlap*20+Math.hypot(x-p.x,y-p.y);if(!best||score<best.score)best={x,y,w,h,score};}
     placed.push(best);label.style.left=(best.x-p.x)+'px';label.style.top=(best.y-p.y)+'px';label.style.width=w+'px';ctx.strokeStyle=d.id===chosen?'#ffe2a0':'#cedbc891';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(clamp(p.x,best.x,best.x+w),clamp(p.y,best.y,best.y+h));ctx.stroke();
