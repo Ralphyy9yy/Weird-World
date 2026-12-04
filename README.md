@@ -128,3 +128,8 @@ Sam now stands closer to the arrival path at (-4.8, 0, 24.5), beside the startin
 ## Climbing out of water
 
 Swim toward a low, clear dock or shore edge and press Space (Jump on touch). The shared `js/shore.js` helper checks nearby landing height, room to stand and a supported landing before moving onto the ledge. In the collection, `assets/blocky-world-playable.html` is a separate gameplay copy with this swimming fix; the original fourteen-world HTML remains byte-identical and is linked as Untouched original in the collection toolbar. The same climb action is available in Weird World.
+
+
+## Living Library redesign
+
+The Weird World library has a detailed voxel timber reading hall, recessed shelf bays with individual book spines, carved columns and arches, a friendly smiling bookcase, warm hanging lanterns, floorboards, a runner and a reading desk. Floating books now have visible covers, spines, page lines and gilded corners; their original route and collision heights remain intact. Side stacks and the reading desk have physical bounds. The map/adventure preview is captured from the new game model. The original Blocky World collection is unchanged.

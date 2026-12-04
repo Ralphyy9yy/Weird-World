@@ -251,14 +251,12 @@ window.WWWorlds = (() => {
     else if (id === 'library') {
       addPlat(0, 0, 0, 50, 6, 50, '#78350f', '#451a03');
       // Giant Smiling Bookcase
-      const bc = new THREE.Group();
-      bc.add(E.box(16, 14, 4, '#92400e', 0, 7, 0));
-      bc.add(E.box(3, 1.2, 0.5, '#fef08a', -3.5, 10.5, 2.1, { emissive: '#fde047', ei: 1.0 }));
-      bc.add(E.box(3, 1.2, 0.5, '#fef08a', 3.5, 10.5, 2.1, { emissive: '#fde047', ei: 1.0 }));
-      bc.add(E.box(6.5, 3.6, 1.5, '#451a03', 0, 5.5, 1.6));
+      const bc = E.createLivingLibrary();
       bc.position.set(0, 0, -18);
       group.add(bc);
 
+      for(const x of [-16,16])(group.userData.solids ||= []).push({x,z:0,hw:1.5,hd:12,bottom:0,top:12.5});
+      (group.userData.solids ||= []).push({x:-11,z:11,hw:2.4,hd:1.2,bottom:0,top:2.13});
       // Floating Magic Book Stairs
       const colors = ['#dc2626', '#16a34a', '#9333ea', '#2563eb', '#eab308'];
       for (let i = 0; i < 8; i++) {
@@ -266,6 +264,10 @@ window.WWWorlds = (() => {
         const by = 1.2 + i * 1.15;
         const bz = 4 - i * 2.2;
         addPlat(bx, by, bz, 3.4, 0.7, 2.6, colors[i % colors.length], '#f8fafc');
+        group.add(E.box(3.48,.1,2.68,colors[i%colors.length],bx,by-.045,bz));
+        group.add(E.box(.18,.66,2.66,'#b28b48',bx-1.68,by-.35,bz));
+        for(let line=0;line<3;line++)group.add(E.box(3.05,.025,.025,'#b9ad8c',bx+.08,by-.22-line*.12,bz+1.31));
+        for(const side of [-1,1])group.add(E.box(.3,.025,.3,'#e8c66c',bx+side*1.35,by+.012,bz+.98));
       }
       addCollectible(5.8, 10.4, -11.4, '#facc15', 150);
 
