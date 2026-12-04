@@ -3,7 +3,7 @@ window.WWMap=(()=>{
  const W=WWWorlds,terrainCache=new Map();let cleanup=()=>{},lastTravel={id:null,time:0};
  function travel(id){const now=performance.now();if(lastTravel.id===id&&now-lastTravel.time<600)return;lastTravel={id,time:now};WWEngine.teleportTo(id);}
  function doubleTap(element,action,single=null){let previous=null,start=null,timer=null;element.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')start={x:e.clientX,y:e.clientY};});element.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){previous=null;return;}const now=performance.now();if(previous&&now-previous.time<400&&Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<24){previous=null;clearTimeout(timer);e.preventDefault();action(e);}else{previous={time:now,x:e.clientX,y:e.clientY};clearTimeout(timer);if(single)timer=setTimeout(()=>{if(element.isConnected)single();},420);}});}
- const bounds=()=>({minX:-300,maxX:1000,minZ:-560,maxZ:600});
+ const bounds=()=>({minX:-500,maxX:1680,minZ:-460,maxZ:860});
  const names={hub:'Dragon Skylands',town:'Village Plaza',toast:'Toast Valley',library:'Living Library',sea:'Umbrella Sea',gravity:'Gravity Flip Town',space:'Space Laundromat',storm:'Storm Orchard',blocky:'Blocky World Island'};
  const mapDistricts=()=>W.DISTRICTS.filter(d=>d.id!=='blocky').map(d=>({...d,name:names[d.id]||d.name}));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -28,63 +28,53 @@ window.WWMap=(()=>{
     ctx.strokeStyle=i%3?'rgba(181,226,235,.15)':'rgba(235,249,252,.25)';ctx.lineWidth=1+random()*1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+length*.3,y+offset,x+length*.7,y-offset,x+length,y+offset*.35);ctx.stroke();
    }
    const point=(x,z)=>[(x-b.minX)/(b.maxX-b.minX)*canvas.width,(z-b.minZ)/(b.maxZ-b.minZ)*canvas.height];
-   // One cohesive pixel-scalloped island matching the reference layout
-   const ix0=-190,ix1=890,iz0=-470,iz1=530;
-   const fillPixelIsland=(pad,color,step=22)=>{
+   // One cohesive pixel-scalloped island covering both Weird World & Blocky World accurately
+   const ix0=b.minX+180,ix1=b.maxX-90,iz0=b.minZ+110,iz1=b.maxZ-110;
+   const fillPixelIsland=(pad,color,step=26)=>{
     ctx.fillStyle=color;
     for(let wx=ix0-pad;wx<=ix1+pad;wx+=step){
      for(let wz=iz0-pad;wz<=iz1+pad;wz+=step){
-      const edgeX=Math.max(0,Math.abs(wx-350)-(540+pad-55));
-      const edgeZ=Math.max(0,Math.abs(wz-30)-(500+pad-55));
-      const jitter=Math.sin(wx*.03+wz*.02)*14+Math.cos(wz*.04)*12;
-      if(Math.hypot(edgeX,edgeZ)<58+jitter){
+      const edgeX=Math.max(0,Math.abs(wx-(ix0+ix1)/2)-((ix1-ix0)/2+pad-60));
+      const edgeZ=Math.max(0,Math.abs(wz-(iz0+iz1)/2)-((iz1-iz0)/2+pad-60));
+      const jitter=Math.sin(wx*.03+wz*.02)*18+Math.cos(wz*.04)*14;
+      if(Math.hypot(edgeX,edgeZ)<68+jitter){
        const p=point(wx,wz),pw=step/(b.maxX-b.minX)*canvas.width+1.5,ph=step/(b.maxZ-b.minZ)*canvas.height+1.5;
        ctx.fillRect(p[0]-pw/2,p[1]-ph/2,pw,ph);
       }
      }
     }
    };
-   fillPixelIsland(46,'rgba(72,202,228,.28)',24);
-   fillPixelIsland(26,'#ebd59c',20);
-   fillPixelIsland(0,'#78b34e',20);
+   fillPixelIsland(52,'rgba(72,202,228,.28)',28);
+   fillPixelIsland(30,'#ebd59c',24);
+   fillPixelIsland(0,'#78b34e',24);
    // Subtle meadow checker variation
    ctx.fillStyle='rgba(140,200,82,.22)';
-   for(let wx=ix0;wx<=ix1;wx+=35)for(let wz=iz0;wz<=iz1;wz+=35)if(((Math.round(wx/35)+Math.round(wz/35))&1)===0){
-    const p=point(wx,wz),pw=35/(b.maxX-b.minX)*canvas.width,ph=35/(b.maxZ-b.minZ)*canvas.height;
+   for(let wx=ix0;wx<=ix1;wx+=40)for(let wz=iz0;wz<=iz1;wz+=40)if(((Math.round(wx/40)+Math.round(wz/40))&1)===0){
+    const p=point(wx,wz),pw=40/(b.maxX-b.minX)*canvas.width,ph=40/(b.maxZ-b.minZ)*canvas.height;
     ctx.fillRect(p[0]-pw/2,p[1]-ph/2,pw,ph);
    }
    // Paint actual 3D Weird World & Blocky World captures seamlessly onto the island
    paint(weirdMap,local);paint(WWBlockyMap.overview(),W.BLOCKY_BOUNDS);
-   // Accurate sandstone road network connecting all 15 areas just like the reference map
-   const drawRoadPath=(pts)=>{
-    ctx.beginPath();pts.forEach((pt,i)=>{const p=point(pt[0],pt[1]);if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
-    ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.lineWidth=22/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#c9a36b';ctx.stroke();
-    ctx.lineWidth=14/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#ecd7a6';ctx.stroke();
-   };
-   drawRoadPath([[0,0],[220,20],[480,20],[720,-40],[700,-290]]);
-   drawRoadPath([[0,-115],[0,-290],[220,-240],[350,-240],[350,-390]]);
-   drawRoadPath([[350,-240],[350,-100],[350,20]]);
-   drawRoadPath([[0,115],[0,240],[220,240],[480,240],[720,220],[720,-40]]);
-   drawRoadPath([[220,20],[220,240]]);drawRoadPath([[480,20],[480,240]]);
-   drawRoadPath([[0,240],[60,420],[400,420],[480,240]]);
-   // Open Sea northern wooden pier
-   const pier=point(350,-475);ctx.fillStyle='#b47c48';ctx.fillRect(pier[0]-12,pier[1]-18,24,28);
-   // Stylized snow-capped mountain peaks right of Mountain Highway
-   for(const [mx,mz,ms] of [[465,-275,24],[525,-290,28],[580,-270,22]]){
+   // Accurate tan sandstone connecting road from Weird World hub (0,0) into Blocky World
+   const link=W.WORLD_LAND_LINK;
+   const road=()=>{ctx.beginPath();for(let x=85;x<=link.end;x+=8){const p=point(x,link.centerZ(x));if(x===85)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}};
+   ctx.lineCap='round';ctx.lineWidth=28/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#d4b47c';road();ctx.stroke();
+   ctx.lineWidth=18/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#ecd7a6';road();ctx.stroke();
+   // Stylized snow-capped mountain peaks near Mountain Highway
+   for(const [mx,mz,ms] of [[1060,-230,24],[1130,-245,28],[1200,-225,22],[420,-130,22],[500,-145,25]]){
     const mp=point(mx,mz);
     ctx.fillStyle='#6c7672';ctx.beginPath();ctx.moveTo(mp[0]-ms,mp[1]+ms*.7);ctx.lineTo(mp[0],mp[1]-ms*.9);ctx.lineTo(mp[0]+ms,mp[1]+ms*.7);ctx.closePath();ctx.fill();
     ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.moveTo(mp[0]-ms*.36,mp[1]-ms*.32);ctx.lineTo(mp[0],mp[1]-ms*.9);ctx.lineTo(mp[0]+ms*.36,mp[1]-ms*.32);ctx.closePath();ctx.fill();
    }
-   // Lush tree clusters framing the island perimeter and between districts
-   for(let x=ix0+25;x<ix1-25;x+=32)for(const z of [iz0+24,iz1-24]){
-    const p=point(x+(random()-.5)*12,z+(random()-.5)*12),size=8+random()*6;
+   // Lush tree clusters framing the island perimeter and central meadow
+   for(let x=ix0+30;x<ix1-30;x+=38)for(const z of [iz0+28,iz1-28]){
+    const p=point(x+(random()-.5)*14,z+(random()-.5)*14),size=9+random()*7;
     ctx.fillStyle='rgba(24,54,32,.35)';ctx.beginPath();ctx.ellipse(p[0]+2,p[1]+3,size*1.05,size*.7,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=random()>.45?'#2f6d3e':'#458b46';ctx.beginPath();ctx.arc(p[0],p[1],size,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(164,218,96,.75)';ctx.beginPath();ctx.arc(p[0]-size*.25,p[1]-size*.28,size*.35,0,Math.PI*2);ctx.fill();
    }
-   for(let z=iz0+40;z<iz1-40;z+=36)for(const x of [ix0+24,ix1-24]){
-    const p=point(x+(random()-.5)*12,z+(random()-.5)*12),size=8+random()*6;
+   for(let x=160;x<link.end-120;x+=30)for(const side of [-1,1]){
+    const worldX=x+(random()-.5)*16,worldZ=link.centerZ(x)+side*(55+random()*65),p=point(worldX,worldZ),size=10+random()*8;
     ctx.fillStyle='rgba(24,54,32,.35)';ctx.beginPath();ctx.ellipse(p[0]+2,p[1]+3,size*1.05,size*.7,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=random()>.45?'#2f6d3e':'#458b46';ctx.beginPath();ctx.arc(p[0],p[1],size,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(164,218,96,.75)';ctx.beginPath();ctx.arc(p[0]-size*.25,p[1]-size*.28,size*.35,0,Math.PI*2);ctx.fill();
