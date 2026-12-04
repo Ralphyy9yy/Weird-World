@@ -216,7 +216,7 @@
   function interact() {
     if (UI.advanceDialog()) return;
     if (player.mount) {
-      A.sfx.dismount();
+      A.sfx.dismount();WWFlight.reset(player.mount);
       if(['dragon','motorcycle'].includes(player.mount.type)){player.mount.mesh.rotation.x=0;player.mount.mesh.rotation.z=0;}
       player.mount = null;
       A.updateEngine(false, 0);
@@ -246,7 +246,7 @@
         activePrompt = {
           label: 'Ride ' + (v.mesh.userData.displayName||(v.type.charAt(0).toUpperCase()+v.type.slice(1))),
           action: () => {
-            player.mount = v;if(v.type==='motorcycle'){v.driveSpeed=0;v.steerAngle=0;v.bikeFlying=false;v.canFly=false;v.flightHeld=!!keys[' '];cam.yaw=v.ry+Math.PI;}
+            WWFlight.reset(v);player.mount = v;if(v.type==='motorcycle'){v.driveSpeed=0;v.steerAngle=0;v.bikeFlying=false;v.canFly=false;v.flightHeld=!!keys[' '];cam.yaw=v.ry+Math.PI;}
             player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;
             if(['toast','cloud','clothespin'].includes(v.type))v.flightSpeed=0;if(v.native?.onEnter)v.native.onEnter(v.native);
             A.sfx.mount();
@@ -306,6 +306,7 @@
       return;
     }
     keys[k] = true;
+    if(k==='x'&&!e.repeat&&player.mount?.canFly&&!UI.isModalOpen()){const mode=WWFlight.toggle();UI.showBanner('FLIGHT: '+mode.toUpperCase(),mode==='level'?'Auto-level and hover assistance':'Expert controls: arrows pitch / roll; X returns to Level');}
     if(k===' '&&!e.repeat&&player.mount?.type==='motorcycle'&&!UI.isModalOpen()&&document.getElementById('dialog').hidden)player.mount.flightRequested=true;
     if (k === 'escape') { document.getElementById('modalBackdrop').hidden = true; document.getElementById('chatModal').hidden = true; document.getElementById('profilePopover').hidden = true; document.getElementById('peoplePopover').hidden = true; }
     if (k === 'e' || (k === ' ' && !document.getElementById('dialog').hidden)) {
@@ -457,36 +458,30 @@
     const moveZ = (forwardZ * -inZ + rightZ * inX);
 
     const ridingDragon=player.mount?.type==='dragon',ridingBike=player.mount?.type==='motorcycle',ridingAirToy=['toast','cloud','clothespin'].includes(player.mount?.type);
+    const flightButton=document.getElementById('flightMode');if(flightButton){flightButton.hidden=!player.mount?.canFly;flightButton.textContent='Flight: '+WWFlight.settings.mode.toUpperCase()+' (X)';}
     document.getElementById('modePill').classList.toggle('dragon-flight-pill',ridingDragon||ridingBike||ridingAirToy);
-    if(ridingDragon){
-      if(dragonFlight.owner!==player.mount){Object.assign(dragonFlight,{owner:player.mount,speed:0,bank:0,pitch:0,glide:0,flap:0,phase:0,vertical:0});cam.yaw=player.ry+Math.PI;}
-      const airborne=player.y>getGroundY(player.x,player.z,player.y)+.8;
-      const enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
-      const turn=enabled?inX:0,throttle=enabled?-inZ:0;
-      const cruise=0; // Releasing forward settles into a hover, making landing and looking around easier.
-      const targetSpeed=!enabled||throttle<-.1?0:throttle>.1?baseSpeed:cruise;
-      dragonFlight.speed+=(targetSpeed-dragonFlight.speed)*(1-Math.exp(-dt*(throttle<0?3.8:throttle>.1?1.8:2.8)));
-      player.ry-=turn*dt*(.65+Math.min(1,dragonFlight.speed/18)*.85);
-      player.vx=Math.sin(player.ry)*dragonFlight.speed;player.vz=Math.cos(player.ry)*dragonFlight.speed;
-      dragonFlight.bank+=(turn*.55-dragonFlight.bank)*(1-Math.exp(-dt*3.5));
-      dragonFlight.glide=airborne&&!keys[' ']&&throttle>=0;
-      dragonFlight.phase+=dt*(keys[' ']?5.8:dragonFlight.glide?2.1:4.4);
-      const beat=Math.floor(dragonFlight.phase/(Math.PI*2));
-      if(airborne&&!dragonFlight.glide&&beat!==dragonFlight.flap)A.sfx.flap();
-      dragonFlight.flap=beat;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Dragon flight | '+Math.round(dragonFlight.speed*3.6)+' km/h | '+Math.round(getAltitude().height)+' m above '+getAltitude().surface+' | W speed / S brake | A/D bank | Space climb / C dive | Shift boost';
-    } else if(ridingAirToy){
-      const m=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
-      const turn=enabled?inX:0,throttle=enabled?-inZ:0;
-      m.flightSpeed=(m.flightSpeed||0)+((throttle>0?Math.min(baseSpeed,18):0)-(m.flightSpeed||0))*(1-Math.exp(-dt*(throttle<0?5:2.5)));
-      player.ry-=turn*dt*1.5;player.vx=Math.sin(player.ry)*m.flightSpeed;player.vz=Math.cos(player.ry)*m.flightSpeed;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Riding '+m.type+' | W accelerate / S brake | A/D turn | Space climb / C descend | E dismount';
+    let flightState=null;
+    const flyingRide=!!player.mount?.canFly&&!ridingRail&&(!ridingBike||player.mount.bikeFlying);
+    const flightControls=()=>{
+      const bike=ridingBike,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
+      const thr=enabled?((bike?keys['q']:keys[' '])? .65:(keys['c']||keys['control']||(bike&&keys['shift']))?-.8:0):0;
+      const input={thr,pitch:enabled?Math.max(-1,Math.min(1,inZ)):0,yaw:enabled?Math.max(-1,Math.min(1,touchStick.x+(keys['d']?1:0)-(keys['a']?1:0))):0,roll:enabled?((keys['arrowright']?1:0)-(keys['arrowleft']?1:0)):0,boost:enabled&&!!(bike?keys['b']:keys['shift']),prec:!!keys['alt']};
+      // A small coordinated bank makes A/D turns feel natural in beginner mode.
+      if(WWFlight.settings.mode==='level'&&!input.roll)input.roll=input.yaw*.3;
+      flightState=WWFlight.step(player.mount,player,input,dt);
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Flight '+WWFlight.settings.mode.toUpperCase()+' | '+Math.round(Math.hypot(player.vx,player.vy,player.vz)*3.6)+' km/h | W/S tilt | A/D turn | '+(bike?'Q climb / C descend | Space land | B boost':'Space climb / C descend | Shift boost')+' | Arrows pitch / roll | Alt precision | X mode';
+      return flightState;
+    };
+    if(flyingRide){
+      if(ridingBike){const pressed=!!keys[' '];if(player.mount.flightRequested||(pressed&&!player.mount.flightHeld)){player.mount.flightRequested=false;player.mount.bikeFlying=false;player.mount.canFly=false;WWFlight.reset(player.mount);}player.mount.flightHeld=pressed;}
+      flightControls();
+      if(ridingDragon){dragonFlight.speed=Math.hypot(player.vx,player.vz);dragonFlight.pitch=flightState.pitch;dragonFlight.bank=flightState.bank;dragonFlight.glide=!keys[' '];dragonFlight.phase+=dt*(keys[' ']?5.8:2.8);const beat=Math.floor(dragonFlight.phase/(Math.PI*2));if(!dragonFlight.glide&&beat!==dragonFlight.flap)A.sfx.flap();dragonFlight.flap=beat;}
     } else if(ridingBike){
       const bike=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
       const throttle=enabled?bikeThrottle:0,turn=enabled?bikeTurn:0;
       bike.driveSpeed=Number.isFinite(bike.driveSpeed)?bike.driveSpeed:0;
       const flightPressed=enabled&&!!keys[' '];
-      if(bike.flightRequested||(flightPressed&&!bike.flightHeld)){bike.flightRequested=false;bike.bikeFlying=!bike.bikeFlying;bike.canFly=bike.bikeFlying;if(bike.bikeFlying){bike.flightHeight=player.y+5;A.sfx.jump();}}
+      if(bike.flightRequested||(flightPressed&&!bike.flightHeld)){bike.flightRequested=false;bike.bikeFlying=!bike.bikeFlying;bike.canFly=bike.bikeFlying;if(bike.bikeFlying){bike.flightHeight=player.y+5;player.vy=4;WWFlight.reset(bike);A.sfx.jump();}}
       bike.flightHeld=flightPressed;
       const braking=enabled&&sprinting&&!bike.bikeFlying;
       const target=braking?0:throttle>0.05?(bike.bikeFlying?20:14)*(1-Math.abs(turn)*.22):throttle<-.05?(bike.driveSpeed>.1?0:-3):0;
@@ -515,23 +510,8 @@
     A.updateWind(ridingDragon||ridingAirToy||(ridingBike&&player.mount.bikeFlying),horizSpeed/28);
 
     // Flying vs Ground Gravity
-    if(ridingBike&&player.mount.bikeFlying){
-      const bike=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
-      bike.flightHeight=Math.max(-10,Math.min(180,bike.flightHeight+((enabled&&keys['q']?1:0)-(enabled&&(keys['shift']||keys['c'])?1:0))*9*dt));
-      const targetVy=Math.max(-9,Math.min(9,(bike.flightHeight-player.y)*3));
-      player.vy+=(targetVy-player.vy)*(1-Math.exp(-dt*6));
-    } else if(ridingRail){player.vy=0;} else if (player.mount && player.mount.canFly) {
-      if(ridingAirToy){const target=!UI.isModalOpen()&&document.getElementById('dialog').hidden?(keys[' ']?9:keys['c']||keys['control']?-8:0):0;player.vy+=(target-player.vy)*(1-Math.exp(-dt*5));}
-      else if (keys[' ']) player.vy = 11;
-      else if (keys['c'] || keys['control']) player.vy = -10;
-      else player.vy *= Math.max(0, 1 - dt * 6);
-      if(ridingDragon){
-        const targetVy=UI.isModalOpen()?0:keys[' ']?(sprinting?14:10):(keys['c']||keys['control'])?-(sprinting?16:11):0;
-        // Ease climb/dive velocity instead of snapping between vertical speeds.
-        player.vy=dragonFlight.vertical??0;
-        player.vy+=(targetVy-player.vy)*(1-Math.exp(-dt*2.5));dragonFlight.vertical=player.vy;
-        dragonFlight.pitch+=(-Math.atan2(player.vy,Math.max(9,dragonFlight.speed))*.65-dragonFlight.pitch)*(1-Math.exp(-dt*3));
-      }
+    if(flightState){ /* Body-up thrust and gravity were integrated by WWFlight. */
+    } else if(ridingRail){player.vy=0;
     } else {
       if (keys[' '] && player.onGround && !ridingBike) {
         player.vy = 11.5 * player.gravityDir;
@@ -547,7 +527,7 @@
     }
     parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
     const pad = player.mount ? 0.55 : 0.38;
-    const isFlyingMount = !!(ridingDragon || ridingAirToy || (ridingBike && player.mount.bikeFlying));
+    const isFlyingMount = !!player.mount?.canFly;
     const blocked = (x, z) => currentRealm.nativeBlocked?.(x, z, player.y) || (currentRealm.solids || []).some(s => {
       const effectiveTop = (s.fence && !isFlyingMount) ? Math.max(s.top, 3.2) : s.top;
       const effectiveBottom = s.fence ? Math.min(s.bottom, -0.5) : s.bottom;
@@ -557,8 +537,8 @@
     const collisionSteps=Math.max(1,Math.ceil(Math.max(Math.abs(player.vx),Math.abs(player.vz))*dt/.2));
     for(let step=0;step<collisionSteps;step++){
       const dx=player.vx*dt/collisionSteps,dz=player.vz*dt/collisionSteps;
-      if(!blocked(player.x+dx,player.z))player.x+=dx;
-      if(!blocked(player.x,player.z+dz))player.z+=dz;
+      if(!blocked(player.x+dx,player.z))player.x+=dx;else if(flightState)player.vx=0;
+      if(!blocked(player.x,player.z+dz))player.z+=dz;else if(flightState)player.vz=0;
     }
     player.y += player.vy * dt;
 
@@ -627,6 +607,7 @@
         if(wings)wings.forEach((wing,i)=>{wing.rotation.z=(i?1:-1)*(Math.sin(dragonFlight.phase)*(dragonFlight.glide?.10:.52)+.08);wing.rotation.y=0;});
       }
 
+      if(flightState)m.mesh.quaternion.copy(flightState.q);
       const seatY = m.mesh.userData.seatY || 1.0;
       if(m.getSeat||m.mesh.userData.seatPoint){const seat=m.getSeat?m.getSeat():m.mesh.userData.seatPoint.getWorldPosition(new THREE.Vector3()),up=new THREE.Vector3(0,.76,0).applyQuaternion(m.mesh.quaternion);player.mesh.position.copy(seat.sub(up));}else {m.mesh.updateMatrixWorld(true);player.mesh.position.copy(m.mesh.localToWorld(new THREE.Vector3(0,(seatY-.76)/m.mesh.scale.y,0)));}
       player.mesh.rotation.y = player.ry;
@@ -634,6 +615,7 @@
       player.mesh.rotation.x=ridingDragon?dragonFlight.pitch:ridingBike?m.mesh.rotation.x:0;player.mesh.rotation.z=ridingDragon?dragonFlight.bank:m.type==='motorcycle'?m.mesh.rotation.z:0;
       player.mesh.userData.body.rotation.x=ridingDragon?.22:m.type==='motorcycle'?.18:0;
 
+      if(flightState)player.mesh.quaternion.copy(flightState.q);
       if (m.type === 'motorcycle') {
         m.mesh.userData.wheels.forEach(w=>w.rotation.x += (m.driveSpeed??horizSpeed)*dt/(m.mesh.userData.wheelRadius||.54));
         A.updateEngine(true,horizSpeed/30);
@@ -713,7 +695,7 @@
       let delta=player.ry+Math.PI-cam.yaw;delta=Math.atan2(Math.sin(delta),Math.cos(delta));cam.yaw+=delta*(1-Math.exp(-dt*(ridingBike?3.2:2.3)));
     }
     const flightRatio=ridingDragon?Math.min(1,horizSpeed/30):ridingBike&&player.mount.bikeFlying?Math.min(1,horizSpeed/24)*.6:0;
-    const targetFov=65+flightRatio*(sprinting?12:7);
+    const targetFov=flightState?65+Math.min(1,Math.hypot(player.vx,player.vy,player.vz)/42)*18:65+flightRatio*(sprinting?12:7);
     camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-dt*2));camera.updateProjectionMatrix();
     const dragonScale=ridingDragon?player.mount.mesh.scale.y/1.15:1;
     const camTargetY=player.y+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1*dragonScale:1.8)*player.gravityDir;
@@ -791,6 +773,7 @@
   UI.init(engineApi);
   WWMultiplayer.init(engineApi,scene);
   WWOnboarding.init(engineApi);
+  const flightModeButton=document.createElement('button');flightModeButton.id='flightMode';flightModeButton.type='button';flightModeButton.className='place-action';flightModeButton.hidden=true;flightModeButton.title='Level: auto-level + hover assistance. Acro: expert flips and rolls. X switches modes.';flightModeButton.onclick=()=>WWFlight.toggle();document.getElementById('hudTools').append(flightModeButton);
   document.getElementById('journeyHUD').addEventListener('click',()=>UI.openMapModal());
   requestAnimationFrame(loop);
 })();
