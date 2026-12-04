@@ -534,6 +534,10 @@
       player.vy -= 26 * player.gravityDir * dt;
     }
 
+    if(player.swimming&&!player.mount&&keys[' ']&&inLen>.05&&!UI.isModalOpen()){
+      const water=currentRealm.waterHeight?.(player.x,player.z);
+      if(water!=null){const ledge=WWShore.find({x:player.x,y:player.y,z:player.z,dx:moveX,dz:moveZ,water,ground:getGroundY,clear:(x,z,y)=>!currentRealm.nativeBlocked?.(x,z,y)&&!currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+.35&&Math.abs(z-s.z)<s.hd+.35&&y<s.top&&y+1.8>s.bottom)});if(ledge){Object.assign(player,ledge,{vy:0,swimming:false,onGround:true});A.sfx.land();}}
+    }
     parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
     const blocked = (x,z) => currentRealm.nativeBlocked?.(x,z,player.y) || (currentRealm.solids || []).some(s => player.y < s.top && player.y+1.8 > s.bottom && Math.abs(x-s.x) < s.hw+.35 && Math.abs(z-s.z) < s.hd+.35);
     if (!blocked(player.x+player.vx*dt,player.z)) player.x += player.vx*dt;
@@ -576,7 +580,7 @@
     const waterLevel=localWater ?? currentRealm.meta.waterY;
     const wasSwimming=!!player.swimming;player.swimming=false;
     if(!player.mount&&localWater!=null&&player.y<localWater-.65&&gY<localWater-.7){player.swimming=true;player.y=localWater-.65;player.vy=keys[' ']?4:0;player.onGround=false;}
-    if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=!player.swimming;pill.textContent='Swimming - Space to rise';}
+    if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=!player.swimming;pill.textContent='Swimming - move toward a low edge + Space to climb out';}
     if (player.mount && player.mount.isBoat && player.y < waterLevel + 0.2) {
       player.y = waterLevel + 0.2;
       player.vy = 0;

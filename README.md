@@ -123,3 +123,8 @@ The main neighbouring Weird World district centres are now 70 m apart (previousl
 ## Sam welcome conversation
 
 Sam now stands closer to the arrival path at (-4.8, 0, 24.5), beside the starting bikes, with a small talk indicator. Approach her and press E to open her welcome-crew conversation. Choose topics or type questions about rides, flight, dragons, places, pesos and the original Blocky collection. Map and adventure buttons lead directly into those screens. Her appearance follows Sam in the supplied E2 character file. Responses are a local game guide, not the external AI conversation service used by the E2 reference.
+
+
+## Climbing out of water
+
+Swim toward a low, clear dock or shore edge and press Space (Jump on touch). The shared `js/shore.js` helper checks nearby landing height, room to stand and a supported landing before moving onto the ledge. In the collection, `assets/blocky-world-playable.html` is a separate gameplay copy with this swimming fix; the original fourteen-world HTML remains byte-identical and is linked as Untouched original in the collection toolbar. The same climb action is available in Weird World.
