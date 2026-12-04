@@ -113,3 +113,8 @@ Dragon flight now settles into a stationary hover when forward is released, with
 ## Automatic parachute
 
 When an unmounted player falls more than 1.8 m and is still at least 7 m above the ground, a teal-and-gold voxel parachute opens automatically. It slows descent to about 3.2 m/s, caps steering speed at 6 m/s, and folds on landing or water entry. WASD steers using the normal camera-relative controls. Normal jumps, inverted gravity and mounted flight do not deploy it. Teleporting resets the canopy, and multiplayer peers can see it while deployed.
+
+
+## Closer islands
+
+The main neighbouring Weird World district centres are now 70 m apart (previously 85 m); Space Laundromat is 85 m north of the hub (previously 100 m). `js/compact-world.js` translates district scenery, decorative instances, collision, rides, NPCs, service stations and adventure objectives together. Models retain their size. Terrain and water queries map back to the original terrain coordinates, while the overview renders the compact scene and uses matching bounds. The original Blocky World HTML and its separate collection remain untouched.

@@ -568,7 +568,7 @@
         player.vy = 0;
         player.onGround = true;
       } else player.onGround=false;
-      if(Math.abs(player.x)>18||Math.abs(player.z-85)>18){player.gravityDir=1;player.vy=0;player.onGround=false;}
+      if(Math.abs(player.x)>18||Math.abs(player.z-(W.DISTRICTS.find(d=>d.id==='gravity')?.z??85))>18){player.gravityDir=1;player.vy=0;player.onGround=false;}
     }
 
     // Water / Boat float or Void Respawn

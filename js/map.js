@@ -1,7 +1,7 @@
 ﻿/* Terrain atlas: actual terrain samples, world coordinates and the playable road graph. */
 window.WWMap=(()=>{
  const W=WWWorlds,terrainCache=new Map();let cleanup=()=>{};
- const bounds=()=>({minX:-160,maxX:160,minZ:-170,maxZ:165});
+ const bounds=()=>({minX:-145,maxX:145,minZ:-155,maxZ:150});
  const names={hub:'Dragon Skylands',town:'Village Plaza',toast:'Toast Valley',library:'Living Library',sea:'Umbrella Sea',gravity:'Gravity Flip Town',space:'Space Laundromat',storm:'Storm Orchard'};
  const mapDistricts=()=>W.DISTRICTS.filter(d=>!d.imported).map(d=>({...d,name:names[d.id]||d.name}));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
