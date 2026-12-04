@@ -18,7 +18,7 @@
   const scene = new THREE.Scene();
   const bikeEffects=WWBikeEffects(scene);
   const parachute=WWParachute.controller(scene);
-  const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 1100);
+  const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.6, 650);
 
   const finish=WWRenderFactory(renderer,scene,camera);
 
