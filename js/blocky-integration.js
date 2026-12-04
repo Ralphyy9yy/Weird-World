@@ -2,7 +2,13 @@
 (() => {
  const W=WWWorlds,E=WWEntities,baseBuild=W.buildRealm;
  const catalog=BlockyWorldSource(null);
- const layout=catalog.map((level,i)=>[level.id,800+(i%4)*220,Math.floor(i/4)*220,.7,'blocky',null]);
+ const POSITIONS={
+  canyon:[0,-290], sea:[350,-390], highway:[350,-240], india:[700,-290],
+  gateway:[350,-100], valley:[220,20], town:[480,20], diorama:[720,-40],
+  euro:[0,240], sky:[220,240], library:[480,240], toast:[720,220],
+  brolly:[60,420], dragon:[400,420]
+ };
+ const layout=catalog.map(level=>[level.id,...(POSITIONS[level.id]||[480,20]),.65,'blocky',null]);
  const entrances={canyon:[-68,14],town:[132,-9],gateway:[-60,26],india:[0,-72],library:[18,45],highway:[43,-12],euro:[-90,45],diorama:[-9,-15]};
  const imported=layout.map(([sourceId,x,z,scale,region,from])=>{
   const info=BlockyWorldSource(sourceId,{preview:true,entry:entrances[sourceId]});
@@ -10,14 +16,14 @@
   return {id:'bw-'+sourceId,sourceId,name:info.name,sub:info.sub+' · Original Blocky World',rides:info.rides,x,z,y,scale,region,from,info,radius:info.size*scale*.56,half:info.size*scale/2,entry:{x:x+info.spawn[0]*scale,y:y+info.spawnY*scale,z:z+info.spawn[1]*scale},imported:true};
  });
  W.BLOCKY_DISTRICTS=imported;
- W.BLOCKY_BOUNDS={minX:680,maxX:1580,minZ:-120,maxZ:780};
- const landStart=160,landEnd=820,linkProgressAt=x=>Math.max(0,Math.min(1,(x-landStart)/(landEnd-landStart)));
- const landHalfWidthAt=x=>280+120*Math.sin(Math.PI*linkProgressAt(x));
- const landCenterZAt=x=>{const t=linkProgressAt(x);return 210*t*t*(3-2*t);};
+ W.BLOCKY_BOUNDS={minX:-190,maxX:890,minZ:-470,maxZ:530};
+ const landStart=120,landEnd=240,linkProgressAt=x=>Math.max(0,Math.min(1,(x-landStart)/(landEnd-landStart)));
+ const landHalfWidthAt=()=>480;
+ const landCenterZAt=()=>20;
  W.WORLD_LAND_LINK={start:landStart,end:landEnd,halfWidth:landHalfWidthAt,centerZ:landCenterZAt};
- // The island is one landmass; the old village marker is only an entry alias.
- W.BLOCKY_LAND=(x,z,inset=0)=>{const qx=Math.abs(x-1130)-(450-380-inset),qz=Math.abs(z-330)-(450-380-inset);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)<=380-12*(1+Math.sin(z*.012+x*.004))-10*(1+Math.cos(x*.009-z*.006));};
- const alias=W.DISTRICTS.find(d=>d.id==='blocky');if(alias)Object.assign(alias,{x:1130,z:330,radius:0,entry:{...imported[0].entry},name:'Blocky World Island'});
+ // Unified rounded-square island enclosing Weird World and all 14 Blocky World areas.
+ W.BLOCKY_LAND=(x,z,inset=0)=>{const qx=Math.abs(x-350)-(540-90-inset),qz=Math.abs(z-30)-(500-90-inset);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)<=90-8*(1+Math.sin(z*.015+x*.006));};
+ const alias=W.DISTRICTS.find(d=>d.id==='blocky');if(alias)Object.assign(alias,{x:350,z:30,radius:0,entry:{...imported[0].entry},name:'Blocky World Island'});
  W.DISTRICTS.push(...imported);
  W.buildRealm=()=>{
   const world=baseBuild(),root=world.group,oldGround=world.groundHeight;
@@ -29,9 +35,9 @@
   // The original Blocky areas share the same world scene without game-launch portals.
   const region=W.BLOCKY_BOUNDS,inside=(x,z)=>W.BLOCKY_LAND(x,z);
   const land=[],beach=[];
-  for(let x=680;x<1580;x+=10)for(let z=-120;z<780;z+=10)if(inside(x+5,z+5))(W.BLOCKY_LAND(x+5,z+5,20)?land:beach).push({x:x+5,y:-14,z:z+5,w:10,h:4,d:10});
+  for(let x=-190;x<890;x+=10)for(let z=-470;z<530;z+=10)if(inside(x+5,z+5))(W.BLOCKY_LAND(x+5,z+5,20)?land:beach).push({x:x+5,y:-14,z:z+5,w:10,h:4,d:10});
   batch(root,'#739457',land);batch(root,'#d8c593',beach);
-  const ocean=E.box(1400,.15,1400,'#399fb7',1130,-15.2,330);ocean.castShadow=false;root.add(ocean);
+  const ocean=E.box(1600,.15,1600,'#399fb7',350,-15.2,30);ocean.castShadow=false;root.add(ocean);
   const seaFloor=-15.2;
   const weirdLandHeight=(x,z)=>{
    const radius=Math.hypot(x/420,z/370),edge=1+.025*Math.sin(x*.025+z*.02)+.02*Math.cos(z*.035-x*.02);
@@ -57,13 +63,13 @@
     if(Math.abs(z+5-centerZ)>halfWidth)continue;
     const box={x:x+5,y:seaFloor+height/2,z:z+5,w:10,h:height,d:10};
     (Math.abs(z+5-centerZ)<halfWidth-25?causeway:causewayBeach).push(box);
-    if(Math.abs(z+5-centerZ)<6)causewayRoad.push({x:x+5,y:top+.06,z:z+5,w:10,h:.12,d:10});
+    if(Math.abs(z+5-centerZ)<10)causewayRoad.push({x:x+5,y:top+.06,z:z+5,w:10,h:.12,d:10});
    }
   }
   for(const surface of [batch(root,'#739457',causeway),batch(root,'#d8c593',causewayBeach),batch(root,'#b9b99d',causewayRoad)])if(surface)surface.userData.continuousSurface=true;
   const mainRoad=[];
-  for(let x=85;x<landStart;x+=10){const top=Math.max(weirdLandHeight(x+5,0),oldGround(x+5,0));for(let z=-5;z<5;z+=10)mainRoad.push({x:x+5,y:top+.06,z:z+5,w:10,h:.12,d:10});}
-  const roadSurface=batch(root,'#b9b99d',mainRoad);if(roadSurface)roadSurface.userData.continuousSurface=true;
+  for(let x=85;x<landStart;x+=10){const top=Math.max(weirdLandHeight(x+5,0),oldGround(x+5,0));for(let z=-10;z<10;z+=10)mainRoad.push({x:x+5,y:top+.06,z:z+5,w:10,h:.12,d:10});}
+  const roadSurface=batch(root,'#68716c',mainRoad);if(roadSurface)roadSurface.userData.continuousSurface=true;
   const lanes=[];for(let x=690;x<1580;x+=10)for(let z=-110;z<780;z+=10){const gx=(x-800+110)%220,gz=(z+110)%220;if(inside(x+5,z+5)&&(gx<14||gz<14))lanes.push({x:x+5,y:-11.96,z:z+5,w:10,h:.08,d:10});}
   batch(root,'#d8c593',lanes);
   function nativeGround(x,z,y=999){let best=-999;for(const zone of zones.values()){const d=zone.d;const ax=Math.abs(x-d.x),az=Math.abs(z-d.z),distance=Math.max(ax,az);if(distance>d.half+24)continue;if(distance>d.half){const ratio=(d.half-.02)/distance,ex=(x-d.x)*ratio/d.scale,ez=(z-d.z)*ratio/d.scale,edge=Math.max(-12,zone.native.terrain(ex,ez)*d.scale+d.y);best=Math.max(best,edge+(-12-edge)*(distance-d.half)/24);continue;}const h=zone.native.ground((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale)*d.scale+d.y;if(h>best)best=h;}return best;}
