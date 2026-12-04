@@ -6,11 +6,15 @@
   const UI = window.WWUI;
 
   const canvas = document.getElementById('c');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  // Phones and tablets get a lighter render setting so the game stays smooth (same look, fewer pixels).
+  const isTouchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (('ontouchstart' in window) && navigator.maxTouchPoints > 0 && window.innerWidth < 1024);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouchDevice, powerPreference: 'high-performance' });
+  const maxPixelRatio = isTouchDevice ? 1.25 : 1.5;
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = isTouchDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
@@ -21,23 +25,28 @@
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.6, 650);
 
   const finish=WWRenderFactory(renderer,scene,camera);
+  if (isTouchDevice) finish.setLevel(1); // phones: skip the depth-based passes, keep the colour grade
 
   // Lighting
-  const hemi = new THREE.HemisphereLight(0xcce4f7, 0x5d6b3f, 0.62);
+  // Warm golden key light (low, friendly afternoon sun) + a soft sky-blue / warm-grass hemisphere fill, so shadows stay
+  // gentle and slightly blue instead of black. The sun direction below matches the sun drawn in the sky.
+  const SUN_OFFSET = new THREE.Vector3(-76, 56, -55);
+  const hemi = new THREE.HemisphereLight(0xbddcf6, 0x76704a, 0.56);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffcf88, 2.15);
-  sun.position.set(35, 55, 30);
+  const sun = new THREE.DirectionalLight(0xffd29a, 1.95);
+  sun.position.copy(SUN_OFFSET);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.near = 5;
-  sun.shadow.camera.far = 160;
-  const d = 45;
-  sun.shadow.camera.left = -d;
-  sun.shadow.camera.right = d;
-  sun.shadow.camera.top = d;
-  sun.shadow.camera.bottom = -d;
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = .065;
+  sun.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
+  sun.shadow.camera.near = 10;
+  sun.shadow.camera.far = 230;
+  const SHADOW_HALF = isTouchDevice ? 40 : 45;
+  sun.shadow.camera.left = -SHADOW_HALF;
+  sun.shadow.camera.right = SHADOW_HALF;
+  sun.shadow.camera.top = SHADOW_HALF;
+  sun.shadow.camera.bottom = -SHADOW_HALF;
+  sun.shadow.bias = isTouchDevice ? -0.0007 : -0.0004;
+  sun.shadow.normalBias = (2 * SHADOW_HALF / (isTouchDevice ? 1024 : 2048)) * 1.8; // ~1.8 shadow pixels: no stripes (acne), no floating shadows
+  sun.shadow.radius = 2.5;
   scene.add(sun);
 
   // Decorative floating voxel clouds
@@ -62,8 +71,9 @@
   skyGradient.addColorStop(0,'#5b89b8');skyGradient.addColorStop(.38,'#8eb7d4');skyGradient.addColorStop(.52,'#ecc896');skyGradient.addColorStop(.7,'#f5c98e');skyGradient.addColorStop(1,'#f2d6aa');skyPaint.fillStyle=skyGradient;skyPaint.fillRect(0,0,16,256);
   const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.encoding=THREE.sRGBEncoding;
   const skyDome=new THREE.Mesh(new THREE.SphereGeometry(510,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));skyDome.renderOrder=-10;scene.add(skyDome);
+  const HORIZON=new THREE.Color('#e9d2b0'); // haze colour at the bottom of the sky: distant fog fades into this
   const sunCanvas=document.createElement('canvas');sunCanvas.width=sunCanvas.height=128;const sp=sunCanvas.getContext('2d'),sg=sp.createRadialGradient(64,64,3,64,64,64);sg.addColorStop(0,'#fffde8');sg.addColorStop(.17,'#fff8be');sg.addColorStop(.32,'#ffe4a080');sg.addColorStop(1,'#ffd88c00');sp.fillStyle=sg;sp.fillRect(0,0,128,128);
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunCanvas),depthWrite:false,fog:false,transparent:true}));glow.position.set(-190,85,-240);glow.scale.set(90,90,1);scene.add(glow);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunCanvas),depthWrite:false,fog:false,transparent:true}));glow.position.copy(SUN_OFFSET).setLength(470);glow.scale.set(90,90,1);scene.add(glow);
 
   // Player state
   const player = {
@@ -99,13 +109,14 @@
     scene.add(player.mesh);
   }
 
+  const DAY_SUN = 1.95, DAY_HEMI = .56;
   function setLightingMode(mode) {
     window.WWMap?.invalidate();
     lightingMode = mode;
     if (mode === 0) { // Golden Day
-      hemi.intensity = 0.46;
-      sun.color.setHex(0xffd6a0);
-      sun.intensity = 1.85;
+      hemi.intensity = DAY_HEMI;
+      sun.color.setHex(0xffd29a);
+      sun.intensity = DAY_SUN;
       UI.showBanner('LIGHTING', 'Golden Day');
     } else if (mode === 1) { // Sunset
       hemi.intensity = 0.65;
@@ -159,9 +170,10 @@
   function switchRealm(id) {
     if(currentRealm) {setWaypoint(id); return;}
     currentRealm = W.buildRealm('hub');
+    try { WWColliders.augment(currentRealm); } catch (e) { console.warn('auto colliders skipped', e); }
     scene.add(currentRealm.group);
     scene.background = new THREE.Color(currentRealm.meta.bg);
-    scene.fog = new THREE.FogExp2(currentRealm.meta.fog, .0028);
+    scene.fog = new THREE.FogExp2(currentRealm.meta.fog, .0024);
     waterMesh.position.y = currentRealm.meta.waterY;
     [player.x,player.y,player.z] = currentRealm.meta.spawn;
     cam.yaw=0;
@@ -187,15 +199,22 @@
     UI.showBanner('WHEEE!', 'Jam Spoon Launch!');
   }
 
-  function getGroundY(x, z, curY) {
+  let curStepUp = .55, curColTol = 1.5;
+  function getGroundY(x, z, curY, noSolids) {
     let best = currentRealm?.groundHeight ? currentRealm.groundHeight(x,z,curY) : -999;
     if (!currentRealm) return best;
 
     // Platforms
     for (const c of currentRealm.colliders) {
       if (Math.abs(x - c.x) <= c.hw + 0.35 && Math.abs(z - c.z) <= c.hd + 0.35) {
-        if (curY >= c.topY - (window.WWAdventures?.state()?.id==='books'?.45:1.5) && c.topY > best) best = c.topY;
+        if (curY >= c.topY - (window.WWAdventures?.state()?.id==='books'?.45:curColTol) && c.topY > best) best = c.topY;
       }
+    }
+
+    // Low solid objects (benches, curbs, crates, roofs you land on) can be stood on: step up small ones, land on any from above.
+    if (!noSolids && currentRealm.solids) for (const s of WWColliders.query(currentRealm, x, z, .3)) {
+      if (s.fence || s.top <= best || curY < s.top - curStepUp - .01 || s.top - s.bottom < .2) continue;
+      if (Math.abs(x - s.x) <= s.hw + .1 && Math.abs(z - s.z) <= s.hd + .1) best = s.top;
     }
 
     // Cyan Energy Sky-Ramp
@@ -213,9 +232,33 @@
     return best;
   }
 
+  // Is a walking-size body (radius .45, 1.8 tall) free of solids at this spot?
+  function isSpotFree(x, y, z) {
+    if (currentRealm.nativeBlocked?.(x, z, y, .45)) return false;
+    for (const sd of WWColliders.query(currentRealm, x, z, 1)) {
+      let top = sd.top, bottom = sd.bottom;
+      if (sd.fence) { top = Math.max(top, 3.2); bottom = Math.min(bottom, -.5); }
+      if (top <= y + STEP_UP || bottom >= y + 1.8) continue;
+      if (Math.abs(x - sd.x) < sd.hw + .45 && Math.abs(z - sd.z) < sd.hd + .45) return false;
+    }
+    return true;
+  }
+  function findFreeSpot(x, y, z) {
+    if (isSpotFree(x, y, z)) return { x, z };
+    for (const r of [1.2, 2.2, 3.2, 4.5]) for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (getGroundY(px, pz, y) > -50 && isSpotFree(px, y, pz)) return { x: px, z: pz };
+    }
+    return null;
+  }
+
   function interact() {
     if (UI.advanceDialog()) return;
     if (player.mount) {
+      // Only get off where there is room: look for the nearest free spot (not inside a wall / building / prop).
+      const spot = findFreeSpot(player.x, player.y, player.z);
+      if (!spot) { UI.showBanner('NO ROOM TO GET OFF', 'Move to open ground first, then press E again.'); return; }
+      if (spot.x !== player.x || spot.z !== player.z) { player.x = spot.x; player.z = spot.z; prevPose = null; lastPose = null; }
       A.sfx.dismount();WWFlight.reset(player.mount);
       if(['dragon','motorcycle'].includes(player.mount.type)){player.mount.mesh.rotation.x=0;player.mount.mesh.rotation.z=0;}
       player.mount = null;
@@ -251,7 +294,7 @@
             if(['toast','cloud','clothespin'].includes(v.type))v.flightSpeed=0;if(v.native?.onEnter)v.native.onEnter(v.native);
             A.sfx.mount();
             const mp = document.getElementById('modePill');
-            mp.textContent = `Riding ${v.type.toUpperCase()} · E to dismount`;
+            mp.textContent = `Riding ${v.type.toUpperCase()} · ${isTouchDevice?'tap ACT':'E'} to dismount`;
             mp.hidden = false;
             if (v.type === 'dragon') {
               A.sfx.dragon();
@@ -305,6 +348,7 @@
       if (k === 'escape') { document.activeElement.blur(); document.getElementById('chatModal').hidden = true;document.getElementById('modalBackdrop').hidden=true; }
       return;
     }
+    if (k === ' ' && !e.repeat) jumpBuf = JUMP_BUFFER;
     keys[k] = true;
     if(k==='x'&&!e.repeat&&player.mount?.canFly&&!UI.isModalOpen()){const mode=WWFlight.toggle();UI.showBanner('FLIGHT: '+mode.toUpperCase(),mode==='level'?'Auto-level and hover assistance':'Expert controls: arrows pitch / roll; X returns to Level');}
     if(k===' '&&!e.repeat&&player.mount?.type==='motorcycle'&&!UI.isModalOpen()&&document.getElementById('dialog').hidden)player.mount.flightRequested=true;
@@ -362,80 +406,142 @@
   // Touch stick & buttons
   const stickEl = document.getElementById('stick');
   const knobEl = document.getElementById('knob');
+  const resetStick = () => { touchStick.active = false; touchStick.id = null; touchStick.x = touchStick.y = 0; knobEl.style.transform = ''; };
   stickEl.addEventListener('touchstart', (e) => {
+    if (touchStick.active) return;
     const t = e.changedTouches[0];
     touchStick.active = true;
     touchStick.id = t.identifier;
     const rect = stickEl.getBoundingClientRect();
     touchStick.ox = rect.left + rect.width / 2;
     touchStick.oy = rect.top + rect.height / 2;
-  }, { passive: true });
+    touchStick.r = Math.max(30, rect.width / 2 - 14);
+    moveStick(t);
+    e.preventDefault();
+  }, { passive: false });
+  function moveStick(t) {
+    const dx = t.clientX - touchStick.ox;
+    const dy = t.clientY - touchStick.oy;
+    const r = touchStick.r || 36;
+    const mag = Math.min(r, Math.hypot(dx, dy));
+    const ang = Math.atan2(dy, dx);
+    const nx = Math.cos(ang) * mag;
+    const ny = Math.sin(ang) * mag;
+    knobEl.style.transform = `translate(${nx}px, ${ny}px)`;
+    touchStick.x = nx / r;
+    touchStick.y = ny / r;
+  }
   window.addEventListener('touchmove', (e) => {
     if (!touchStick.active) return;
-    for (const t of e.changedTouches) {
-      if (t.identifier === touchStick.id) {
-        const dx = t.clientX - touchStick.ox;
-        const dy = t.clientY - touchStick.oy;
-        const mag = Math.min(36, Math.hypot(dx, dy));
-        const ang = Math.atan2(dy, dx);
-        const nx = Math.cos(ang) * mag;
-        const ny = Math.sin(ang) * mag;
-        knobEl.style.transform = `translate(${nx}px, ${ny}px)`;
-        touchStick.x = nx / 36;
-        touchStick.y = ny / 36;
-      }
-    }
+    for (const t of e.changedTouches) if (t.identifier === touchStick.id) moveStick(t);
   }, { passive: true });
-  window.addEventListener('touchend', () => {
-    touchStick.active = false;
-    touchStick.x = touchStick.y = 0;
-    knobEl.style.transform = '';
+  // Only let go of the stick when the finger that holds it lifts (other fingers can press JUMP / ACT meanwhile).
+  const endStick = (e) => { for (const t of e.changedTouches) if (t.identifier === touchStick.id) resetStick(); };
+  window.addEventListener('touchend', endStick);
+  window.addEventListener('touchcancel', endStick);
+
+  // Drag anywhere on the world with one finger to look around; pinch with two fingers to zoom.
+  const lookTouches = new Map();
+  let pinchStart = 0, pinchDist = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || UI.isModalOpen()) return;
+    lookTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (lookTouches.size === 2) { const [a, b] = [...lookTouches.values()]; pinchStart = Math.hypot(a.x - b.x, a.y - b.y); pinchDist = cam.dist; }
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
   });
+  canvas.addEventListener('pointermove', (e) => {
+    const prev = lookTouches.get(e.pointerId);
+    if (!prev || e.pointerType !== 'touch') return;
+    const cur = { x: e.clientX, y: e.clientY };
+    lookTouches.set(e.pointerId, cur);
+    if (lookTouches.size >= 2) {
+      const [a, b] = [...lookTouches.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchStart > 0) cam.dist = Math.max(5, Math.min(24, pinchDist * pinchStart / Math.max(20, d)));
+      return;
+    }
+    cam.yaw -= (cur.x - prev.x) * 0.0065 * player.gravityDir;
+    cam.pitch = Math.max(0.12, Math.min(1.15, cam.pitch + (cur.y - prev.y) * 0.0055));
+  });
+  const endLook = (e) => { lookTouches.delete(e.pointerId); pinchStart = 0; };
+  canvas.addEventListener('pointerup', endLook);
+  canvas.addEventListener('pointercancel', endLook);
+  // Stop iOS Safari from zooming the page with a pinch.
+  for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault());
+
   document.getElementById('bAct').addEventListener('click', interact);
-  document.getElementById('bJump').addEventListener('click', () => { keys[' '] = true; setTimeout(() => keys[' '] = false, 160); });
+  // JUMP behaves exactly like holding the Space key (jump, climb with a dragon, take off / land a bike).
+  const holdKey = (el, key, code) => {
+    let down = false;
+    const press = (e) => { if (down) return; down = true; e.preventDefault(); el.classList.add('pressed'); keys[key] = true; window.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true })); };
+    const release = (e) => { if (!down) return; down = false; e && e.preventDefault && e.preventDefault(); el.classList.remove('pressed'); keys[key] = false; window.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true })); };
+    el.addEventListener('pointerdown', press);
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('pointerleave', release);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    return release;
+  };
+  holdKey(document.getElementById('bJump'), ' ', 'Space');
+  holdKey(document.getElementById('bUp'), 'q', 'KeyQ');
+  holdKey(document.getElementById('bDown'), 'c', 'KeyC');
   document.getElementById('prompt').addEventListener('click', interact);
+  // After a mouse click, drop keyboard focus from the button so Space (jump) can't "press" it again by accident.
+  document.addEventListener('click', (e) => { const btn = e.target.closest && e.target.closest('button'); if (btn && e.detail > 0 && !document.body.classList.contains('titleOn')) btn.blur(); });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
+  window.addEventListener('orientationchange', () => setTimeout(() => window.dispatchEvent(new Event('resize')), 250));
+
+  // Steady framerate: if the device struggles, quietly render fewer pixels (and later, no soft shadows).
+  // If it recovers, bring the sharpness back. Looks the same, just a little softer on slow phones.
+  let slowTime = 0, fastTime = 0, perfSamples = 0, perfLevel = 0;
+  const minPixelRatio = 0.7, nativeRatio = () => Math.min(window.devicePixelRatio || 1, maxPixelRatio);
+  function applyPixelRatio(r) { pixelRatio = r; renderer.setPixelRatio(r); renderer.setSize(window.innerWidth, window.innerHeight); }
+  function adaptQuality(rawDt) {
+    if (document.hidden || document.body.classList.contains('titleOn') || rawDt > 0.5) { slowTime = fastTime = 0; return; }
+    if (perfSamples++ < 90) return; // let the world finish loading first
+    if (rawDt > 0.034) { slowTime += rawDt; fastTime = 0; } else if (rawDt < 0.022) { fastTime += rawDt; slowTime = Math.max(0, slowTime - rawDt * 2); }
+    if (slowTime > 1.5) {
+      slowTime = 0;
+      if (pixelRatio > minPixelRatio + 0.01) applyPixelRatio(Math.max(minPixelRatio, pixelRatio - 0.2));
+      else if (perfLevel === 0) { perfLevel = 1; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+      else if (perfLevel === 1) { perfLevel = 2; finish.setLevel(2); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } // last resort: no post-processing at all
+    } else if (fastTime > 6 && perfLevel === 0 && pixelRatio < nativeRatio() - 0.01) {
+      fastTime = 0; applyPixelRatio(Math.min(nativeRatio(), pixelRatio + 0.1));
+    }
+  }
 
   // ==================== MAIN GAME LOOP ====================
-  let lastT = performance.now();
-  function loop(now) {
-    requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (now - lastT) / 1000);
-    lastT = now;
-    const t = now / 1000;
-    window.WWMultiplayer?.update(dt,t);
-    window.WWOnboarding?.update(player,dt);
-    // Keep the atlas responsive on laptops and prevent flight drifting while planning.
-    if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal')||document.getElementById('modalBox').classList.contains('adventure-modal')||document.getElementById('modalBox').classList.contains('collection-modal'))){A.updateEngine(false,0);A.updateWind(false,0);return;}
-    if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
+  // ==================== FIXED-TIMESTEP PHYSICS ====================
+  // The simulation always advances in 1/60 s steps, so walking speed, jump height and collisions are identical at
+  // 30, 60 or 144 fps. The picture is drawn at the real frame rate by blending between the last two physics steps.
+  const H = 1 / 60;
+  const WALK_ACCEL = 15, AIR_ACCEL = 5, WALK_FRICTION = 13, AIR_FRICTION = 1.2;   // 1/s rates: quick but not instant, not icy
+  const GRAVITY = 26, FALL_MULT = 1.65, CUT_MULT = 3.2, JUMP_SPEED = 11.5, MAX_FALL = 42;
+  const COYOTE = .11, JUMP_BUFFER = .13, STEP_UP = .55, STEP_DOWN = .6;
+  let bumpCool = 0, jumpBuf = 0, coyote = 0, jumpAge = 1, acc = 0, prevPose = null, lastPose = null, stepOff = 0, landKick = 0, camDip = 0, camGround = null, lastSafe = null, lastSafeT = 0, steerIn = 0;
+  const flightIn = { pitch: 0, yaw: 0, roll: 0 };
+  let ridingRail = false, inLen = 0, sprinting = false, horizSpeed = 0, ridingDragon = false, ridingBike = false, ridingAirToy = false, flightState = null;
 
-    // Gentle starter camera orbit
-    if (document.body.classList.contains('titleOn')) {
-      if (!document.getElementById('introVideo').hidden) return;
-      currentRealm?.chunks.forEach(c=>{c.group.visible=Math.hypot(c.x,c.z)<110;c.moving.forEach(m=>m.visible=c.group.visible);});
-      currentRealm?.animated.forEach(fn => fn(t, dt));
-      currentRealm?.dragons.forEach(d => { const a=t*d.speed+d.phase; d.mesh.position.set((d.cx||0)+Math.cos(a)*d.radius,d.height+Math.sin(t)*1.5,(d.cz||0)+Math.sin(a)*d.radius); d.mesh.rotation.y=-a; E.animateDragon(d.mesh,t+d.phase,4); });
-      camera.position.set(43+Math.sin(t*.055)*3, 31, 65);
-      camera.lookAt(0,9,-29);
-      bikeEffects.update(dt,null,false,0);
-    skyDome.position.copy(camera.position);
-      finish.render();
-      return;
-    }
+  // Size of the thing that collides: circles (radius + offsets along the heading) and height.
+  function bodyProfile(m) {
+    if (!m) return { r: .38, off: [0], h: 1.8 };
+    const t = m.type;
+    if (t === 'dragon') return { r: 1.5, off: [1.3, -1.3], h: 2.6 };
+    if (m.canFly || ['toast', 'cloud', 'clothespin'].includes(t)) return { r: .9, off: [.6, -.6], h: 1.8 };
+    if (t === 'walkinghouse') return { r: 2.4, off: [0], h: 6 };
+    if (m.isBoat) return { r: .9, off: [1.2, -1.2], h: 1.8 };
+    if (t === 'car') return { r: .8, off: [1.1, -1.1], h: 1.8 };
+    return { r: .5, off: [.75, -.55], h: 1.8 };       // motorcycle, scooter, hoverbike
+  }
 
-    // Laptop keyboard camera turn fallback (Q/Z or J/L)
-    if (!UI.isModalOpen()) {
-      if (keys['q'] && player.mount?.type!=='motorcycle') cam.yaw += dt * 2.1 * player.gravityDir;
-      if (keys['z']) cam.yaw -= dt * 2.1 * player.gravityDir;
-    }
-
-    const ridingRail=!!player.mount?.isRail;
-    if(ridingRail){const throttle=UI.isModalOpen()?0:((keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0));player.mount.railStep(dt,throttle,true);player.x=player.mount.x;player.y=player.mount.y;player.z=player.mount.z;player.ry=player.mount.ry;player.vx=player.vy=player.vz=0;}
+  function physicsStep(dt) {
+    ridingRail=!!player.mount?.isRail;
+    if(ridingRail){const throttle=UI.isModalOpen()?0:Math.max(-1,Math.min(1,(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0)-touchStick.y));player.mount.railStep(dt,throttle,true);player.x=player.mount.x;player.y=player.mount.y;player.z=player.mount.z;player.ry=player.mount.ry;player.vx=player.vy=player.vz=0;}
     // Movement input
     let inX = touchStick.x, inZ = touchStick.y;
     if (!UI.isModalOpen() && document.getElementById('dialog').hidden) {
@@ -445,10 +551,11 @@
       if (keys['d'] || keys['arrowright']) inX += 1;
     }
     const bikeTurn=Math.max(-1,Math.min(1,inX)),bikeThrottle=Math.max(-1,Math.min(1,-inZ));
-    const inLen = Math.hypot(inX, inZ);
+    steerIn+=(bikeTurn-steerIn)*(1-Math.exp(-dt*9)); // eases steering in/out so the bike is easy to control
+    inLen = Math.hypot(inX, inZ);
     if (inLen > 1) { inX /= inLen; inZ /= inLen; }
 
-    const sprinting = !!(keys['shift']);
+    sprinting = !!(keys['shift']);
     const baseSpeed = player.mount ? (player.mount.maxSpeed || 20) * (sprinting ? 1.35 : 1) : (player.swimming ? (sprinting?6:4) : (sprinting ? 12.5 : 8.0)) * (!player.mount ? (window.WWPlaces?.speedMultiplier()||1) : 1);
 
     // Camera-relative movement direction
@@ -457,19 +564,21 @@
     const moveX = (forwardX * -inZ + rightX * inX);
     const moveZ = (forwardZ * -inZ + rightZ * inX);
 
-    const ridingDragon=player.mount?.type==='dragon',ridingBike=player.mount?.type==='motorcycle',ridingAirToy=['toast','cloud','clothespin'].includes(player.mount?.type);
+    ridingDragon=player.mount?.type==='dragon';ridingBike=player.mount?.type==='motorcycle';ridingAirToy=['toast','cloud','clothespin'].includes(player.mount?.type);
+    { const dn=document.getElementById('bDown'),up=document.getElementById('bUp'),flying=!!player.mount?.canFly&&!ridingRail&&(!ridingBike||player.mount.bikeFlying);if(dn)dn.hidden=!flying;if(up)up.hidden=!(flying&&ridingBike); }
     const flightButton=document.getElementById('flightMode');if(flightButton){flightButton.hidden=!player.mount?.canFly;flightButton.textContent='Flight: '+WWFlight.settings.mode.toUpperCase()+' (X)';}
     document.getElementById('modePill').classList.toggle('dragon-flight-pill',ridingDragon||ridingBike||ridingAirToy);
-    let flightState=null;
+    flightState=null;
     const flyingRide=!!player.mount?.canFly&&!ridingRail&&(!ridingBike||player.mount.bikeFlying);
     const flightControls=()=>{
       const bike=ridingBike,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
       const thr=enabled?((bike?keys['q']:keys[' '])? .65:(keys['c']||keys['control']||(bike&&keys['shift']))?-.8:0):0;
       const input={thr,pitch:enabled?Math.max(-1,Math.min(1,inZ)):0,yaw:enabled?Math.max(-1,Math.min(1,touchStick.x+(keys['d']?1:0)-(keys['a']?1:0))):0,roll:enabled?((keys['arrowright']?1:0)-(keys['arrowleft']?1:0)):0,boost:enabled&&!!(bike?keys['b']:keys['shift']),prec:!!keys['alt']};
+      { const k=1-Math.exp(-dt*7); flightIn.pitch+=(input.pitch-flightIn.pitch)*k; flightIn.yaw+=(input.yaw-flightIn.yaw)*k; flightIn.roll+=(input.roll-flightIn.roll)*k; input.pitch=flightIn.pitch; input.yaw=flightIn.yaw; input.roll=flightIn.roll; } // momentum: stick changes ease in instead of snapping
       // A small coordinated bank makes A/D turns feel natural in beginner mode.
       if(WWFlight.settings.mode==='level'&&!input.roll)input.roll=input.yaw*.3;
       flightState=WWFlight.step(player.mount,player,input,dt);
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent='Flight '+WWFlight.settings.mode.toUpperCase()+' | '+Math.round(Math.hypot(player.vx,player.vy,player.vz)*3.6)+' km/h | W/S tilt | A/D turn | '+(bike?'Q climb / C descend | Space land | B boost':'Space climb / C descend | Shift boost')+' | Arrows pitch / roll | Alt precision | X mode';
+      const pill=document.getElementById('modePill');pill.hidden=false;if(isTouchDevice){pill.textContent='Flight '+WWFlight.settings.mode.toUpperCase()+' | '+Math.round(Math.hypot(player.vx,player.vy,player.vz)*3.6)+' km/h | Stick steers | '+(bike?'JUMP lands | UP / DOWN':'JUMP climbs | DOWN descends');return flightState;}pill.textContent='Flight '+WWFlight.settings.mode.toUpperCase()+' | '+Math.round(Math.hypot(player.vx,player.vy,player.vz)*3.6)+' km/h | W/S tilt | A/D turn | '+(bike?'Q climb / C descend | Space land | B boost':'Space climb / C descend | Shift boost')+' | Arrows pitch / roll | Alt precision | X mode';
       return flightState;
     };
     if(flyingRide){
@@ -478,7 +587,7 @@
       if(ridingDragon){dragonFlight.speed=Math.hypot(player.vx,player.vz);dragonFlight.pitch=flightState.pitch;dragonFlight.bank=flightState.bank;dragonFlight.glide=!keys[' '];dragonFlight.phase+=dt*(keys[' ']?5.8:2.8);const beat=Math.floor(dragonFlight.phase/(Math.PI*2));if(!dragonFlight.glide&&beat!==dragonFlight.flap)A.sfx.flap();dragonFlight.flap=beat;}
     } else if(ridingBike){
       const bike=player.mount,enabled=!UI.isModalOpen()&&document.getElementById('dialog').hidden;
-      const throttle=enabled?bikeThrottle:0,turn=enabled?bikeTurn:0;
+      const throttle=enabled?bikeThrottle:0,turn=enabled?steerIn:0;
       bike.driveSpeed=Number.isFinite(bike.driveSpeed)?bike.driveSpeed:0;
       const flightPressed=enabled&&!!keys[' '];
       if(bike.flightRequested||(flightPressed&&!bike.flightHeld)){bike.flightRequested=false;bike.bikeFlying=!bike.bikeFlying;bike.canFly=bike.bikeFlying;if(bike.bikeFlying){bike.flightHeight=player.y+5;player.vy=4;WWFlight.reset(bike);A.sfx.jump();}}
@@ -490,9 +599,10 @@
       bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
       player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
       player.vx=Math.sin(player.ry)*bike.driveSpeed;player.vz=Math.cos(player.ry)*bike.driveSpeed;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=(bike.bikeFlying?'Flying bike ? '+Math.round(getAltitude().height)+' m above '+getAltitude().surface:'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=isTouchDevice?(bike.bikeFlying?'Flying bike · '+Math.round(getAltitude().height)+' m up':'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | Stick drives | JUMP takes off':(bike.bikeFlying?'Flying bike ? '+Math.round(getAltitude().height)+' m above '+getAltitude().surface:'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
     } else if (inLen > 0.05 && !ridingRail) {
-      const response = player.mount?.type === 'motorcycle' ? 1-Math.exp(-dt*4) : 1;
+      const planted = player.onGround || player.swimming;
+      const response = 1-Math.exp(-dt*(player.mount ? (player.mount.type === 'motorcycle' ? 4 : 9) : (planted ? WALK_ACCEL : AIR_ACCEL)));
       player.vx += (moveX*baseSpeed-player.vx)*response;
       player.vz += (moveZ*baseSpeed-player.vz)*response;
       const targetRy = Math.atan2(moveX, moveZ);
@@ -502,23 +612,35 @@
       player.ry += diff * Math.min(1, dt * 12);
       if(player.mount?.type==='motorcycle')player.mount.steerAngle=Math.max(-.4,Math.min(.4,diff));
     } else {
-      player.vx *= Math.max(0, 1 - dt * 10);
-      player.vz *= Math.max(0, 1 - dt * 10);
+      const drag = Math.exp(-dt * ((player.onGround || player.swimming || player.mount) ? WALK_FRICTION : AIR_FRICTION));
+      player.vx *= drag;
+      player.vz *= drag;
+      if (Math.abs(player.vx) < .01) player.vx = 0;
+      if (Math.abs(player.vz) < .01) player.vz = 0;
     }
 
-    const horizSpeed = Math.hypot(player.vx, player.vz);
+    horizSpeed = Math.hypot(player.vx, player.vz);
     A.updateWind(ridingDragon||ridingAirToy||(ridingBike&&player.mount.bikeFlying),horizSpeed/28);
 
     // Flying vs Ground Gravity
     if(flightState){ /* Body-up thrust and gravity were integrated by WWFlight. */
     } else if(ridingRail){player.vy=0;
     } else {
-      if (keys[' '] && player.onGround && !ridingBike) {
-        player.vy = 11.5 * player.gravityDir;
-        player.onGround = false;
+      // Snappy jump: coyote time (can still jump just after leaving a ledge), jump buffering (a press just before
+      // landing still jumps), variable height (let go early = shorter hop) and faster falling than rising.
+      const gd = player.gravityDir;
+      coyote = player.onGround ? COYOTE : Math.max(0, coyote - dt);
+      jumpBuf = Math.max(0, jumpBuf - dt);
+      jumpAge += dt;
+      if (((jumpBuf > 0 && coyote > 0) || (keys[' '] && player.onGround)) && !ridingBike) {
+        player.vy = JUMP_SPEED * gd; player.onGround = false; coyote = 0; jumpBuf = 0; jumpAge = 0;
         A.sfx.jump();
       }
-      player.vy -= 26 * player.gravityDir * dt;
+      const rising = player.vy * gd > 0;
+      const held = !!keys[' '];
+      const grav = !rising ? GRAVITY * FALL_MULT : (!held && jumpAge > .07 ? GRAVITY * CUT_MULT : GRAVITY);
+      player.vy -= grav * gd * dt;
+      if (player.vy * gd < -MAX_FALL) player.vy = -MAX_FALL * gd;
     }
 
     if(player.swimming&&!player.mount&&keys[' ']&&inLen>.05&&!UI.isModalOpen()){
@@ -526,30 +648,97 @@
       if(water!=null){const ledge=WWShore.find({x:player.x,y:player.y,z:player.z,dx:moveX,dz:moveZ,water,ground:getGroundY,clear:(x,z,y)=>!currentRealm.nativeBlocked?.(x,z,y)&&!currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+.35&&Math.abs(z-s.z)<s.hd+.35&&y<s.top&&y+1.8>s.bottom)});if(ledge){Object.assign(player,ledge,{vy:0,swimming:false,onGround:true});A.sfx.land();}}
     }
     parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
-    const pad = player.mount ? 0.55 : 0.38;
-    const isFlyingMount = !!player.mount?.canFly;
-    const blocked = (x, z) => currentRealm.nativeBlocked?.(x, z, player.y) || (currentRealm.solids || []).some(s => {
-      const effectiveTop = (s.fence && !isFlyingMount) ? Math.max(s.top, 3.2) : s.top;
-      const effectiveBottom = s.fence ? Math.min(s.bottom, -0.5) : s.bottom;
-      return player.y < effectiveTop && player.y + 1.8 > effectiveBottom && Math.abs(x - s.x) < s.hw + pad && Math.abs(z - s.z) < s.hd + pad;
-    });
-    // Small collision steps keep fast bikes from skipping through thin fence rails.
-    const collisionSteps=Math.max(1,Math.ceil(Math.max(Math.abs(player.vx),Math.abs(player.vz))*dt/.2));
-    for(let step=0;step<collisionSteps;step++){
-      const dx=player.vx*dt/collisionSteps,dz=player.vz*dt/collisionSteps;
-      if(!blocked(player.x+dx,player.z))player.x+=dx;else if(flightState)player.vx=0;
-      if(!blocked(player.x,player.z+dz))player.z+=dz;else if(flightState)player.vz=0;
+    // ---------- Collision with walls, buildings and props (walking and every ride) ----------
+    // The body is 1-2 circles (front/back of a vehicle) pushed out of every box it overlaps, in small sub-steps. That means:
+    // no tunnelling at speed, sliding along walls, and being pushed out if you start (or dismount) inside something.
+    const mnt = player.mount, isFlyingMount = !!mnt?.canFly;
+    const prof = bodyProfile(mnt);
+    const canStep = !isFlyingMount && player.gravityDir > 0 && player.onGround;
+    curStepUp = mnt ? .35 : STEP_UP;                       // vehicles only roll up tiny curbs
+    const stepAllow = canStep ? curStepUp : .05;
+    const hx = Math.sin(player.ry), hz = Math.cos(player.ry);
+    const nativeHit = () => { if (!currentRealm.nativeBlocked) return false; for (const o of prof.off) if (currentRealm.nativeBlocked(player.x + hx * o, player.z + hz * o, player.y, prof.r)) return true; return false; };
+    let impact = 0;
+    const pushOut = () => {
+      for (let pass = 0; pass < 3; pass++) {
+        let moved = false;
+        for (const o of prof.off) {
+          const qx = player.x + hx * o, qz = player.z + hz * o;
+          for (const sd of WWColliders.query(currentRealm, qx, qz, prof.r + .3)) {
+            let top = sd.top, bottom = sd.bottom;
+            if (sd.fence) { if (!isFlyingMount) top = Math.max(top, 3.2); bottom = Math.min(bottom, -0.5); }
+            if (top <= player.y + stepAllow || bottom >= player.y + prof.h - .02) continue;   // low enough to step on / above our head
+            const cx = Math.max(sd.x - sd.hw, Math.min(sd.x + sd.hw, qx)), cz = Math.max(sd.z - sd.hd, Math.min(sd.z + sd.hd, qz));
+            const dx = qx - cx, dz = qz - cz, d2 = dx * dx + dz * dz;
+            if (d2 >= prof.r * prof.r) continue;
+            let ux, uz, pen;
+            if (d2 > 1e-8) { const dd = Math.sqrt(d2); ux = dx / dd; uz = dz / dd; pen = prof.r - dd; }
+            else {   // centre is inside the box: leave through the nearest side
+              const a1 = sd.x + sd.hw - qx, a2 = qx - (sd.x - sd.hw), a3 = sd.z + sd.hd - qz, a4 = qz - (sd.z - sd.hd), mn = Math.min(a1, a2, a3, a4);
+              if (mn === a1) { ux = 1; uz = 0; pen = a1 + prof.r; } else if (mn === a2) { ux = -1; uz = 0; pen = a2 + prof.r; }
+              else if (mn === a3) { ux = 0; uz = 1; pen = a3 + prof.r; } else { ux = 0; uz = -1; pen = a4 + prof.r; }
+            }
+            player.x += ux * pen; player.z += uz * pen; moved = true;
+            const vn = player.vx * ux + player.vz * uz;
+            if (vn < 0) { impact = Math.max(impact, -vn); player.vx -= vn * ux; player.vz -= vn * uz; }   // slide: drop only the part pushing into the wall
+          }
+        }
+        if (!moved) break;
+      }
+    };
+    // Spawned / teleported inside a voxel-zone wall: step out to the nearest free spot.
+    if (nativeHit()) {
+      const sx0 = player.x, sz0 = player.z; let freed = false;
+      for (let rr = .4; rr <= 4 && !freed; rr += .4) for (let k = 0; k < 12 && !freed; k++) {
+        player.x = sx0 + Math.cos(k * Math.PI / 6) * rr; player.z = sz0 + Math.sin(k * Math.PI / 6) * rr;
+        if (!nativeHit()) freed = true;
+      }
+      if (!freed) { player.x = sx0; player.z = sz0; }
     }
+    pushOut();
+    const speedH = Math.max(Math.abs(player.vx), Math.abs(player.vz));
+    const collisionSteps = Math.max(1, Math.min(14, Math.ceil(speedH * dt / .22)));
+    for (let step = 0; step < collisionSteps; step++) {
+      const dx = player.vx * dt / collisionSteps, dz = player.vz * dt / collisionSteps;
+      const ox = player.x, oz = player.z;
+      player.x += dx; if (nativeHit()) { player.x = ox; impact = Math.max(impact, Math.abs(player.vx)); player.vx = 0; }
+      player.z += dz; if (nativeHit()) { player.z = oz; impact = Math.max(impact, Math.abs(player.vz)); player.vz = 0; }
+      pushOut();
+    }
+    // Head-on hit: a vehicle loses most of its speed and the camera gives a small bump; glancing hits just slide.
+    bumpCool = Math.max(0, bumpCool - dt);
+    if (impact > 2.5 && mnt) {
+      if (Number.isFinite(mnt.driveSpeed)) mnt.driveSpeed *= impact > 6 ? .35 : .7;
+      if (impact > 5 && bumpCool === 0) { bumpCool = .4; landKick = Math.max(landKick, Math.min(.3, impact / 60)); try { A.sfx.land(); } catch (e) {} }
+    }
+    const prevY = player.y;
     player.y += player.vy * dt;
+    // Head bump: moving up into the underside of a roof / bridge / balcony stops you instead of passing through it.
+    if (player.gravityDir > 0 && player.vy > 0) {
+      const headNow = player.y + prof.h, headPrev = prevY + prof.h;
+      for (const o of prof.off) for (const sd of WWColliders.query(currentRealm, player.x + hx * o, player.z + hz * o, prof.r)) {
+        if (sd.fence || sd.bottom < headPrev - .06 || sd.bottom > headNow || sd.top - sd.bottom < .15) continue;
+        if (Math.abs(player.x + hx * o - sd.x) < sd.hw + prof.r * .7 && Math.abs(player.z + hz * o - sd.z) < sd.hd + prof.r * .7) { player.y = sd.bottom - prof.h - .01; player.vy = 0; break; }
+      }
+    }
 
     // Ground / Ramp collision
-    const gY = getGroundY(player.x, player.z, player.y);
+    const wasOnGround = player.onGround;
+    curColTol = wasOnGround ? 1.5 : .35;   // airborne: don't snap up through a floor/roof from below
+    const gY = getGroundY(player.x, player.z, Math.max(player.y, Math.min(prevY, player.y + 1.5)));
+    curColTol = 1.5;
     if(ridingRail){player.onGround=true;} else if (player.gravityDir > 0) {
+      const drop = player.y - gY;
       if (player.y <= gY) {
-        if (!player.onGround && player.vy < -6) A.sfx.land();
+        if (!wasOnGround && player.vy < -6) { A.sfx.land(); landKick = Math.min(.35, -player.vy / 70); }
+        if (wasOnGround && gY - player.y > .04 && gY - player.y <= 1.2) stepOff -= gY - player.y; // smooth small steps up
         player.y = gY;
         player.vy = 0;
         player.onGround = true;
+      } else if (wasOnGround && player.vy <= 0 && drop <= STEP_DOWN && !flightState && !player.swimming) {
+        // Walking down a slope or off a small ledge: stay glued to the ground instead of bouncing / falling in steps.
+        if (drop > .04) stepOff += drop;
+        player.y = gY; player.vy = 0; player.onGround = true;
       } else {
         player.onGround = false;
       }
@@ -583,12 +772,85 @@
       player.y = waterLevel + 0.2;
       player.vy = 0;
       player.onGround = true;
-    } else if (player.y < -18) {
-      const [sx, sy, sz] = currentRealm.meta.spawn;
-      player.x = sx; player.y = sy + 2; player.z = sz;
-      player.vx = player.vy = player.vz = 0;
+    } else if (player.y < -18 || !Number.isFinite(player.x + player.y + player.z) || Math.abs(player.x) > 6000 || Math.abs(player.z) > 6000) {
+      // Fell out of the world: go back to the last safe spot you stood on (or the spawn).
+      const [sx, sy, sz] = (lastSafe && lastSafe.realm === currentRealm) ? [lastSafe.x, lastSafe.y, lastSafe.z] : currentRealm.meta.spawn;
+      player.x = sx; player.y = sy + 1.5; player.z = sz; player.mount = player.mount?.isRail ? player.mount : null;
+      player.vx = player.vy = player.vz = 0; player.gravityDir = 1; stepOff = 0; prevPose = null;
+      UI.showBanner('BACK ON TRACK', 'You fell off the world, so we put you back on solid ground.');
+    } else if (player.onGround && !player.swimming && !player.mount && gY > -5) {
+      lastSafeT += dt; if (lastSafeT > .5) { lastSafeT = 0; lastSafe = { x: player.x, y: player.y, z: player.z, realm: currentRealm }; }
     }
 
+  }
+
+
+  let lastT = performance.now();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const rawDt = (now - lastT) / 1000;
+    lastT = now;
+    adaptQuality(rawDt);
+    frame(rawDt, now / 1000, true);
+  }
+  function frame(rawDt, t, draw) {
+    const dt = Math.min(0.05, rawDt);
+    window.WWOnboarding?.update(player,dt);
+    // Keep the atlas responsive on laptops and prevent flight drifting while planning.
+    if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal')||document.getElementById('modalBox').classList.contains('adventure-modal')||document.getElementById('modalBox').classList.contains('collection-modal'))){A.updateEngine(false,0);A.updateWind(false,0);acc=0;return;}
+    if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
+
+    // Gentle starter camera orbit
+    if (document.body.classList.contains('titleOn')) {
+      if (!document.getElementById('introVideo').hidden) return;
+      currentRealm?.chunks.forEach(c=>{c.group.visible=Math.hypot(c.x,c.z)<110;c.moving.forEach(m=>m.visible=c.group.visible);});
+      currentRealm?.animated.forEach(fn => fn(t, dt));
+      currentRealm?.dragons.forEach(d => { const a=t*d.speed+d.phase; d.mesh.position.set((d.cx||0)+Math.cos(a)*d.radius,d.height+Math.sin(t)*1.5,(d.cz||0)+Math.sin(a)*d.radius); d.mesh.rotation.y=-a; E.animateDragon(d.mesh,t+d.phase,4); });
+      camera.position.set(43+Math.sin(t*.055)*3, 31, 65);
+      camera.lookAt(0,9,-29);
+      bikeEffects.update(dt,null,false,0);
+    skyDome.position.copy(camera.position);
+      window.WWMultiplayer?.update(dt,t);
+      if(draw)finish.render();
+      acc=0;prevPose=null;
+      return;
+    }
+
+    // Laptop keyboard camera turn fallback (Q/Z or J/L)
+    if (!UI.isModalOpen()) {
+      if (keys['q'] && player.mount?.type!=='motorcycle') cam.yaw += dt * 2.1 * player.gravityDir;
+      if (keys['z']) cam.yaw -= dt * 2.1 * player.gravityDir;
+    }
+
+    // Run as many fixed steps as the elapsed time needs (at most 12, so a long stall can't spiral).
+    if (lastPose && (Math.abs(player.x - lastPose.x) + Math.abs(player.z - lastPose.z) + Math.abs(player.y - lastPose.y) > 1e-6)) prevPose = null; // moved by something else (teleport / mount)
+    acc += Math.min(rawDt, .2);
+    let stepped = 0;
+    while (acc >= H) {
+      prevPose = { x: player.x, y: player.y, z: player.z, ry: player.ry };
+      physicsStep(H);
+      acc -= H;
+      if (++stepped >= 12) { acc = 0; break; }
+    }
+    lastPose = { x: player.x, y: player.y, z: player.z, ry: player.ry };
+    // Draw the in-between pose so motion is smooth at any refresh rate.
+    const phys = lastPose;
+    let ix = phys.x, iy = phys.y, iz = phys.z, iry = phys.ry;
+    if (prevPose && !ridingRail) {
+      const d = Math.abs(phys.x - prevPose.x) + Math.abs(phys.y - prevPose.y) + Math.abs(phys.z - prevPose.z);
+      if (d < 3) {
+        const a = acc / H;
+        ix = prevPose.x + (phys.x - prevPose.x) * a; iy = prevPose.y + (phys.y - prevPose.y) * a; iz = prevPose.z + (phys.z - prevPose.z) * a;
+        const dr = Math.atan2(Math.sin(phys.ry - prevPose.ry), Math.cos(phys.ry - prevPose.ry)); iry = prevPose.ry + dr * a;
+      }
+    }
+    stepOff *= Math.exp(-dt * 12); if (Math.abs(stepOff) < .001) stepOff = 0;
+    const ey = iy + stepOff;
+    player.x = ix; player.y = ey; player.z = iz; player.ry = iry;
+    // These flags can change between steps (mounting a ride), so refresh them for drawing.
+    ridingDragon = player.mount?.type === 'dragon'; ridingBike = player.mount?.type === 'motorcycle'; ridingAirToy = ['toast', 'cloud', 'clothespin'].includes(player.mount?.type);
+    if (!player.mount) flightState = null;
+    window.WWMultiplayer?.update(dt, t);   // sends the interpolated position
     window.WWMissions?.update(player,dt);
     window.WWPlaces?.update(player,dt);
     window.WWAdventures?.update(player,dt);
@@ -680,14 +942,24 @@
     }
     const regionNight=!!district?.info?.night&&lightingMode===0;
     skyDome.material.color.lerp(new THREE.Color(regionNight||lightingMode===2?0x66639c:lightingMode===1?0xffd5bc:0xffffff),Math.min(1,dt*2));
-    if(lightingMode===0){sun.intensity+=((regionNight?.65:1.85)-sun.intensity)*Math.min(1,dt*2);hemi.intensity+=((regionNight?.4:.46)-hemi.intensity)*Math.min(1,dt*2);}
-    const fogTarget=new THREE.Color(regionNight?district.info.fog[0]:currentRealm.meta.fog);scene.fog.color.lerp(fogTarget,Math.min(1,dt*2));
+    if(lightingMode===0){sun.intensity+=((regionNight?.65:DAY_SUN)-sun.intensity)*Math.min(1,dt*2);hemi.intensity+=((regionNight?.4:DAY_HEMI)-hemi.intensity)*Math.min(1,dt*2);}
+    const fogTarget=new THREE.Color(regionNight?district.info.fog[0]:currentRealm.meta.fog);if(!regionNight&&lightingMode===0&&!/^(space|library)$/.test(currentRealm.meta.id))fogTarget.lerp(HORIZON,.62);scene.fog.color.lerp(fogTarget,Math.min(1,dt*2));
     for(const chunk of currentRealm.chunks){const visible=Math.hypot(player.x-chunk.x,player.z-chunk.z)<110;chunk.group.visible=visible;chunk.moving.forEach(m=>m.visible=m===player.mount?.mesh || Math.hypot(player.x-m.position.x,player.z-m.position.z)<110);}
     let journey='OPEN WORLD · '+Math.round(player.x)+', '+Math.round(player.z);
     const adventure=window.WWAdventures?.state();if(adventure){const target=adventure.points[adventure.index],distance=Math.hypot(target[0]-player.x,target[2]-player.z),vertical=target[1]-player.y;journey='Next goal: '+Math.round(distance)+' m '+(target[2]<player.z?'N':'S')+(target[0]<player.x?'W':'E')+(Math.abs(vertical)>2?' / '+(vertical>0?'climb ':'descend ')+Math.round(Math.abs(vertical))+' m':'');}
     else if(waypoint){const distance=Math.hypot(waypoint.x-player.x,waypoint.z-player.z);journey=distance<18?'✓ Arrived at '+waypoint.name:waypoint.name+' · '+Math.round(distance)+' m · '+(waypoint.z<player.z?'N':'S')+(waypoint.x<player.x?'W':'E');}
     document.getElementById('journeyHUD').textContent=journey;
-    sun.position.set(player.x-65,player.y+75,player.z-45);sun.target.position.set(player.x,player.y+6,player.z);sun.target.updateMatrixWorld();
+    { // Snap the shadow window to whole shadow-map pixels so shadows don't shimmer while you walk.
+      const texel = (2 * SHADOW_HALF) / sun.shadow.mapSize.x;
+      const dir = SUN_OFFSET.clone().normalize(), rgt = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), upv = dir.clone().cross(rgt);
+      const tx = player.x, ty = player.y + 6, tz = player.z;
+      const a = tx * rgt.x + ty * rgt.y + tz * rgt.z, b = tx * upv.x + ty * upv.y + tz * upv.z;
+      const da = Math.round(a / texel) * texel - a, db = Math.round(b / texel) * texel - b;
+      sun.target.position.set(tx + rgt.x * da + upv.x * db, ty + rgt.y * da + upv.y * db, tz + rgt.z * da + upv.z * db);
+      sun.position.copy(sun.target.position).add(SUN_OFFSET);
+      sun.target.updateMatrixWorld();
+      glow.position.copy(camera.position).addScaledVector(dir, 470);
+    }
     // Gentle cloud drift
     cloudGroup.rotation.y += dt * 0.008;
 
@@ -699,7 +971,8 @@
     const targetFov=flightState?65+Math.min(1,Math.hypot(player.vx,player.vy,player.vz)/42)*18:65+flightRatio*(sprinting?12:7);
     camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-dt*2));camera.updateProjectionMatrix();
     const dragonScale=ridingDragon?player.mount.mesh.scale.y/1.15:1;
-    const camTargetY=player.y+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1*dragonScale:1.8)*player.gravityDir;
+    camDip=Math.max(camDip*Math.exp(-dt*8),landKick);landKick=0;if(camDip<.002)camDip=0;
+    const camTargetY=player.y-camDip*player.gravityDir+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1*dragonScale:1.8)*player.gravityDir;
     const chaseDistance=cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3+Math.max(0,dragonScale-1)*5:0);
     cam.pitch=Math.max(.12,Math.min(1.15,cam.pitch));
     const chasePitch=Math.max(.12,cam.pitch+(ridingDragon?dragonFlight.pitch*.3:0));
@@ -707,7 +980,7 @@
     const cy=camTargetY+Math.sin(chasePitch)*chaseDistance*player.gravityDir;
     const cz=player.z+Math.cos(cam.yaw)*Math.cos(chasePitch)*chaseDistance;
     camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.exp(-dt*(ridingDragon?4:10)));
-    if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y))+.6);
+    if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.6);
     else camera.position.y=Math.min(camera.position.y,19.9);
     const roll=ridingDragon?dragonFlight.bank*.18:0;
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
@@ -715,8 +988,12 @@
 
     bikeEffects.update(dt,ridingBike?player.mount:null,player.onGround,horizSpeed);
     skyDome.position.copy(camera.position);
-    finish.render();
+    if(draw)finish.render();
+    // Hand the exact physics pose back (unless something moved the player during drawing, e.g. a teleport).
+    if (player.x === ix && player.z === iz && player.y === ey && player.ry === iry) { player.x = phys.x; player.y = phys.y; player.z = phys.z; player.ry = phys.ry; }
+    else { prevPose = null; stepOff = 0; }
   }
+
 
   const engineApi = {
     beginAdventure(district,type,start){
@@ -757,7 +1034,18 @@
   if(new URLSearchParams(location.search).has('qa'))engineApi.qa={
     capturePreview(id){const district=W.DISTRICTS.find(d=>d.id===id&&!d.imported);return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,district,hide:[cloudGroup,skyDome]}).toDataURL('image/jpeg',.9);},
     parachute:()=>parachute.state(),
-    cameraState(){return {pitch:cam.pitch,yaw:cam.yaw,x:camera.position.x,y:camera.position.y,z:camera.position.z,up:camera.up.y,ground:getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y))};},
+    // Deterministic test helper: runs real game frames without drawing, pretending the screen runs at `fps`.
+    simulate(seconds,fps,held={}){const saved={};for(const k of Object.keys(held)){saved[k]=keys[k];keys[k]=held[k];}let t=performance.now()/1000;const n=Math.round(seconds*fps);let maxY=-1e9,minY=1e9;for(let i=0;i<n;i++){t+=1/fps;frame(1/fps,t,false);maxY=Math.max(maxY,player.y);minY=Math.min(minY,player.y);}for(const k of Object.keys(saved))keys[k]=saved[k]||false;return {x:player.x,y:player.y,z:player.z,vy:player.vy,onGround:player.onGround,maxY,minY};},
+    setPlayer(x,y,z){player.x=x;player.y=y;player.z=z;player.vx=player.vy=player.vz=0;prevPose=null;lastPose=null;},
+    realm:()=>currentRealm,
+    setRy(r){player.ry=r;},
+    setCamYaw(y){cam.yaw=y;},
+    playerState(){return {x:player.x,y:player.y,z:player.z,ry:player.ry,vx:player.vx,vy:player.vy,vz:player.vz,mount:player.mount?.type||null,speed:player.mount?.driveSpeed,onGround:player.onGround};},
+    mountVehicle(v){if(!v){player.mount=null;return;}player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry||0;player.vx=player.vy=player.vz=0;prevPose=null;lastPose=null;},
+    scene:()=>scene,
+    setVy(v){player.vy=v;},
+    physicsInfo(){return {H,acc,stepOff,steps:'fixed 60Hz'};},
+        cameraState(){return {pitch:cam.pitch,yaw:cam.yaw,x:camera.position.x,y:camera.position.y,z:camera.position.z,up:camera.up.y,ground:getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y))};},
     startScene(){return {spawn:currentRealm.meta.spawn,oldBike:currentRealm.vehicles.filter(v=>v.type==='hoverbike').map(v=>({x:v.x,y:v.y,z:v.z})),sam:currentRealm.npcs.filter(n=>n.charId==='sam').map(n=>({x:n.x,y:n.y,z:n.z})),dragon:currentRealm.vehicles.filter(v=>v.type==='dragon'&&!v.sourceId).map(v=>({scale:v.mesh.scale.y,seatY:v.mesh.userData.seatY}))};},
     adventurePosition(x,y,z,gravity=1){player.x=x;player.y=y;player.z=z;player.vx=player.vy=player.vz=0;player.gravityDir=gravity;player.onGround=true;},
     visit(id){const d=W.DISTRICTS.find(d=>d.id===id);if(!d)throw new Error('Unknown district');if(d.imported)currentRealm.imported.load(d);player.mount=null;player.x=d.entry?.x??d.x;player.y=(d.entry?.y??0)+2;player.z=d.entry?.z??d.z;player.vx=player.vy=player.vz=0;cam.yaw=0;engineApi.preparePlayCamera();},

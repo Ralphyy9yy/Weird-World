@@ -38,7 +38,9 @@ html, body {
 .titleOn #ctrlBar,
 .titleOn #stick,
 .titleOn #bAct,
-.titleOn #bJump {
+.titleOn #bJump,
+.titleOn #bUp,
+.titleOn #bDown {
   display: none !important;
 }
 
@@ -870,3 +872,18 @@ body:has(#modalBackdrop:not([hidden])) #welcomeGuide,body:has(#chatModal:not([hi
 .atlas-pin span{overflow:hidden;text-overflow:ellipsis}.atlas-pin.map-marker{width:18px;height:18px;touch-action:manipulation}.atlas-place,.blocky-region-pin{touch-action:manipulation}@media(max-width:650px){.atlas-pin.map-marker{width:22px;height:22px}}
 
 @media(max-width:750px){.atlas-layout{grid-template-rows:minmax(290px,1fr) 250px}.atlas-sidebar{grid-template-rows:40px 40px minmax(0,1fr);min-width:0}.atlas-sidebar>.atlas-island-link{grid-column:1/-1;grid-row:1;margin:0;padding:7px 10px;min-width:0}.atlas-island-link span{font-size:9px;margin-top:3px}.atlas-search-label{grid-column:1/-1;grid-row:2;min-width:0}.atlas-selected{grid-column:1;grid-row:3;min-height:0;min-width:0}.atlas-places{grid-column:2;grid-row:3;min-height:0;min-width:0}.atlas-place{min-width:0;padding:9px}.atlas-place b{overflow-wrap:anywhere}}
+
+/* Mobile polish: flight buttons, pressed feedback, no accidental text selection or callouts */
+#bUp,#bDown{position:fixed;right:max(16px,env(safe-area-inset-right));width:clamp(50px,13vw,60px);height:clamp(50px,13vw,60px);border-radius:50%;border:0;font:900 20px var(--ui);z-index:14;cursor:pointer;display:none;background:#8fe3b0;color:#0d3d27;box-shadow:0 5px 0 #4fa874;touch-action:manipulation}
+.touch #bUp,.touch #bDown{display:block}
+.touch #bUp[hidden],.touch #bDown[hidden]{display:none}
+.touch #bDown{bottom:calc(180px + env(safe-area-inset-bottom))}
+.touch #bUp{bottom:calc(244px + env(safe-area-inset-bottom))}
+#bAct,#bJump,#bUp,#bDown,#stick{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+#bAct:active,#bJump:active,#bUp:active,#bDown:active,#bJump.pressed,#bUp.pressed,#bDown.pressed{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.25);filter:brightness(1.1)}
+#stick{touch-action:none}
+canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.touch #prompt kbd{display:none}.touch #prompt::before{content:'ACT ▶';font:900 11px var(--ui);background:#ffd45c;color:#30422b;border-radius:6px;padding:3px 6px;margin-right:8px}
+.touch #starterMissionHUD{left:max(16px,env(safe-area-inset-left));bottom:calc(146px + env(safe-area-inset-bottom));max-width:210px;font-size:11px;line-height:1.35;padding:6px 10px;box-sizing:border-box}
+@media(max-height:480px){.touch #starterMissionHUD{display:none!important}}

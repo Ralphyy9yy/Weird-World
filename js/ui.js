@@ -253,10 +253,10 @@ window.WWUI = (() => {
     renderPeople();
 
     // Detect touch device
-    if ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth < 1024) {
+    if ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth < 1024)) {
       document.body.classList.add('touch');
       const hint=$('starter').querySelector('.starter-hint');
-      hint.textContent='On mobile: left joystick moves · drag the world to look · JUMP to jump or climb · ACT to interact or ride. Map and chat are at the top right.';
+      hint.textContent='On mobile: left joystick moves · drag the world to look · pinch to zoom · JUMP to jump or climb · ACT to interact or ride. Map and chat are at the top right.';
     }
 
     $('moreCharsBtn').addEventListener('click', () => {

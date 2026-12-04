@@ -155,6 +155,12 @@ window.WWAudio = (() => {
     }, stepMs);
   }
 
+  // Pause the soundtrack when the tab / phone app is in the background, resume when it comes back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { soundtrack.pause(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }
+    else if (seqTimer) { if (!muted) soundtrack.play().catch(() => { soundtrackReady = false; }); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
+  });
+
   function setTrack(key) {
     if (key === currentTrack && seqTimer) return;
     currentTrack = TRACKS[key] ? key : 'hub';
