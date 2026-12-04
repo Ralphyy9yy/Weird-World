@@ -65,14 +65,18 @@
     const inst=(items,size,color)=>{
       if(!items.length)return;
       const m=new THREE.InstancedMesh(new THREE.BoxGeometry(...size),E.mat(color),items.length),dummy=new THREE.Object3D();
-      items.forEach((p,i)=>{dummy.position.set(...p);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.castShadow=true;m.receiveShadow=true;root.add(m);return m;
+      items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.scale.set(1,1,p.length>3?p[3]/size[2]:1);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.castShadow=true;m.receiveShadow=true;root.add(m);return m;
     };
     E.makeReferenceTerrain(world);
     const roads=[],vertical=[],marks=[],verges=[];
     const inLake=(x,z)=>Math.abs(x-85)<18&&Math.abs(z-85)<18;
     for(const z of [-85,0,85])for(let x=-85;x<=85;x+=5)if(world.hasRoadSegment('h',z,x)&&!inLake(x,z)){roads.push([x,.015,z]);if(Math.abs(x)%15===0)marks.push([x,.045,z]);verges.push([x,.025,z-4.6],[x,.025,z+4.6]);}
-    for(const x of [-85,0,85])for(let z=-85;z<=85;z+=5)if(world.hasRoadSegment('v',x,z)&&!inLake(x,z)){vertical.push([x,.02,z]);if(Math.abs(z)%15===0)marks.push([x,.05,z]);}
-    inst(roads,[5.0,.1,8],'#b9b99d');inst(vertical,[8,.1,5.0],'#b9b99d');inst(marks,[1.8,.035,.18],'#e7d6a3');
+    for(const x of [-85,0,85])for(let z=-85;z<=85;z+=5)if(world.hasRoadSegment('v',x,z)&&!inLake(x,z)){
+      let spans=[[z-2.5,z+2.5]];
+      for(const cross of [-85,0,85])if(world.hasRoadSegment('h',cross,x)){const next=[];for(const [a,b]of spans){if(b<=cross-4||a>=cross+4)next.push([a,b]);else{if(a<cross-4)next.push([a,cross-4]);if(b>cross+4)next.push([cross+4,b]);}}spans=next;}
+      for(const [a,b]of spans)if(b-a>.001)vertical.push([x,.015,(a+b)/2,b-a]);
+    }
+    for(const mesh of [inst(roads,[5.0,.1,8],'#b9b99d'),inst(vertical,[8,.1,5.0],'#b9b99d')])if(mesh)mesh.userData.continuousSurface=true;inst(marks,[1.8,.035,.18],'#e7d6a3');
     let seed=193;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     const trunks=[],leaf1=[],leaf2=[],flowers=[],rocks=[];
     for(let i=0;i<300;i++){

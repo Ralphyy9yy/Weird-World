@@ -54,7 +54,7 @@
  }
  E.referenceTree=tree;E.referenceMushroom=mushroom;E.referenceCottage=cottage;
  E.makeReferenceTerrain=world=>{
-  const g=world.group,a=art(g),districts=world.districts,cell=5;
+  const g=new THREE.Group();g.name="Continuous terrain";g.userData.terrainSurface=true;world.group.add(g);const a=art(g),districts=world.districts,cell=5;
   const natural=(x,z)=>{
     const wave=Math.sin(x*.075+z*.06)*5+Math.cos(z*.11-x*.04)*4;
     const rx=Math.max(0,Math.abs(x)-95),rz=Math.max(0,Math.abs(z)-95);
@@ -70,8 +70,7 @@
   for(let x=-150;x<=150;x+=cell)for(let z=-160;z<=150;z+=cell){
    if(!natural(x,z))continue;cells.add(x+','+z);
    const depth=12+Math.floor((Math.sin(x*.16)+Math.cos(z*.11)+2)*3);
-   const yJitter=((Math.abs(Math.round(x*7+z*13))%5)*0.004);
-   a.box(x,-.32+yJitter,z,5.0,.4,5.0,['#63ac3f','#75bd48','#83c650'][Math.abs(Math.round(x+z))%3]);
+   a.box(x,-.32,z,5.0,.4,5.0,['#63ac3f','#75bd48','#83c650'][Math.abs(Math.round(x+z))%3]);
    a.box(x,-1.12,z,5.0,1.25,5.0,'#8a6144');
    for(let level=0;level<depth;level+=3){const shrink=level/depth*.42;const size=5-shrink*3;a.box(x+(Math.sin(z+level)*.35),-3-level,z,size,3.1,size,['#7b8d90','#9ca99f','#627b86','#8e9997'][Math.abs(Math.round(x+z+level))%4]);}
    if(!natural(x+5,z)||!natural(x-5,z)||!natural(x,z+5)||!natural(x,z-5)){

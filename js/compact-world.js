@@ -13,7 +13,13 @@ window.WWCompactWorld=(()=>{
   const items=new Set();for(const key of ['vehicles','npcs','collectibles','interactables'])for(const item of world[key]){if(items.has(item))continue;items.add(item);const p=point(item.x,item.z);if(item.mesh){item.mesh.position.x+=p.x-item.x;item.mesh.position.z+=p.z-item.z;handled.add(item.mesh);}Object.assign(item,p);}
   for(const dr of world.dragons){const p=point(dr.cx||0,dr.cz||0);dr.cx=p.x;dr.cz=p.z;handled.add(dr.mesh);}
   // Decorative batches contain geometry for several islands: translate each instance independently.
-  const visit=o=>{if(handled.has(o))return;if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);matrix.decompose(position,quaternion,scale);const local=position.clone(),global=o.localToWorld(position.clone()),p=point(global.x,global.z);global.x=p.x;global.z=p.z;o.worldToLocal(global);matrix.setPosition(global);o.setMatrixAt(i,matrix);}o.instanceMatrix.needsUpdate=true;o.frustumCulled=false;return;}
+  const visit=o=>{if(handled.has(o))return;if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);matrix.decompose(position,quaternion,scale);const global=o.localToWorld(position.clone()),p=point(global.x,global.z);
+      if((o.userData.continuousSurface||o.parent?.userData.terrainSurface)&&core(global.x,global.z)){
+       const worldScale=o.getWorldScale(new THREE.Vector3()),width=scale.x*worldScale.x,depth=scale.z*worldScale.z;
+       const left=axis(global.x-width/2),right=axis(global.x+width/2),near=axis(global.z-depth/2),far=axis(global.z+depth/2);
+       p.x=(left+right)/2;p.z=(near+far)/2;scale.x*=(right-left)/width;scale.z*=(far-near)/depth;
+      }
+      global.x=p.x;global.z=p.z;o.worldToLocal(global);matrix.compose(global,quaternion,scale);o.setMatrixAt(i,matrix);}o.instanceMatrix.needsUpdate=true;o.frustumCulled=false;return;}
    if(o.isMesh||o.isSprite){if(o.geometry&&!o.geometry.boundingBox)o.geometry.computeBoundingBox();const center=o.geometry?.boundingBox?.getCenter(new THREE.Vector3())||new THREE.Vector3(),global=o.localToWorld(center),p=point(global.x,global.z),delta=new THREE.Vector3(p.x-global.x,0,p.z-global.z);const origin=o.getWorldPosition(new THREE.Vector3()).add(delta);o.parent.worldToLocal(origin);o.position.copy(origin);return;}
    [...o.children].forEach(visit);
   };[...root.children].forEach(visit);

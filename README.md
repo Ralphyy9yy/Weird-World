@@ -143,3 +143,8 @@ Legacy streaming of the fourteen adapted Blocky areas into the main scene is dis
 ## Solid fences
 
 The village approach rails/posts and ravine bridge railings now have physical collision bounds aligned with their visible geometry. A clear opening on the left side near Sam remains walkable. Horizontal movement uses collision steps of at most 0.2 m, preventing fast motorcycles from skipping thin rails. Players can move along fences or jump over a low rail when their feet clear its height.
+
+
+## Ground flicker and seam cleanup
+
+Terrain and road instances now map their edges as well as their centres when compacting the world. This keeps neighbouring tiles adjacent instead of overlapping at the compressed travel gaps. Vertical road pieces are trimmed around horizontal intersections, giving each crossing a single road surface. Terrain top faces use one consistent height, and the duplicate floating-book cover surface is removed. The actual geometry audit checks terrain/road rectangles for coplanar overlap; map and destination previews are refreshed from the resulting scene.

@@ -264,7 +264,6 @@ window.WWWorlds = (() => {
         const by = 1.2 + i * 1.15;
         const bz = 4 - i * 2.2;
         addPlat(bx, by, bz, 3.4, 0.7, 2.6, colors[i % colors.length], '#f8fafc');
-        group.add(E.box(3.48,.1,2.68,colors[i%colors.length],bx,by-.045,bz));
         group.add(E.box(.18,.66,2.66,'#b28b48',bx-1.68,by-.35,bz));
         for(let line=0;line<3;line++)group.add(E.box(3.05,.025,.025,'#b9ad8c',bx+.08,by-.22-line*.12,bz+1.31));
         for(const side of [-1,1])group.add(E.box(.3,.025,.3,'#e8c66c',bx+side*1.35,by+.012,bz+.98));
