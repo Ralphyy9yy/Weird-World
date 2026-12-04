@@ -12,9 +12,33 @@ window.WWMap=(()=>{
    const b=bounds(),canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1152;const ctx=canvas.getContext('2d');
    const paint=(image,area)=>ctx.drawImage(image,(area.minX-b.minX)/(b.maxX-b.minX)*canvas.width,(area.minZ-b.minZ)/(b.maxZ-b.minZ)*canvas.height,(area.maxX-area.minX)/(b.maxX-b.minX)*canvas.width,(area.maxZ-area.minZ)/(b.maxZ-b.minZ)*canvas.height);
    const local={minX:-450,maxX:450,minZ:-400,maxZ:400},weirdMap=engine.captureMap(local),weirdCtx=weirdMap.getContext('2d'),pixels=weirdCtx.getImageData(0,0,weirdMap.width,weirdMap.height),water=[pixels.data[0],pixels.data[1],pixels.data[2]];
-   for(let i=0;i<pixels.data.length;i+=4)if(Math.abs(pixels.data[i]-water[0])<=1&&Math.abs(pixels.data[i+1]-water[1])<=1&&Math.abs(pixels.data[i+2]-water[2])<=1)pixels.data[i+3]=0;
-   weirdCtx.putImageData(pixels,0,0);ctx.fillStyle='#91c7ce';ctx.fillRect(0,0,canvas.width,canvas.height);paint(weirdMap,local);paint(WWBlockyMap.overview(),W.BLOCKY_BOUNDS);
+   for(let y=0;y<weirdMap.height;y++){
+    const worldZ=local.minZ+(y+.5)/weirdMap.height*(local.maxZ-local.minZ);
+    for(let x=0;x<weirdMap.width;x++){
+     const i=(y*weirdMap.width+x)*4,r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2],background=Math.abs(r-water[0])<=1&&Math.abs(g-water[1])<=1&&Math.abs(b-water[2])<=1;
+     const ocean=g>130&&b>130&&b>=g-5&&g-r>20&&b-r>25,worldX=local.minX+(x+.5)/weirdMap.width*(local.maxX-local.minX),lake=Math.abs(worldX-85)<20&&Math.abs(worldZ-85)<20;
+     if(background||(ocean&&!lake))pixels.data[i+3]=0;
+    }
+   }
+   weirdCtx.putImageData(pixels,0,0);
+   const ocean=ctx.createLinearGradient(0,0,canvas.width,canvas.height);ocean.addColorStop(0,'#247c99');ocean.addColorStop(.52,'#19617c');ocean.addColorStop(1,'#144865');ctx.fillStyle=ocean;ctx.fillRect(0,0,canvas.width,canvas.height);
+   let seed=1471;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+   for(let i=0;i<1400;i++){
+    const x=random()*canvas.width,y=random()*canvas.height,length=28+random()*100,offset=(random()-.5)*10;
+    ctx.strokeStyle=i%3?'rgba(181,226,235,.18)':'rgba(235,249,252,.28)';ctx.lineWidth=1+random()*1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+length*.3,y+offset,x+length*.7,y-offset,x+length,y+offset*.35);ctx.stroke();
+   }
    const point=(x,z)=>[(x-b.minX)/(b.maxX-b.minX)*canvas.width,(z-b.minZ)/(b.maxZ-b.minZ)*canvas.height];
+   // Illustrated peanut-island coastline: turquoise reef halo + golden sandy beach around Weird World & corridor
+   const drawCoast=(cx,cz,rx,rz,color,alpha=1)=>{
+    const c=point(cx,cz),rw=rx/(b.maxX-b.minX)*canvas.width,rh=rz/(b.maxZ-b.minZ)*canvas.height;
+    ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(c[0],c[1],rw,rh,0,0,Math.PI*2);ctx.fill();ctx.restore();
+   };
+   drawCoast(0,0,178,165,'rgba(72,202,228,.42)');
+   drawCoast(0,0,158,145,'#ebd59c');
+   drawCoast(0,0,142,130,'#75ab4d');
+   drawCoast(1130,190,480,380,'rgba(72,202,228,.36)');
+   drawCoast(1130,190,455,355,'#d9c592');
+   paint(weirdMap,local);paint(WWBlockyMap.overview(),W.BLOCKY_BOUNDS);
    const link=W.WORLD_LAND_LINK;
    const fillLink=(inset,color)=>{
     ctx.beginPath();
@@ -22,10 +46,26 @@ window.WWMap=(()=>{
     for(let x=link.end;x>=link.start;x-=8){const p=point(x,link.centerZ(x)+link.halfWidth(x)-inset);ctx.lineTo(p[0],p[1]);}
     ctx.closePath();ctx.fillStyle=color;ctx.fill();
    };
-   fillLink(0,'#d8c593');fillLink(20,'#739457');
-   ctx.lineCap='round';ctx.lineWidth=12/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#b9b99d';ctx.beginPath();
-   for(let x=link.start;x<=link.end;x+=8){const p=point(x,link.centerZ(x));if(x===link.start)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}
-   ctx.stroke();
+   fillLink(-18,'rgba(72,202,228,.35)');fillLink(0,'#e8d298');fillLink(24,'#75ab4d');
+   // Stylized mountain peaks along the central One Big World ridge
+   for(const [mx,mz,ms] of [[390,-20,26],[460,-35,32],[540,-10,24],[620,-28,28]]){
+    const mp=point(mx,mz);
+    ctx.fillStyle='#788276';ctx.beginPath();ctx.moveTo(mp[0]-ms,mp[1]+ms*.7);ctx.lineTo(mp[0],mp[1]-ms*.9);ctx.lineTo(mp[0]+ms,mp[1]+ms*.7);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f1f5f9';ctx.beginPath();ctx.moveTo(mp[0]-ms*.36,mp[1]-ms*.32);ctx.lineTo(mp[0],mp[1]-ms*.9);ctx.lineTo(mp[0]+ms*.36,mp[1]-ms*.32);ctx.closePath();ctx.fill();
+   }
+   for(let x=link.start+120;x<link.end-110;x+=24)for(const side of [-1,1]){
+    const worldX=x+(random()-.5)*16,worldZ=link.centerZ(x)+side*(link.halfWidth(x)*(.48+random()*.16)),p=point(worldX,worldZ),size=11+random()*9;
+    ctx.fillStyle='rgba(33,63,42,.35)';ctx.beginPath();ctx.ellipse(p[0]+2,p[1]+3,size*1.1,size*.72,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=random()>.5?'#356b49':'#4f8c4a';ctx.beginPath();ctx.arc(p[0],p[1],size,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(164,203,108,.75)';ctx.beginPath();ctx.arc(p[0]-size*.25,p[1]-size*.3,size*.36,0,Math.PI*2);ctx.fill();
+   }
+   // Glowing cyan Weird World hub border frame on the map
+   const tl=point(-115,-115),br=point(115,115);
+   ctx.save();ctx.strokeStyle='#38bdf8';ctx.lineWidth=4;ctx.shadowColor='#38bdf8';ctx.shadowBlur=14;ctx.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);ctx.restore();
+   const road=()=>{ctx.beginPath();for(let x=link.start;x<=link.end;x+=8){const p=point(x,link.centerZ(x));if(x===link.start)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}};
+   ctx.lineCap='round';ctx.lineWidth=24/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#d8c593';road();ctx.stroke();
+   ctx.lineWidth=16/(b.maxX-b.minX)*canvas.width;ctx.strokeStyle='#68716c';road();ctx.stroke();
+   ctx.setLineDash([18/(b.maxX-b.minX)*canvas.width,14/(b.maxX-b.minX)*canvas.width]);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(236,231,199,.8)';road();ctx.stroke();ctx.setLineDash([]);
    terrainCache.set('atlas',canvas);
   }
   return terrainCache.get('atlas');
