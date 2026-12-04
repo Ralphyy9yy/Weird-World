@@ -589,6 +589,7 @@
       player.vx = player.vy = player.vz = 0;
     }
 
+    window.WWMissions?.update(player,dt);
     window.WWPlaces?.update(player,dt);
     window.WWAdventures?.update(player,dt);
 
@@ -773,6 +774,7 @@
   UI.init(engineApi);
   WWMultiplayer.init(engineApi,scene);
   WWOnboarding.init(engineApi);
+  WWMissions.init(engineApi);
   const flightModeButton=document.createElement('button');flightModeButton.id='flightMode';flightModeButton.type='button';flightModeButton.className='place-action';flightModeButton.hidden=true;flightModeButton.title='Level: auto-level + hover assistance. Acro: expert flips and rolls. X switches modes.';flightModeButton.onclick=()=>WWFlight.toggle();document.getElementById('hudTools').append(flightModeButton);
   document.getElementById('journeyHUD').addEventListener('click',()=>UI.openMapModal());
   requestAnimationFrame(loop);

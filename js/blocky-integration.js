@@ -11,6 +11,9 @@
  });
  W.BLOCKY_DISTRICTS=imported;
  W.BLOCKY_BOUNDS={minX:680,maxX:1580,minZ:-120,maxZ:780};
+ // The island is one landmass; the old village marker is only an entry alias.
+ W.BLOCKY_LAND=(x,z,inset=0)=>{const qx=Math.abs(x-1130)-(450-100-inset),qz=Math.abs(z-330)-(450-100-inset);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)<=100-6*(1+Math.sin(z*.023))-5*(1+Math.cos(x*.019));};
+ const alias=W.DISTRICTS.find(d=>d.id==='blocky');if(alias)Object.assign(alias,{x:1130,z:330,radius:0,entry:{...imported[0].entry},name:'Blocky World Island'});
  W.DISTRICTS.push(...imported);
  W.buildRealm=()=>{
   const world=baseBuild(),root=world.group,oldGround=world.groundHeight;
@@ -20,14 +23,17 @@
   const dummy=new THREE.Object3D();
   const batch=(group,color,boxes)=>{const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),E.mat(color,{rough:.9,metal:0}),boxes.length);boxes.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(b.rx||0,b.ry||0,0);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;};
   // A separate connected region: original scenery and rides, no game-launch portals.
-  const region=W.BLOCKY_BOUNDS,inside=(x,z)=>x>=region.minX&&x<=region.maxX&&z>=region.minZ&&z<=region.maxZ;
-  const floor=E.box(900,4,900,'#739457',1130,-14,330);root.add(floor);
-  const lanes=[];for(let x=690;x<1580;x+=10)for(let z=-110;z<780;z+=10){const gx=(x-800+110)%220,gz=(z+110)%220;if(gx<14||gz<14)lanes.push({x:x+5,y:-11.96,z:z+5,w:10,h:.08,d:10});}
+  const region=W.BLOCKY_BOUNDS,inside=(x,z)=>W.BLOCKY_LAND(x,z);
+  const land=[],beach=[];
+  for(let x=680;x<1580;x+=10)for(let z=-120;z<780;z+=10)if(inside(x+5,z+5))(W.BLOCKY_LAND(x+5,z+5,20)?land:beach).push({x:x+5,y:-14,z:z+5,w:10,h:4,d:10});
+  batch(root,'#739457',land);batch(root,'#d8c593',beach);
+  const ocean=E.box(1400,.15,1400,'#399fb7',1130,-15.2,330);ocean.castShadow=false;root.add(ocean);
+  const lanes=[];for(let x=690;x<1580;x+=10)for(let z=-110;z<780;z+=10){const gx=(x-800+110)%220,gz=(z+110)%220;if(inside(x+5,z+5)&&(gx<14||gz<14))lanes.push({x:x+5,y:-11.96,z:z+5,w:10,h:.08,d:10});}
   batch(root,'#d8c593',lanes);
   function nativeGround(x,z,y=999){let best=-999;for(const zone of zones.values()){const d=zone.d;const ax=Math.abs(x-d.x),az=Math.abs(z-d.z),distance=Math.max(ax,az);if(distance>d.half+24)continue;if(distance>d.half){const ratio=(d.half-.02)/distance,ex=(x-d.x)*ratio/d.scale,ez=(z-d.z)*ratio/d.scale,edge=Math.max(-12,zone.native.terrain(ex,ez)*d.scale+d.y);best=Math.max(best,edge+(-12-edge)*(distance-d.half)/24);continue;}const h=zone.native.ground((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale)*d.scale+d.y;if(h>best)best=h;}return best;}
   world.groundHeight=(x,z,y=999)=>Math.max(oldGround(x,z,y),inside(x,z)?-12:-999,nativeGround(x,z,y));
   world.nativeBlocked=(x,z,y)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;if(zone.native.walls((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale,.35/d.scale))return true;}return false;};
-  world.waterHeight=(x,z)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half||d.info.water<-50)continue;const s=zone.native.sample((x-d.x)/d.scale,(z-d.z)/d.scale);if(s.wet)return d.y+s.water*d.scale;}return null;};
+  world.waterHeight=(x,z)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half||d.info.water<-50)continue;const s=zone.native.sample((x-d.x)/d.scale,(z-d.z)/d.scale);if(s.wet)return d.y+s.water*d.scale;}return x>500&&!inside(x,z)?-15:null;};
   const tmp=new THREE.Vector3(),seat=new THREE.Vector3();
   function load(d){
    if(zones.has(d.id))return zones.get(d.id);

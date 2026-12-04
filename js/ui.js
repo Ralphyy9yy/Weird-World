@@ -170,8 +170,9 @@ window.WWUI = (() => {
 
   function openMissionsModal() {
     openModal('Weird World Missions', (body) => {
+      window.WWMissions?.render(body);
       window.WWPlaces?.renderMissions(body);
-      state.missions.forEach(m => {
+      state.missions.filter(m=>!m.starter).forEach(m => {
         const row = document.createElement('div');
         row.className = 'quest-row' + (m.done ? ' done' : '');
         row.innerHTML = `<div><b>${m.done ? '✓ ' : ''}${m.title}</b></div><span class="quest-reward">${m.done ? 'Completed' : `+₱${m.reward}`}</span>`;

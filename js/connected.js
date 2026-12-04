@@ -89,7 +89,7 @@
     for(let i=0;i<650;i++) {const x=(rnd()-.5)*300,z=(rnd()-.5)*320;if([-85,0,85].some(a=>Math.abs(x-a)<5||Math.abs(z-a)<5))continue;flowers.push([x,.2,z]);}
     for(let i=0;i<100;i++)rocks.push([(rnd()-.5)*300,-5-rnd()*3,(i%2?1:-1)*160]);
 
-    for(const d of districts){
+    for(const d of districts.filter(d=>d.id!=='blocky')){
       const r=buildDistrict(d.id);r.group.position.set(d.x,0,d.z);root.add(r.group);
       // Portal doors disappear: roads connect all districts directly.
       r.interactables=r.interactables.filter(it=>{if(it.label.startsWith('Enter ')){r.group.remove(it.mesh);return false;}return true;});
