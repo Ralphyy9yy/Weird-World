@@ -740,6 +740,7 @@
     networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
     getAltitude,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
+    captureDistrictMap(id){const d=W.BLOCKY_DISTRICTS.find(d=>d.id===id);if(!d)throw Error('Unknown Blocky area');const existed=currentRealm.imported.zones.has(id),zone=currentRealm.imported.load(d);try{return engineApi.captureMap({minX:d.x-d.half,maxX:d.x+d.half,minZ:d.z-d.half,maxZ:d.z+d.half});}finally{if(!existed)currentRealm.imported.unload(zone);}},
     captureMap(bounds){return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,bounds,topDown:true,width:960,height:1005,hide:[cloudGroup,skyDome]});},
     inspectWorld: () => ({districts:W.DISTRICTS.length,bridgeSegments:currentRealm.imported?.bridges.length||0,mapRoutes:W.MAP_ROUTES.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
     setLightingMode,

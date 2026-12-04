@@ -260,7 +260,7 @@ function lampPost(x,z,y,style=0,col='#ffcf7a'){
 /* drifting clouds made of blocks */
 function cloud(x,y,z,s=1){
   const G=new Geo();for(let i=0;i<9;i++)addBox(G,[rr(4,9)*s,rr(2,3.5)*s,rr(4,8)*s,i%3?'#ffffff':'#eef2f8',rr(-6,6)*s,rr(0,2.5)*s,rr(-4,4)*s]);
-  const m=G.mesh(new THREE.MeshLambertMaterial({map:blockTex,vertexColors:true,emissive:0x666666}));m.position.set(x,y,z);world.add(m);
+  const m=G.mesh(new THREE.MeshLambertMaterial({map:blockTex,vertexColors:true,emissive:0x666666}));m.position.set(x,y,z);m.userData.mapHide=true;world.add(m);
   anims.push(dt=>{m.position.x+=dt*1.2;if(m.position.x>180)m.position.x=-180});
 }
 

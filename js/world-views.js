@@ -8,7 +8,8 @@ window.WWWorldViews={capture(renderer,scene,sun,{world,player,bounds,district,to
  try{
   for(const chunk of world.chunks){remember(chunk.group,true);chunk.moving.forEach(m=>remember(m,true));}
   for(const zone of world.imported?.zones.values()||[])remember(zone.native.group,!!bounds&&zone.d.x>=bounds.minX&&zone.d.x<=bounds.maxX&&zone.d.z>=bounds.minZ&&zone.d.z<=bounds.maxZ);
-  world.group.traverse(o=>{if(o.isSprite||o.userData.adventureCourse)remember(o,false);});
+  for(const v of world.vehicles)if(v.sourceId&&bounds&&v.x>=bounds.minX&&v.x<=bounds.maxX&&v.z>=bounds.minZ&&v.z<=bounds.maxZ)remember(v.mesh,true);
+  world.group.traverse(o=>{if(o.isSprite||o.userData.adventureCourse||o.userData.mapHide)remember(o,false);});
   remember(player,false);hide.forEach(o=>remember(o,false));scene.fog=null;
   let view;
   if(topDown){
