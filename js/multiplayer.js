@@ -68,8 +68,9 @@ window.WWMultiplayer=(()=>{
   sock.onclose=e=>{if(sock!==ws)return;ws=null;connected=false;for(const key of [...peers.keys()])remove(key);if(e.code===4001){wsTimer=setTimeout(connectWs,300);return;}if(!opened)return wsFailed();setStatus('Reconnecting…','Connection lost, trying again');wsTimer=setTimeout(connectWs,Math.min(30000,1000*2**Math.min(wsFails++,5)));};
   sock.onerror=()=>{};}
  async function wsFailed(){wsFails++;connected=false;
-  // No WebSocket server here (e.g. python serve.py or Vercel): try Ralph's original HTTP endpoint once.
-  if(!httpChecked&&wsFails>=2){httpChecked=true;mode='http';failures=0;retryAt=0;await sync();if(connected)return;mode='ws';}
+  // Use HTTP polling where WebSockets are unavailable (for example, on Vercel).
+  if(!httpChecked){httpChecked=true;mode='http';failures=0;retryAt=0;}
+  if(mode==='http'){await sync();return;}
   setStatus('Solo','Multiplayer unavailable right now; retrying in the background');wsTimer=setTimeout(connectWs,Math.min(60000,2000*2**Math.min(wsFails,5)));}
  function rename(){WWUI.openModal('Online play',body=>{const p=document.createElement('p');p.textContent='Your name tag (other players see this):';const input=document.createElement('input');input.value=myName;input.maxLength=16;input.style.cssText='width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-bottom:10px';const save=document.createElement('button');save.type='button';save.className='place-action';save.textContent='Save name';save.onclick=()=>{const n=cleanName(input.value);if(n){myName=n;try{localStorage.setItem('ww-mp-name',n);}catch{}wsSend({t:'hi',nm:n});WWUI.showBanner('NAME SAVED',n);}document.getElementById('modalBackdrop').hidden=true;};
   const u=new URL(location.href);u.search='';u.searchParams.set('room',room);const p2=document.createElement('p');p2.textContent='Invite a friend with this link:';const link=document.createElement('input');link.value=u.href;link.readOnly=true;link.style.cssText='width:100%;padding:8px;box-sizing:border-box';const copy=document.createElement('button');copy.type='button';copy.className='place-action';copy.textContent='Copy invite';copy.onclick=async()=>{try{await navigator.clipboard.writeText(u.href);WWUI.showBanner('INVITE COPIED','Send this link to a friend to join your room.');}catch{link.select();}};

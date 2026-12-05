@@ -1079,6 +1079,9 @@
   switchRealm('hub');
   UI.init(engineApi);
   WWMultiplayer.init(engineApi,scene);
+  const hudTools=document.createElement('div');hudTools.id='hudTools';hudTools.setAttribute('aria-label','World actions');
+  for(const id of ['adventureButton','networkStatus']){const button=document.getElementById(id);if(button)hudTools.append(button);}
+  document.getElementById('hudL').append(hudTools,document.getElementById('modePill'));
   WWMissions.init(engineApi);
   const flightModeButton=document.createElement('button');flightModeButton.id='flightMode';flightModeButton.type='button';flightModeButton.className='place-action';flightModeButton.hidden=true;flightModeButton.title='Level: auto-level + hover assistance. Acro: expert flips and rolls. X switches modes.';flightModeButton.onclick=()=>WWFlight.toggle();document.getElementById('hudTools').append(flightModeButton);
   document.getElementById('journeyHUD').addEventListener('click',()=>UI.openMapModal());
