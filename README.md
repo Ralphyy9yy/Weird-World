@@ -1,10 +1,10 @@
 # Weird World (fixed copy)
 
-**Original game by Ralph** ([github.com/Ralphyy9yy/Weird-World](https://github.com/Ralphyy9yy/Weird-World)); **fixes, multiplayer, physics and lighting by Harsh**.
+**Original game by Ralph** ([github.com/Ralphyy9yy/Weird-World](https://github.com/Ralphyy9yy/Weird-World)); **fixes, multiplayer, teleport, physics and lighting by Harsh**.
 
 Play the fixed copy live: **https://weird-world-harsh.harshcool.workers.dev/**
 
-This is an independent public copy of Ralph's game, with bug fixes, a polish pass, online multiplayer, better physics and lighting, and solid collision for walking and vehicles. It is not a fork of Ralph's repository, and nothing here is pushed back to his repo. A full list of changes is in [CHANGES.md](CHANGES.md).
+This is an independent public copy of Ralph's game, with bug fixes, a polish pass, online multiplayer, better physics and lighting, and solid collision for walking and vehicles. It includes Ralph's latest update (December, merged in). It is not a fork of Ralph's repository, and nothing here is pushed back to his repo. A full list of changes is in [CHANGES.md](CHANGES.md).
 
 ## Run it locally
 

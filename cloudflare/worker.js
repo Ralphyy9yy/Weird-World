@@ -50,6 +50,12 @@ export class Room extends DurableObject {
       const d = { kind: 'pose', x: p.x, y: p.y, z: p.z, ry: p.ry, gravity: p.gravity === -1 ? -1 : 1, charId: word(p.charId) || 'dave', mount: word(p.mount), parachute: !!p.parachute, realm: word(p.realm, 40), active: !!p.active };
       a.d = d; ws.serializeAttachment(a);
       this.broadcast({ t: 'p', id: a.id, nm: a.nm, d }, ws);
+    } else if (m.t === 'tp') {
+      // "I just teleported next to <to>": tell everyone (for the flash effect) and the target (for the toast). 1.5 s cooldown per player.
+      const to = word(m.to, 24), now = Date.now();
+      if (!to || now - (a.tp || 0) < 1500) return;
+      a.tp = now; ws.serializeAttachment(a);
+      this.broadcast({ t: 'tp', id: a.id, nm: a.nm, to }, ws);
     } else if (m.t === 'chat') {
       const text = clean(m.text).slice(0, 200); const now = Date.now();
       if (!text || now - (a.chat || 0) < 700) return;

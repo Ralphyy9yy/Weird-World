@@ -70,3 +70,16 @@ What changed:
 - **Dismount**: you only get off on a free spot nearby; if there is no room you see "No room to get off" and stay on the ride.
 - Dino ride error fixed (added the missing `stompSound`).
 - Tests (in `tests/`): `ridetest.cjs` (bike/dragon at top speed into hundreds of solids), `zonetest.cjs` (rides and walks into walls/props in every Blocky area), `spawnin.cjs` (spawn/dismount inside solids), `reach.cjs`, `routes.cjs`.
+
+## Merge with Ralph's December update (his `main` merged into this repo)
+Ralph's 9 new commits were merged with a real `git merge`, so his history is kept. They add: the unified island (Weird World and Blocky World joined into one island), the new illustrated "peanut island" map with pixel-scalloped coast and labels, upgraded vehicles, the Umbrella Lake pool, and **Courier's Cozy Arcade** (a new building in the starting plaza with arcade machines, a rain wall and a neon sign).
+- Two small conflicts: `css/style.css` (kept both Ralph's new map styles and our phone-control styles) and `js/blocky-integration.js` (took Ralph's rewritten island code, then re-applied our `nativeBlocked(x,z,y,radius)` collision radius).
+- Our fixes, multiplayer, physics, lighting and collision all still work on the merged island: the automatic collider pass now finds Ralph's new trees, props and arcade pieces too (about 6,900 added automatically), and walking/riding into walls, the arcade and the 14 Blocky areas was re-tested.
+- Known, small: one low rock overhang in the Canyon area (head clearance about 1.3 m) can be walked under. It was there before the merge too.
+
+## Teleport to another player + rotation (new)
+- **Who's playing** (top-right players button, key `P`): a frosted card with the subtitle "Tap a player to teleport to them". Your row is highlighted with "(you)". Every other online player gets a light-blue **➤ Teleport** pill (the whole row is tappable). Works with mouse, keyboard and phone touch.
+- Teleport drops you on a free spot 2.4 to 4.6 m from them (never inside a wall or prop), facing them, gets you off any ride, plays a blue flash and a light ring/beam at both ends, and has a 4 second cooldown ("Wait 3s").
+- Synced through the existing Durable Object: your move is sent as a small `tp` message; the other player sees a flash ring and a "Name teleported to you" banner. The worker rate-limits it (1.5 s per player).
+- **Rotate button** (phones only, next to fullscreen): goes fullscreen and tries to lock landscape (`screen.orientation.lock`). Where that is not supported (for example iPhone Safari) it shows a friendly "Turn your phone" hint instead.
+- **Rotation**: the canvas and camera re-fit on rotate (checked a few times after the rotation settles, plus visual viewport changes). In landscape the joystick and buttons move into compact positions and the top bar tightens so nothing overlaps; portrait is unchanged.

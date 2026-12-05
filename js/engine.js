@@ -167,6 +167,21 @@
     const water=currentRealm.waterHeight?.(player.x,player.z)??currentRealm.meta.waterY??0;
     return {height:Math.max(0,player.y-water),surface:'water'};
   }
+    // Teleport next to a point (another player): get off any ride, pick a free spot on a small ring around them so we don't overlap.
+  function teleportNear(x,y,z){
+      if(player.mount){const m=player.mount;try{WWFlight.reset(m);}catch(e){}if(['dragon','motorcycle'].includes(m.type)){m.mesh.rotation.x=0;m.mesh.rotation.z=0;}player.mount=null;try{A.updateEngine(false,0);}catch(e){}document.getElementById('modePill').hidden=true;}
+      const free=(qx,qz,gy)=>{if(!(gy>-50))return false;if(currentRealm.nativeBlocked&&currentRealm.nativeBlocked(qx,qz,gy+.1,.5))return false;
+        for(const sd of WWColliders.query(currentRealm,qx,qz,1)){let top=sd.top,bottom=sd.bottom;if(sd.fence){top=Math.max(top,3.2);bottom=Math.min(bottom,-.5);}
+          if(top<=gy+STEP_UP||bottom>=gy+1.8)continue;const cx=Math.max(sd.x-sd.hw,Math.min(sd.x+sd.hw,qx)),cz=Math.max(sd.z-sd.hd,Math.min(sd.z+sd.hd,qz));if((qx-cx)**2+(qz-cz)**2<.55*.55)return false;}return true;};
+      let best=null;const a0=Math.random()*Math.PI*2;
+      for(const rad of [2.4,3.4,4.6])for(let k=0;k<8&&!best;k++){const an=a0+k*Math.PI/4,qx=x+Math.cos(an)*rad,qz=z+Math.sin(an)*rad,gy=getGroundY(qx,qz,y+1.5);if(free(qx,qz,gy))best={x:qx,z:qz,gy};}
+      if(!best){const gy=getGroundY(x,z,y+1.5);best={x:x+2.4,z,gy:Number.isFinite(gy)?gy:y};}
+      const air=y>best.gy+3;                       // they're flying / parachuting: arrive in the air beside them
+      player.x=best.x;player.z=best.z;player.y=air?y:best.gy+.05;
+      player.vx=player.vy=player.vz=0;player.onGround=!air;prevPose=null;lastPose=null;
+      player.ry=Math.atan2(x-best.x,z-best.z);cam.yaw=player.ry+Math.PI;
+      return {x:player.x,y:player.y,z:player.z};
+    }
   function switchRealm(id) {
     if(currentRealm) {setWaypoint(id); return;}
     currentRealm = W.buildRealm('hub');
@@ -494,7 +509,9 @@
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
-  window.addEventListener('orientationchange', () => setTimeout(() => window.dispatchEvent(new Event('resize')), 250));
+  // Phones report the new size a moment after rotating, so re-check a few times (and when the browser bars hide/show).
+  window.addEventListener('orientationchange', () => [60, 250, 600].forEach(ms => setTimeout(() => window.dispatchEvent(new Event('resize')), ms)));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => window.dispatchEvent(new Event('resize')));
 
   // Steady framerate: if the device struggles, quietly render fewer pixels (and later, no soft shadows).
   // If it recovers, bring the sharpness back. Looks the same, just a little softer on slow phones.
@@ -1014,6 +1031,7 @@
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
     teleportTo,
+    teleportNear,
     networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
     getAltitude,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
