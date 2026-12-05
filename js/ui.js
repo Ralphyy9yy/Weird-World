@@ -62,11 +62,9 @@ window.WWUI = (() => {
 
   function buildStarterCards() {
     const pick = $('charPick');
-    const more = $('charPickMore');
     pick.innerHTML = '';
-    more.innerHTML = '';
 
-    Object.values(E.CAST).forEach((c) => {
+    Object.values(E.CAST).filter(c => c.starter).forEach((c) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'who' + (c.id === state.charId ? ' sel' : '');
@@ -115,7 +113,7 @@ window.WWUI = (() => {
         if (engineRef) engineRef.setPlayerChar(c.id);
       });
 
-      (c.starter ? pick : more).appendChild(btn);
+      pick.appendChild(btn);
     });
   }
 
@@ -298,13 +296,6 @@ window.WWUI = (() => {
       const hint=$('starter').querySelector('.starter-hint');
       hint.textContent='On mobile: left joystick moves · drag the world to look · pinch to zoom · JUMP to jump or climb · ACT to interact or ride. Map and chat are at the top right.';
     }
-
-    $('moreCharsBtn').addEventListener('click', () => {
-      A.sfx.click();
-      const more = $('charPickMore');
-      more.hidden = !more.hidden;
-      $('moreCharsBtn').classList.toggle('open', !more.hidden);
-    });
 
     $('enterWorldBtn').addEventListener('click', () => {
       engineRef.setPlayerChar(state.charId);
