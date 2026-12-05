@@ -953,3 +953,6 @@ canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #peoplePopover{top:60px;right:max(10px,env(safe-area-inset-right));max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);width:min(330px,calc(100vw - 24px))}
   .touch #starterMissionHUD{display:none!important}
 }
+
+/* Keep optional activity and coordinate badges out of the gameplay HUD. */
+#adventureButton,#networkStatus,#activityHUD,#journeyHUD{display:none!important}
