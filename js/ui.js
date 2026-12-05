@@ -194,7 +194,6 @@ window.WWUI = (() => {
 
   function openMissionsModal() {
     openModal('Weird World Missions', (body) => {
-      window.WWMissions?.render(body);
       window.WWPlaces?.renderMissions(body);
       state.missions.filter(m=>!m.starter).forEach(m => {
         const row = document.createElement('div');
@@ -299,8 +298,6 @@ window.WWUI = (() => {
       document.getElementById('introVideo').pause();
       document.body.classList.remove('titleOn');
       $('hudL').hidden=false;$('hudR').hidden=false;
-      $('ctrlBar').hidden=false;
-      showBanner('WELCOME TO WEIRD WORLD', (E.CAST[state.charId] || E.CAST.dave).name + ' entered!');
     });
 
     $('logoutBtn').addEventListener('click', () => {

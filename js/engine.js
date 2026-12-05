@@ -356,7 +356,7 @@
   // ==================== INPUT LISTENERS (Desktop + Laptop + Touch) ====================
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (e.repeat && ['e','m','t','p','f','h'].includes(k)) return;
+    if (e.repeat && ['e','m','t','p','f'].includes(k)) return;
     if ([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k) && document.activeElement?.tagName !== 'INPUT') e.preventDefault();
     if (k === 'f' && document.activeElement?.tagName !== 'INPUT') document.getElementById('btnFull').click();
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
@@ -378,9 +378,6 @@
       document.getElementById('btnChat').click();
     } else if (k === 'p') {
       document.getElementById('btnPeople').click();
-    } else if (k === 'h') {
-      const bar = document.getElementById('ctrlBar');
-      bar.hidden = !bar.hidden;
     } else if (k === 'g' && player.mount?.nativeAction) {
       player.mount.nativeAction();
     } else if (k === 'r') {
@@ -867,7 +864,6 @@
     ridingDragon = player.mount?.type === 'dragon'; ridingBike = player.mount?.type === 'motorcycle'; ridingAirToy = ['toast', 'cloud', 'clothespin'].includes(player.mount?.type);
     if (!player.mount) flightState = null;
     window.WWMultiplayer?.update(dt, t);   // sends the interpolated position
-    window.WWMissions?.update(player,dt);
     window.WWPlaces?.update(player,dt);
     window.WWAdventures?.update(player,dt);
 
@@ -1082,7 +1078,6 @@
   const hudTools=document.createElement('div');hudTools.id='hudTools';hudTools.setAttribute('aria-label','World actions');
   for(const id of ['adventureButton','networkStatus']){const button=document.getElementById(id);if(button)hudTools.append(button);}
   document.getElementById('hudL').append(hudTools,document.getElementById('modePill'));
-  WWMissions.init(engineApi);
   const flightModeButton=document.createElement('button');flightModeButton.id='flightMode';flightModeButton.type='button';flightModeButton.className='place-action';flightModeButton.hidden=true;flightModeButton.title='Level: auto-level + hover assistance. Acro: expert flips and rolls. X switches modes.';flightModeButton.onclick=()=>WWFlight.toggle();document.getElementById('hudTools').append(flightModeButton);
   document.getElementById('journeyHUD').addEventListener('click',()=>UI.openMapModal());
   requestAnimationFrame(loop);
