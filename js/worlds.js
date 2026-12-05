@@ -282,18 +282,39 @@ window.WWWorlds = (() => {
 
     // ==================== 5. UMBRELLA SEA ====================
     else if (id === 'sea') {
-      // Starting dock
+      // Timber Pool Coping Rim around Umbrella Lake
+      for (const s of [-1, 1]) {
+        group.add(E.box(40, 0.45, 1.2, '#b48a5a', 0, 0.15, s * 19.6));
+        group.add(E.box(1.2, 0.45, 40, '#b48a5a', s * 19.6, 0.15, 0));
+      }
+      // Wooden Pier Dock with planks, pilings & warm lanterns
       addPlat(0, 1.5, 14, 10, .45, 10, '#b18a59', '#775638');
+      for (let px = -4; px <= 4; px += 1.6) group.add(E.box(1.3, 0.1, 9.6, '#d69e66', px, 1.54, 14));
+      for (const lx of [-4.6, 4.6]) {
+        group.add(E.box(0.45, 2.4, 0.45, '#593722', lx, 1.5, 9.5));
+        group.add(E.box(0.55, 0.6, 0.55, '#fef08a', lx, 2.85, 9.5, { emissive: '#facc15', ei: 1.4 }));
+      }
       // Crab-Shoe Lighthouse Island
       addPlat(0, 1.5, -20, 16, 4, 16, '#84cc16', '#64748b');
       addBuilding(group, 0, 1.5, -22, 5, 10, 5, '#f8fafc', '#dc2626', '#facc15');
+      // Rotating Lighthouse Beacon
+      const beacon = new THREE.Group();
+      beacon.position.set(0, 11.8, -22);
+      beacon.add(E.box(2.2, 1.4, 2.2, '#fef08a', 0, 0, 0, { emissive: '#fde047', ei: 2.0 }));
+      beacon.add(E.box(1.0, 0.6, 9.0, '#fef9c3', 0, 0, 4.5, { emissive: '#fde047', ei: 1.2, op: 0.35 }));
+      group.add(beacon);
+      animated.push((_, dt) => { beacon.rotation.y += dt * 1.4; });
       // Giant Crab on lighthouse
       group.add(E.box(3.5, 1.5, 2.5, '#f97316', 0, 13.5, -22));
 
-      // Floating Giant Purple Button, Golden Key & Yellow Duck
+      // Floating Giant Purple Button, Golden Key, Yellow Duck & Lily Pads
       const button=E.createLagoonButton();button.position.set(-12,.2,0);group.add(button);
       const key=E.createLagoonKey();key.position.set(11,.2,-3);group.add(key);
       const duck=E.createLagoonDuck();duck.position.set(12,.1,9);group.add(duck);
+      for (const [lx, lz] of [[-7, 7], [-14, -10], [6, -12], [14, 2]]) {
+        group.add(E.box(1.8, 0.12, 1.8, '#22c55e', lx, 0.06, lz));
+      }
+      animated.push((t) => { duck.position.y = 0.1 + Math.sin(t * 2.4) * 0.1; });
 
       // Rideable Red Umbrella Boat
       const boat = E.createUmbrellaBoat();

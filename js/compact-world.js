@@ -27,7 +27,8 @@ window.WWCompactWorld=(()=>{
   for(const ramp of world.ramps){ramp.x=axis(ramp.x);ramp.startZ=axis(ramp.startZ);ramp.endZ=axis(ramp.endZ);}
   for(const name of ['groundHeight','waterHeight','naturalLand','nativeBlocked']){const fn=world[name];if(fn)world[name]=(x,z,...rest)=>{const p=inverse(x,z);return fn(p.x,p.z,...rest);};}
   for(const d of WWWorlds.DISTRICTS.filter(d=>!d.imported)){const old={x:d.x,z:d.z};Object.assign(d,point(d.x,d.z));if(d.entry)Object.assign(d.entry,point(d.entry.x,d.entry.z));for(const game of WWAdventures.forDistrict(d.id)){const dx=d.x-old.x,dz=d.z-old.z;game.start[0]+=dx;game.start[2]+=dz;for(const p of game.points){p[0]+=dx;p[2]+=dz;}}const station=WWPlaces.getStation(d.id);if(station)Object.assign(station,point(station.x,station.z));}
-  root.updateMatrixWorld(true);world.compact={spacing:70,spaceDistance:85};return world;
+  root.updateMatrixWorld(true);world.compact={spacing:70,spaceDistance:85};
+  return window.WWMapIsland?WWMapIsland.apply(world):world;
  };
  return {point,inverse};
 })();

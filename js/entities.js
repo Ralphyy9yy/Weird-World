@@ -177,19 +177,31 @@ window.WWEntities = (() => {
     return g;
   }
 
-  /* Voxel Sports Car / Jeep */
+  /* Voxel Sports Car */
   function createCar(color = '#ef4444') {
     const g = new THREE.Group();
-    g.add(box(1.9, 0.62, 3.6, color, 0, 0.62, 0, { rough: 0.35, metal: 0.25 }));
-    g.add(box(1.62, 0.58, 1.75, '#f8fafc', 0, 1.2, -0.2, { rough: 0.4 }));
-    g.add(box(1.5, 0.42, 1.5, '#7dd3fc', 0, 1.2, -0.18, { rough: 0.15, metal: 0.3, op: 0.75 }));
-    // Headlights
-    g.add(box(0.32, 0.2, 0.1, '#fef08a', -0.62, 0.68, 1.82, { emissive: '#fde047', ei: 1.5 }));
-    g.add(box(0.32, 0.2, 0.1, '#fef08a', 0.62, 0.68, 1.82, { emissive: '#fde047', ei: 1.5 }));
+    // Lower chassis & sculpted hood
+    g.add(box(1.96, 0.48, 3.7, color, 0, 0.56, 0, { rough: 0.3, metal: 0.3 }));
+    g.add(box(1.78, 0.24, 1.3, color, 0, 0.86, 1.05, { rough: 0.3, metal: 0.3 }));
+    g.add(box(0.8, 0.08, 0.65, '#1e293b', 0, 0.99, 1.0, { rough: 0.5 })); // hood vent
+    // Cabin & tinted windshield
+    g.add(box(1.62, 0.56, 1.65, '#f8fafc', 0, 1.15, -0.22, { rough: 0.35 }));
+    g.add(box(1.54, 0.42, 1.72, '#38bdf8', 0, 1.16, -0.2, { rough: 0.1, metal: 0.4, op: 0.72 }));
+    // Side mirrors & rear spoiler
+    g.add(box(0.24, 0.14, 0.18, color, -0.98, 0.96, 0.48));
+    g.add(box(0.24, 0.14, 0.18, color, 0.98, 0.96, 0.48));
+    g.add(box(1.88, 0.1, 0.32, '#1e293b', 0, 1.05, -1.72));
+    g.add(box(0.14, 0.26, 0.18, '#334155', -0.68, 0.9, -1.72));
+    g.add(box(0.14, 0.26, 0.18, '#334155', 0.68, 0.9, -1.72));
+    // Headlights & Taillights
+    g.add(box(0.36, 0.18, 0.12, '#fef08a', -0.64, 0.66, 1.86, { emissive: '#fde047', ei: 1.6 }));
+    g.add(box(0.36, 0.18, 0.12, '#fef08a', 0.64, 0.66, 1.86, { emissive: '#fde047', ei: 1.6 }));
+    g.add(box(0.42, 0.16, 0.1, '#ef4444', -0.62, 0.68, -1.86, { emissive: '#dc2626', ei: 1.4 }));
+    g.add(box(0.42, 0.16, 0.1, '#ef4444', 0.62, 0.68, -1.86, { emissive: '#dc2626', ei: 1.4 }));
     const wheels = [];
-    for (const [wx, wz] of [[-0.95, 1.1], [0.95, 1.1], [-0.95, -1.1], [0.95, -1.1]]) {
-      const w = box(0.32, 0.7, 0.7, '#18181b', wx, 0.35, wz, { rough: 0.85 });
-      w.add(box(0.36, 0.32, 0.32, '#cbd5e1', 0, 0, 0));
+    for (const [wx, wz] of [[-0.98, 1.15], [0.98, 1.15], [-0.98, -1.15], [0.98, -1.15]]) {
+      const w = box(0.34, 0.72, 0.72, '#18181b', wx, 0.36, wz, { rough: 0.85 });
+      w.add(box(0.38, 0.36, 0.36, '#e2e8f0', 0, 0, 0, { metal: 0.6, rough: 0.25 }));
       g.add(w);
       wheels.push(w);
     }
@@ -197,56 +209,76 @@ window.WWEntities = (() => {
     return g;
   }
 
-  /* Blue Voxel Scooter (from video) */
+  /* Detailed Blue Voxel Scooter */
   function createScooter() {
     const g = new THREE.Group();
-    g.add(box(0.48, 0.32, 1.35, '#38bdf8', 0, 0.48, 0));
-    g.add(box(0.34, 0.72, 0.26, '#38bdf8', 0, 0.82, 0.54));
-    g.add(box(0.76, 0.08, 0.12, '#e2e8f0', 0, 1.18, 0.52));
-    g.add(box(0.42, 0.14, 0.54, '#334155', 0, 0.7, -0.22));
-    g.add(box(0.24, 0.52, 0.52, '#1e293b', 0, 0.26, 0.56));
-    g.add(box(0.24, 0.52, 0.52, '#1e293b', 0, 0.26, -0.56));
-    g.userData = { type: 'scooter', seatY: 0.8 };
+    g.add(box(0.54, 0.24, 1.42, '#0284c7', 0, 0.42, -0.04, { rough: 0.35, metal: 0.2 }));
+    g.add(box(0.5, 0.32, 0.72, '#38bdf8', 0, 0.56, -0.35, { rough: 0.35 }));
+    g.add(box(0.42, 0.82, 0.28, '#38bdf8', 0, 0.82, 0.56, { rough: 0.35 }));
+    g.add(box(0.82, 0.08, 0.12, '#e2e8f0', 0, 1.24, 0.54, { metal: 0.6, rough: 0.2 }));
+    g.add(box(0.24, 0.22, 0.16, '#fef08a', 0, 1.16, 0.66, { emissive: '#fde047', ei: 1.5 }));
+    g.add(box(0.46, 0.16, 0.62, '#451a03', 0, 0.76, -0.26)); // leather seat
+    g.add(box(0.26, 0.52, 0.52, '#1e293b', 0, 0.26, 0.58));
+    g.add(box(0.26, 0.52, 0.52, '#1e293b', 0, 0.26, -0.58));
+    g.userData = { type: 'scooter', seatY: 0.85 };
     return g;
   }
 
-  /* Red Umbrella Boat (from Weird World collage #3) */
+  /* Detailed Red Umbrella Boat (Weird World collage #3) */
   function createUmbrellaBoat() {
     const g = new THREE.Group();
-    g.add(box(2.2, 0.45, 2.2, '#dc2626', 0, 0.25, 0));
-    g.add(box(1.8, 0.35, 1.8, '#991b1b', 0, 0.45, 0));
-    g.add(box(1.5, 0.18, 1.5, '#fca5a5', 0, 0.35, 0));
-    // Cane mast
-    g.add(box(0.16, 1.8, 0.16, '#92400e', 0, 1.15, 0.55));
-    g.add(box(0.42, 0.16, 0.16, '#92400e', 0.15, 2.02, 0.55));
-    g.userData = { type: 'boat', seatY: 0.55 };
+    // Inverted ribbed umbrella hull
+    g.add(box(2.5, 0.28, 2.5, '#dc2626', 0, 0.38, 0, { rough: 0.45 }));
+    g.add(box(2.0, 0.26, 2.0, '#b91c1c', 0, 0.22, 0, { rough: 0.45 }));
+    g.add(box(1.3, 0.18, 1.3, '#991b1b', 0, 0.08, 0));
+    // White scalloped rim & radial ribs
+    for (const s of [-1, 1]) {
+      g.add(box(2.56, 0.08, 0.14, '#fef2f2', 0, 0.52, s * 1.22));
+      g.add(box(0.14, 0.08, 2.56, '#fef2f2', s * 1.22, 0.52, 0));
+      g.add(box(2.45, 0.08, 0.1, '#7f1d1d', 0, 0.54, s * 0.55));
+      g.add(box(0.1, 0.08, 2.45, '#7f1d1d', s * 0.55, 0.54, 0));
+    }
+    // Cushioned wooden seat
+    g.add(box(1.1, 0.18, 0.8, '#d97706', 0, 0.52, -0.15));
+    // Curved wooden cane mast
+    g.add(box(0.16, 2.0, 0.16, '#92400e', 0, 1.35, 0.65));
+    g.add(box(0.46, 0.16, 0.16, '#92400e', 0.16, 2.32, 0.65));
+    g.add(box(0.16, 0.34, 0.16, '#92400e', 0.34, 2.18, 0.65));
+    // Brass bow lantern
+    g.add(box(0.24, 0.28, 0.24, '#fef08a', 0, 0.68, 1.15, { emissive: '#facc15', ei: 1.4 }));
+    g.userData = { type: 'boat', seatY: 0.65 };
     return g;
   }
 
-  /* Giant Buttered Toast Flyer (from Weird World collage #2) */
+  /* Detailed Giant Buttered Toast Flyer */
   function createToastMount() {
     const g = new THREE.Group();
-    g.add(box(2.1, 0.42, 2.6, '#d97706', 0, 0.45, 0)); // crust
-    g.add(box(1.8, 0.46, 2.3, '#fde68a', 0, 0.45, 0)); // bread
-    g.add(box(0.85, 0.24, 0.85, '#facc15', 0, 0.74, 0.25)); // melting butter
-    g.userData = { type: 'toast', seatY: 0.85 };
+    g.add(box(2.2, 0.44, 2.7, '#b45309', 0, 0.45, 0)); // golden crust
+    g.add(box(1.88, 0.48, 2.38, '#fde68a', 0, 0.46, 0)); // soft bread
+    g.add(box(0.95, 0.24, 0.95, '#facc15', 0, 0.78, 0.2, { emissive: '#eab308', ei: 0.25 })); // melting butter
+    g.add(box(0.35, 0.18, 0.5, '#fde047', 0.45, 0.66, 0.45)); // butter drip
+    g.userData = { type: 'toast', seatY: 0.88 };
     return g;
   }
 
-  /* Grumpy Storm Cloud Mount (from Weird World collage #3) */
+  /* Detailed Grumpy Storm Cloud Mount */
   function createStormCloud() {
     const g = new THREE.Group();
-    g.add(box(2.4, 0.9, 2.1, '#64748b', 0, 0.85, 0));
-    g.add(box(1.8, 1.15, 1.7, '#94a3b8', 0, 1.0, 0));
-    g.add(box(2.8, 0.65, 1.6, '#475569', 0, 0.72, 0.1));
-    // Grumpy face
-    g.add(box(0.22, 0.18, 0.1, '#0f172a', -0.45, 0.95, 1.06));
-    g.add(box(0.22, 0.18, 0.1, '#0f172a', 0.45, 0.95, 1.06));
-    g.add(box(0.55, 0.1, 0.1, '#0f172a', 0, 0.68, 1.06));
-    // Lightning bolts underneath
-    g.add(box(0.16, 0.75, 0.16, '#facc15', -0.65, 0.15, 0.2, { emissive: '#fde047', ei: 1.8 }));
-    g.add(box(0.16, 0.75, 0.16, '#facc15', 0.65, 0.15, -0.2, { emissive: '#fde047', ei: 1.8 }));
-    g.userData = { type: 'cloud', seatY: 1.5 };
+    g.add(box(2.5, 0.95, 2.2, '#64748b', 0, 0.88, 0));
+    g.add(box(1.9, 1.2, 1.8, '#94a3b8', 0, 1.06, 0));
+    g.add(box(3.0, 0.7, 1.7, '#475569', 0, 0.74, 0.1));
+    g.add(box(1.2, 0.65, 1.2, '#cbd5e1', -0.9, 1.15, -0.3));
+    g.add(box(1.2, 0.65, 1.2, '#cbd5e1', 0.9, 1.15, -0.3));
+    // Furrowed brows & glowing eyes
+    g.add(box(0.36, 0.12, 0.12, '#0f172a', -0.45, 1.12, 1.12));
+    g.add(box(0.36, 0.12, 0.12, '#0f172a', 0.45, 1.12, 1.12));
+    g.add(box(0.24, 0.2, 0.12, '#fef08a', -0.45, 0.95, 1.12, { emissive: '#facc15', ei: 1.4 }));
+    g.add(box(0.24, 0.2, 0.12, '#fef08a', 0.45, 0.95, 1.12, { emissive: '#facc15', ei: 1.4 }));
+    g.add(box(0.6, 0.12, 0.12, '#0f172a', 0, 0.68, 1.12));
+    // Jagged lightning bolts underneath
+    g.add(box(0.18, 0.82, 0.18, '#facc15', -0.7, 0.15, 0.25, { emissive: '#fde047', ei: 1.8 }));
+    g.add(box(0.18, 0.82, 0.18, '#facc15', 0.7, 0.15, -0.25, { emissive: '#fde047', ei: 1.8 }));
+    g.userData = { type: 'cloud', seatY: 1.55 };
     return g;
   }
 
