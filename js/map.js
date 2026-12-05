@@ -134,7 +134,7 @@ window.WWMap=(()=>{
   search.addEventListener('input',()=>{query=search.value.trim().toLowerCase();for(const d of districts)cards.get(d.id).hidden=!!query&&!d.name.toLowerCase().includes(query);draw();});
   const travelAt=e=>{if(moved||e.target.closest('button'))return;const r=view.getBoundingClientRect(),x=(e.clientX-r.left-width/2-panX)/(fit*zoom)+(b.minX+b.maxX)/2,z=(e.clientY-r.top-height/2-panY)/(fit*zoom)+(b.minZ+b.maxZ)/2;const target=districts.filter(d=>d.imported?Math.abs(x-d.x)<=d.half&&Math.abs(z-d.z)<=d.half:Math.hypot(x-d.x,z-d.z)<39).sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z))[0];if(target)travel(target.id);};
   view.addEventListener('dblclick',travelAt);doubleTap(view,travelAt);
-  if(!WWBlockyMap.isReady)WWBlockyMap.ready.then(()=>{if(disposed)return;terrainCache.clear();map=baseMap(engine);draw();});
+  if(WWBlockyMap.ready&&!WWBlockyMap.isReady)WWBlockyMap.ready.then(()=>{if(disposed)return;terrainCache.clear();map=baseMap(engine);draw();});
   const observer=new ResizeObserver(resize);observer.observe(view);select(chosen);requestAnimationFrame(resize);
   const timer=setInterval(()=>{if(!document.getElementById('modalBackdrop').hidden)draw();},500);
   cleanup=()=>{disposed=true;observer.disconnect();clearInterval(timer);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);};

@@ -1,3 +1,40 @@
+# Weird World (fixed copy)
+
+**Original game by Ralph** ([github.com/Ralphyy9yy/Weird-World](https://github.com/Ralphyy9yy/Weird-World)); **fixes, multiplayer, teleport, physics and lighting by Harsh**.
+
+Play the fixed copy live: **https://weird-world-harsh.harshcool.workers.dev/**
+
+This is an independent public copy of Ralph's game, with bug fixes, a polish pass, online multiplayer, better physics and lighting, and solid collision for walking and vehicles. It includes Ralph's latest update (December, merged in). It is not a fork of Ralph's repository, and nothing here is pushed back to his repo. A full list of changes is in [CHANGES.md](CHANGES.md).
+
+## Run it locally
+
+You only need Python 3.
+
+```bash
+python serve.py
+```
+
+Then open http://localhost:8765 in your browser. If that port is already in use, run `python serve.py --port 8766` and open that address instead.
+
+On a phone, use the same page on your computer's local network, or open the live link above.
+
+## Deploy (Cloudflare, free)
+
+The live preview is already hosted on the Cloudflare Workers free plan (static files + a Durable Object for multiplayer rooms). The worker code is in `cloudflare/worker.js`.
+
+To publish your own copy:
+
+1. Install the free [Wrangler](https://developers.cloudflare.com/workers/wrangler/) CLI and run `npx wrangler login`.
+2. Upload this folder as Worker static assets, and publish `cloudflare/worker.js` with a Durable Object binding named `ROOMS` whose class is `Room`, using the SQLite storage backend (this is included on the Workers free plan).
+3. Use a uniqueness tag such as `v1` the first time you add that Durable Object class. Do not add the migration again on later publishes.
+4. Turn on the workers.dev subdomain if you want a public URL like the live link above.
+
+Do not put Cloudflare API tokens, account IDs or `.env` files in the repo.
+
+---
+
+## Original notes (from Ralph)
+
 # Weird World - E2-inspired voxel adventure
 
 Run `python serve.py` in this folder, then open http://localhost:8765. Use `python serve.py --port 8766` if that port is already occupied. The launcher handles browser-cancelled media requests without printing disconnect tracebacks; HTTP 304 responses are normal browser caching. The game renders locally with vendored Three.js/WebGL; the supplied cinematic plays by default on the restored character-selection starter. The top toggle switches to a live 3D preview.

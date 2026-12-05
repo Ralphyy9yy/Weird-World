@@ -214,7 +214,7 @@ window.WWMapIsland=(()=>{
    const island=onLand(x,z)&&!loadedAt(x,z)?GROUND:-999;
    return Math.max(base,island,nativeGround(x,z,y));
   };
-  world.nativeBlocked=(x,z,y)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;if(zone.native.walls((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale,.35/d.scale))return true;}return false;};
+  world.nativeBlocked=(x,z,y,rad=.35)=>{for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half)continue;if(zone.native.walls((x-d.x)/d.scale,(z-d.z)/d.scale,(y-d.y)/d.scale,rad/d.scale))return true;}return false;};
   world.waterHeight=(x,z)=>{
    if(inLagoon(x,z))return oldWater(x,z);
    for(const zone of zones.values()){const d=zone.d;if(Math.abs(x-d.x)>d.half||Math.abs(z-d.z)>d.half||d.info.water<-50)continue;const s=zone.native.sample((x-d.x)/d.scale,(z-d.z)/d.scale);if(s.wet)return d.y+s.water*d.scale;}

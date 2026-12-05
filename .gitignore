@@ -5,3 +5,12 @@ publish/
 *.zip
 .DS_Store
 Thumbs.db
+
+# local / secrets (never commit these)
+node_modules/
+.env
+.env.*
+*.pem
+.wrangler/
+dev.vars
+*.jwt

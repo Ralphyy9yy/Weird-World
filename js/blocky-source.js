@@ -6,6 +6,7 @@ const renderer={capabilities:{getMaxAnisotropy:()=>4}};
 const camera=new THREE.PerspectiveCamera(),scene=new THREE.Scene();
 const STYLES={},AMBS={},isTouch=false;let ac=null,sfxBus=null,musicBus=null,T=0,yaw=0,runT=false,jumpHeld=false,downHeld=false;
 const keys={},player={pos:new THREE.Vector3(),vehicle:null};
+function stompSound(v){if(v>.35)try{WWAudio.sfx.land()}catch(e){}} /* was missing: riding the dino threw an error every step */
 function tone(){} function nz(){} function roarSound(){WWAudio.sfx.dragon();} function whistle(){WWAudio.sfx.mount();} function exitVehicle(){}
 const TAU=Math.PI*2,V3=THREE.Vector3,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const angDiff=(a,b)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
@@ -77,6 +78,7 @@ let N=160,HALF=80,CELL=1;
 let H=null,L=null;            // heightmap, current level
 let world=null;               // THREE.Group for the level
 let solids=[],sgrid=new Map(),lightCands=[],vehicles=[],npcs=[],anims=[],water=null,waterT={value:0};
+let decor=[];                // decorative boxes seen while building (checked for missing colliders afterwards)
 let SG=null,GG=null;          // static geo accumulators while building
 function terrH(x,z){const ix=Math.floor(x/CELL+HALF),iz=Math.floor(z/CELL+HALF);if(ix<0||iz<0||ix>=N||iz>=N)return L.edge;return H[iz*N+ix]}
 const skey=(ix,iz)=>(ix+64)*512+(iz+64);
@@ -84,9 +86,27 @@ function solid(x0,y0,z0,x1,y1,z1){
   const s=[Math.min(x0,x1),Math.min(y0,y1),Math.min(z0,z1),Math.max(x0,x1),Math.max(y0,y1),Math.max(z0,z1)];solids.push(s);
   for(let ix=Math.floor(s[0]/8);ix<=Math.floor(s[3]/8);ix++)for(let iz=Math.floor(s[2]/8);iz<=Math.floor(s[5]/8);iz++){const k=skey(ix,iz);if(!sgrid.has(k))sgrid.set(k,[]);sgrid.get(k).push(s)}
 }
+/* Solid-looking decoration (tree trunks, posts, rocks, walls, props) that the level forgot to make solid gets a simple box
+   collider, so walking and every ride respect it. Overhead decoration (awnings, canopies) only counts for flying. */
+function autoSolidify(){
+  let added=0;
+  for(const b of decor){
+    const [w,h,d,,x,y,z,rx,ry,rz]=b;
+    if(Math.abs(rx)>.15||Math.abs(rz)>.15||h<.8||w>80||d>80)continue;
+    const c=Math.abs(Math.cos(ry)),sn=Math.abs(Math.sin(ry)),hw=(w*c+d*sn)/2,hd=(w*sn+d*c)/2,bot=y-h/2,top=y+h/2;
+    if(top>400)continue;
+    const gr=groundAt(x,z,bot+.3);
+    const attached=bot<gr+1.2;
+    if(!(attached?(top-gr>=1&&Math.max(hw,hd)>=.15):(bot<gr+25&&Math.min(hw,hd)>=.75)))continue;
+    let covered=false;for(const s of cellSolids(x,z)){if(x>s[0]-.2&&x<s[3]+.2&&z>s[2]-.2&&z<s[5]+.2&&bot<s[4]&&top>s[1]){covered=true;break}}
+    if(covered)continue;
+    solid(x-hw,attached?Math.min(bot,gr):bot,z-hd,x+hw,top,z+hd);added++;
+  }
+  decor=[];return added;
+}
 function cellSolids(x,z){return sgrid.get(skey(Math.floor(x/8),Math.floor(z/8)))||[]}
 /* decorative box, solid box, glowing box */
-function B(w,h,d,c,x,y,z,o){if(options.integrated&&id==='india'&&w===16&&h===14&&Math.abs(z+78)<.01){B(2,14,6,c,-7,8,z,o);B(2,14,6,c,7,8,z,o);B(12,3,6,c,0,13.5,z,o);return;}const b=[w,h,d,c,x,y,z,o&&o.rx||0,o&&o.ry||0,o&&o.rz||0,o&&o.g||0];addBox(o&&o.glow?GG:SG,b);if(o&&o.solid)solid(x-w/2,y-h/2,z-d/2,x+w/2,y+h/2,z+d/2)}
+function B(w,h,d,c,x,y,z,o){if(options.integrated&&id==='india'&&w===16&&h===14&&Math.abs(z+78)<.01){B(2,14,6,c,-7,8,z,o);B(2,14,6,c,7,8,z,o);B(12,3,6,c,0,13.5,z,o);return;}const b=[w,h,d,c,x,y,z,o&&o.rx||0,o&&o.ry||0,o&&o.rz||0,o&&o.g||0];if(options.integrated&&!(o&&(o.solid||o.glow||o.nosolid)))decor.push(b);addBox(o&&o.glow?GG:SG,b);if(o&&o.solid)solid(x-w/2,y-h/2,z-d/2,x+w/2,y+h/2,z+d/2)}
 function S(w,h,d,c,x,y,z,o){B(w,h,d,c,x,y,z,Object.assign({solid:true},o))}
 function GL(w,h,d,c,x,y,z,o){B(w,h,d,c,x,y,z,Object.assign({glow:true},o))}
 /* highest walkable surface under (x,z) that is not far above y */
@@ -1733,9 +1753,9 @@ if(options.map){
  return {resolution,size:N*CELL,grid};
 }
 if(options.preview){let maximum=info.spawnY;for(let x=-HALF*CELL;x<HALF*CELL;x+=Math.max(10,HALF*CELL/5))for(let z=-HALF*CELL;z<HALF*CELL;z+=Math.max(10,HALF*CELL/5))maximum=Math.max(maximum,L.terrain(x,z)[0]);info.maxHeight=maximum;return info;}
-world=new THREE.Group();SG=new Geo();GG=new Geo();buildTerrain();
+world=new THREE.Group();decor=[];SG=new Geo();GG=new Geo();buildTerrain();
 if(L.water>-50){const span=N*CELL;if(!L.waterBox||L.waterBox[2]>span+10||L.waterBox[3]>span+10)L.waterBox=[0,0,span,span];buildWater();}
-L.build();if(options.integrated&&id==='library')B(9,2,5,'#7a4a26',18,35,56);const staticMesh=SG.mesh(worldMat);staticMesh.castShadow=staticMesh.receiveShadow=true;world.add(staticMesh);if(GG.v)world.add(GG.mesh(glowMat));SG=GG=null;
+L.build();if(options.integrated&&id==='library')B(9,2,5,'#7a4a26',18,35,56);if(options.integrated)info.autoSolids=autoSolidify();const staticMesh=SG.mesh(worldMat);staticMesh.castShadow=staticMesh.receiveShadow=true;world.add(staticMesh);if(GG.v)world.add(GG.mesh(glowMat));SG=GG=null;
 world.traverse(o=>{if(o.isMesh&&o.material&&!o.material.vertexColors&&!o.material.userData.colorCorrected){const list=Array.isArray(o.material)?o.material:[o.material];for(const m of list)if(m.color&&!m.userData.colorCorrected){m.color.convertSRGBToLinear();m.userData.colorCorrected=true;}}});
 vehicles.forEach(v=>{if(v.kind!=='train'){v.g.rotation.y=v.yaw||0;v.home=v.g.position.clone();v.homeYaw=v.yaw||0;}});
 let animateGround=0;

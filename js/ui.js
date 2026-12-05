@@ -128,30 +128,53 @@ window.WWUI = (() => {
     box.scrollTop = box.scrollHeight;
   }
 
-  function renderPeople() {
+  let peopleSig = '', peopleTimer = 0;
+  function whereText(loc) { return !loc || /^(Open Meadows|Weird World Hub)$/i.test(loc) ? 'on the island' : 'in ' + loc; }
+  function renderPeople(force) {
     const list = $('peopleList');
-    list.innerHTML = '';
-    const realmName = engineRef ? engineRef.getCurrentRealmName() : 'Weird World Hub';
-    const peers = [
-      { charId: state.charId, name: state.loggedName + ' (You)', loc: realmName },
-      { charId: 'hero', name: 'Kai (NPC)', loc: 'Weird World Hub' },
-      { charId: 'mike', name: 'Mike (NPC)', loc: 'E2 Main Street · La Oficina' },
-      { charId: 'glove', name: 'G Love (NPC)', loc: 'E2 Main Street · E2 Radio' },
-      { charId: 'rauru', name: 'Sage Rauru (NPC)', loc: 'Living Library' }
+    const mine = state.loggedName || 'You';
+    const online = window.WWMultiplayer?.people() || [];
+    const npcs = [
+      { charId: 'hero', name: 'Kai', loc: 'in Weird World Hub' },
+      { charId: 'mike', name: 'Mike', loc: 'in La Oficina' },
+      { charId: 'glove', name: 'G Love', loc: 'at E2 Radio' },
+      { charId: 'rauru', name: 'Sage Rauru', loc: 'in the Living Library' }
     ];
-    peers.push(...(window.WWMultiplayer?.people()||[]));
-    $('peopleBadge').textContent = String(1+(window.WWMultiplayer?.people().length||0));
-    peers.forEach(p => {
-      const row = document.createElement('div');
-      row.className = 'person-row';
-      const cv = document.createElement('canvas');
-      cv.width = 48; cv.height = 48;
-      E.drawAvatar(cv, p.charId);
-      const info = document.createElement('div');
-      const name=document.createElement("div"),loc=document.createElement("div");name.textContent=p.name;loc.className="person-loc";loc.textContent=p.loc;info.append(name,loc);
-      row.append(cv, info);
-      list.appendChild(row);
+    $('peopleBadge').textContent = String(1 + online.length);
+    // Only rebuild when who/where changed (so a tap never lands on a button that just got replaced).
+    const sig = [state.charId, mine, ...online.map(o => o.id + o.name + o.loc)].join('|');
+    if (!force && sig === peopleSig && list.childElementCount) return;
+    peopleSig = sig;
+    list.innerHTML = '';
+    const row = (p, kind) => {
+      const r = document.createElement('div'); r.className = 'person-row' + (kind === 'me' ? ' me' : '') + (kind === 'npc' ? ' npc' : '');
+      const cv = document.createElement('canvas'); cv.width = 48; cv.height = 48; E.drawAvatar(cv, p.charId);
+      const info = document.createElement('div'); info.className = 'person-info';
+      const name = document.createElement('div'); name.className = 'person-name'; name.textContent = kind === 'me' ? mine + ' (you)' : p.name.replace(/ \(Player\)$/, '');
+      const loc = document.createElement('div'); loc.className = 'person-loc';
+      loc.textContent = kind === 'me' ? whereText(engineRef ? engineRef.getCurrentRealmName() : '') : (kind === 'npc' ? p.loc : whereText(p.loc));
+      info.append(name, loc); r.append(cv, info);
+      return r;
+    };
+    list.appendChild(row({ charId: state.charId }, 'me'));
+    online.forEach(p => {
+      const r = row(p, 'peer');
+      if (window.WWMultiplayer?.teleportTo) {
+        const go = document.createElement('button'); go.type = 'button'; go.className = 'tp-btn'; go.innerHTML = '<span aria-hidden="true">&#10148;</span> Teleport';
+        const doTp = () => {
+          const res = WWMultiplayer.teleportTo(p.id);
+          if (res.ok) closePopovers();
+          else showBanner(res.reason === 'cooldown' ? 'HOLD ON' : 'CAN\'T TELEPORT', res.reason === 'cooldown' ? 'Teleport recharges in ' + Math.ceil(res.left / 1000) + 's' : 'That player just left.');
+        };
+        const cd = () => { const sec = Math.ceil(WWMultiplayer.tpCooldown() / 1000); go.disabled = sec > 0; go.innerHTML = sec > 0 ? 'Wait ' + sec + 's' : '<span aria-hidden="true">&#10148;</span> Teleport'; if (sec > 0 && go.isConnected) setTimeout(cd, 300); };
+        cd();
+        r.classList.add('can-tp'); r.addEventListener('click', doTp); r.append(go);
+      }
+      list.appendChild(r);
     });
+    if (!online.length) { const none = document.createElement('div'); none.className = 'people-empty'; none.textContent = 'Nobody else is online yet. Share your invite link (the Online button) to play together!'; list.appendChild(none); }
+    const h = document.createElement('div'); h.className = 'people-sub'; h.textContent = 'In town'; list.appendChild(h);
+    npcs.forEach(n => list.appendChild(row(n, 'npc')));
   }
 
   function openModal(title, renderFn) {
@@ -254,10 +277,10 @@ window.WWUI = (() => {
     renderPeople();
 
     // Detect touch device
-    if ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth < 1024) {
+    if ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth < 1024)) {
       document.body.classList.add('touch');
       const hint=$('starter').querySelector('.starter-hint');
-      hint.textContent='On mobile: left joystick moves · drag the world to look · JUMP to jump or climb · ACT to interact or ride. Map and chat are at the top right.';
+      hint.textContent='On mobile: left joystick moves · drag the world to look · pinch to zoom · JUMP to jump or climb · ACT to interact or ride. Map and chat are at the top right.';
     }
 
     $('moreCharsBtn').addEventListener('click', () => {
@@ -327,16 +350,37 @@ window.WWUI = (() => {
       const willOpen = p.hidden;
       closePopovers('people');
       p.hidden = !willOpen;
-      if (willOpen) renderPeople();
+      if (willOpen) renderPeople(true);
     });
+    setInterval(() => { if (!$('peoplePopover').hidden) renderPeople(); }, 700);
 
     $('btnMap').addEventListener('click', () => { A.sfx.click(); openMapModal(); });
 
+    // Fullscreen (desktop) and the phone "rotate" button: go fullscreen, try to lock landscape, otherwise ask the player to turn the phone.
+    const orient = screen.orientation;
+    const unlock = () => { try { orient && orient.unlock && orient.unlock(); } catch (e) {} };
+    async function landscapeFullscreen() {
+      let fs = !!document.fullscreenElement;
+      const el = document.documentElement;
+      if (!fs) { try { const rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) { await rq.call(el, { navigationUI: 'hide' }); fs = true; } } catch (e) {} }
+      let locked = false;
+      if (orient && orient.lock) { try { await orient.lock('landscape'); locked = true; } catch (e) {} }
+      const portrait = window.innerHeight > window.innerWidth;
+      if (locked) showBanner('LANDSCAPE', 'Fullscreen on. Tap again to exit.');
+      else if (portrait || !fs) showBanner('TURN YOUR PHONE', fs ? 'Rotate sideways for a wider view.' : 'Rotate sideways for a wider view. On iPhone: Share, then Add to Home Screen for fullscreen.');
+      else showBanner('FULLSCREEN', 'Tap again to exit.');
+    }
     $('btnFull').addEventListener('click', () => {
       A.sfx.click();
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-      else document.exitFullscreen?.();
+      else { document.exitFullscreen?.(); unlock(); }
     });
+    $('btnRotate').addEventListener('click', () => {
+      A.sfx.click();
+      if (document.fullscreenElement) { document.exitFullscreen?.(); unlock(); showBanner('FULLSCREEN OFF', 'Back to normal view.'); }
+      else landscapeFullscreen();
+    });
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) unlock(); window.dispatchEvent(new Event('resize')); });
 
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => { $(btn.dataset.close).hidden = true; });
