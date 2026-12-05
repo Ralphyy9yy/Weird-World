@@ -115,10 +115,10 @@
   // Render real 3D characters into the selection cards with a single shared renderer.
   let portraitRenderer;
   E.drawCharacterPortrait = (canvas,id) => {
-    if(!portraitRenderer) {portraitRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});portraitRenderer.setSize(192,224);portraitRenderer.outputEncoding=THREE.sRGBEncoding;}
+    if(!portraitRenderer) {portraitRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});portraitRenderer.setSize(256,320);portraitRenderer.outputEncoding=THREE.sRGBEncoding;}
     const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x788361,.8));const sun=new THREE.DirectionalLight(0xffe7ba,1.05);sun.position.set(-3,5,6);scene.add(sun);
     const char=E.createCharacter(id);char.rotation.y=-.28;scene.add(char);
-    const cam=new THREE.PerspectiveCamera(30,192/224,.1,30);cam.position.set(0,1.5,5.5);cam.lookAt(0,1.1,0);portraitRenderer.render(scene,cam);
+    const cam=new THREE.PerspectiveCamera(30,256/320,.1,30);cam.position.set(0,1.45,5.3);cam.lookAt(0,1.05,0);portraitRenderer.render(scene,cam);
     canvas.getContext('2d').drawImage(portraitRenderer.domElement,0,0,canvas.width,canvas.height);
     char.traverse(o=>{if(o.geometry)o.geometry.dispose();});
   };

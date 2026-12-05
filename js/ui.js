@@ -73,8 +73,8 @@ window.WWUI = (() => {
       btn.dataset.char = c.id;
 
       const cv = document.createElement('canvas');
-      cv.width = 96;
-      cv.height = 112;
+      cv.width = 256;
+      cv.height = 320;
       E.drawCharacterPortrait(cv, c.id);
 
       const lbl = document.createElement('span');
