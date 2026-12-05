@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --ui: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --hg: rgba(34, 52, 46, 0.72);
   --hg2: rgba(20, 34, 48, 0.88);
@@ -884,7 +884,7 @@ body:has(#modalBackdrop:not([hidden])) #welcomeGuide,body:has(#chatModal:not([hi
 #stick{touch-action:none}
 canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-.touch #prompt kbd{display:none}.touch #prompt::before{content:'ACT ▶';font:900 11px var(--ui);background:#ffd45c;color:#30422b;border-radius:6px;padding:3px 6px;margin-right:8px}
+.touch #prompt kbd{display:none}.touch #prompt::before{content:'ACT â–¶';font:900 11px var(--ui);background:#ffd45c;color:#30422b;border-radius:6px;padding:3px 6px;margin-right:8px}
 .touch #starterMissionHUD{left:max(16px,env(safe-area-inset-left));bottom:calc(146px + env(safe-area-inset-bottom));max-width:210px;font-size:11px;line-height:1.35;padding:6px 10px;box-sizing:border-box}
 @media(max-height:480px){.touch #starterMissionHUD{display:none!important}}
 /* Full island chart, with destination labels sitting directly over the world. */
@@ -990,4 +990,39 @@ canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .titleOn .char-grid-more{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));max-width:820px}
 @media(max-width:950px){.titleOn .starter-content{max-width:790px}.titleOn .char-grid{gap:9px}.titleOn .who{height:260px;padding:8px 7px 11px}.titleOn .who canvas{height:187px}}
 @media(max-width:650px){.titleOn #starter{justify-content:center;padding:76px 12px 58px}.titleOn .starter-content{width:100%;max-width:460px;gap:8px}.titleOn .char-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.titleOn .who{height:184px;padding:7px 5px 9px;border-radius:10px}.titleOn .who canvas{height:124px}.titleOn .who>span:not(.subtag):not(.selmark){font-size:11px;letter-spacing:.08em}.titleOn .who .subtag{font-size:10px}.titleOn .who .selmark,.titleOn .who.sel .selmark{top:7px;right:6px;padding:4px 5px;font-size:7px}.titleOn .char-grid-more{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}}
-@media(max-height:650px) and (min-width:651px){.titleOn #starter{padding-top:55px;padding-bottom:40px}.titleOn .starter-content{gap:6px}.titleOn .who{height:218px}.titleOn .who canvas{height:151px}}
+@media(max-height:650px) and (min-width:651px){.titleOn #starter{padding-top:55px;padding-bottom:40px}.titleOn .starter-content{gap:6px}.titleOn .who{height:218px}.titleOn .who canvas{height:151px}}/* Return start-screen character cards to compact default sizing while keeping labels legible. */
+.titleOn .starter-content{width:min(100%,850px);max-width:850px;gap:8px}
+.titleOn .char-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(100%,700px)}
+.titleOn .who{height:166px;padding:5px 6px 7px;border-radius:10px}
+.titleOn .who canvas{height:111px}
+.titleOn .who>span:not(.subtag):not(.selmark){font-size:12px;letter-spacing:.08em}
+.titleOn .who .subtag{font-size:10px;line-height:1.2}
+.titleOn .who .selmark,.titleOn .who.sel .selmark{top:6px;right:6px;padding:4px 5px;font-size:7px}
+.titleOn .char-grid-more{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));max-width:700px}
+@media(max-width:950px){.titleOn .starter-content{max-width:730px}.titleOn .char-grid{gap:7px;width:min(100%,680px)}.titleOn .who{height:154px;padding:4px 5px 6px}.titleOn .who canvas{height:101px}}
+@media(max-width:650px){.titleOn #starter{justify-content:center;padding:76px 12px 58px}.titleOn .starter-content{width:100%;max-width:430px;gap:7px}.titleOn .char-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%}.titleOn .who{height:145px;padding:5px 4px 6px}.titleOn .who canvas{height:94px}.titleOn .who>span:not(.subtag):not(.selmark){font-size:10px;letter-spacing:.05em}.titleOn .who .subtag{font-size:9px}.titleOn .char-grid-more{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}}
+@media(max-height:650px) and (min-width:651px){.titleOn #starter{padding-top:55px;padding-bottom:40px}.titleOn .starter-content{gap:5px}.titleOn .who{height:132px}.titleOn .who canvas{height:82px}}
+/* Compact full-body character lineup styled after the five reference figures. */
+.titleOn .starter-content{width:min(100%,850px);max-width:850px;gap:8px}
+.titleOn .char-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(100%,700px);align-items:stretch}
+.titleOn .who{position:relative;box-sizing:border-box;width:100%;height:166px;min-width:0;padding:5px 6px 7px;gap:2px;overflow:hidden;border:1px solid #d4dbe0;border-radius:10px;background:#fff;color:#172b3f;box-shadow:0 5px 15px rgba(7,19,35,.22);backdrop-filter:none;transform:none}
+.titleOn .who:hover{transform:translateY(-2px);border-color:#d5b04b}
+.titleOn .who.sel{border:2px solid #d3a63c;background:#fff;box-shadow:0 0 0 2px rgba(235,196,91,.3),0 6px 17px rgba(7,19,35,.24);transform:none}
+.titleOn .who canvas{display:block;width:100%;height:111px;max-width:100%;background:#f5f4ef;border-radius:6px;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 3px 3px rgba(56,43,25,.14))}
+.titleOn .who>span:not(.subtag):not(.selmark){margin-top:auto;color:#8f6827;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;line-height:1.2;white-space:nowrap}
+.titleOn .who .subtag{margin-top:1px;color:#78828b;font-size:10px;font-weight:600;letter-spacing:0;line-height:1.2;white-space:nowrap}
+.titleOn .who .selmark,.titleOn .who.sel .selmark{position:absolute;top:6px;right:6px;z-index:2;display:block;width:auto;height:auto;padding:4px 5px;border-radius:5px;background:#f5e6b6;color:#957127;font-size:7px;font-weight:900;letter-spacing:.1em;line-height:1;text-transform:uppercase;visibility:hidden}
+.titleOn .who.sel .selmark{visibility:visible}
+.titleOn .char-grid-more{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));max-width:700px}
+@media(max-width:950px){.titleOn .starter-content{max-width:730px}.titleOn .char-grid{gap:7px;width:min(100%,680px)}.titleOn .who{height:154px;padding:4px 5px 6px}.titleOn .who canvas{height:101px}}
+@media(max-width:650px){.titleOn #starter{justify-content:center;padding:76px 12px 58px}.titleOn .starter-content{width:100%;max-width:430px;gap:7px}.titleOn .char-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%}.titleOn .who{height:145px;padding:5px 4px 6px}.titleOn .who canvas{height:94px}.titleOn .who>span:not(.subtag):not(.selmark){font-size:10px;letter-spacing:.05em}.titleOn .who .subtag{font-size:9px}.titleOn .char-grid-more{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}}
+@media(max-height:650px) and (min-width:651px){.titleOn #starter{padding-top:55px;padding-bottom:40px}.titleOn .starter-content{gap:5px}.titleOn .who{height:132px}.titleOn .who canvas{height:82px}}
+/* Cropped supplied portraits fill the art area; live captions and selection remain in the UI. */
+.titleOn .who.has-portrait-file{isolation:isolate;overflow:hidden}
+.titleOn .who.has-portrait-file .who-portrait{position:absolute;top:3px;left:3px;z-index:0;display:block;width:calc(100% - 6px);height:124px;object-fit:contain;object-position:center 50%;border-radius:7px;background:#fff;pointer-events:none}
+/* Raj's source portrait has extra blank space on the left; shift only the artwork into the card center. */
+.titleOn .who[data-char="raj"].has-portrait-file .who-portrait{transform:translateX(-8.5%)}
+.titleOn .who.has-portrait-file .selmark{z-index:2;top:6px;right:6px}
+@media(max-width:950px){.titleOn .who.has-portrait-file .who-portrait{height:113px}}
+@media(max-width:650px){.titleOn .who.has-portrait-file .who-portrait{height:106px}}
+@media(max-height:650px) and (min-width:651px){.titleOn .who.has-portrait-file .who-portrait{height:94px}}

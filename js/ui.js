@@ -77,6 +77,23 @@ window.WWUI = (() => {
       cv.height = 320;
       E.drawCharacterPortrait(cv, c.id);
 
+      // Use the cropped supplied portrait art when present; retain the live 3D portrait if a file is missing.
+      const portraitFile = { dave: 'dave-portrait.png', ralph: 'ralph-portrait.png', harsh: 'harsh-portrait.png', raj: 'raj-portrait.png', erm: 'erm-portrait.png' }[c.id];
+      if (portraitFile) {
+        const image = document.createElement('img');
+        image.className = 'who-portrait';
+        image.alt = `${c.name} — ${c.tag}`;
+        image.loading = 'eager';
+        image.decoding = 'async';
+        image.src = `assets/characters/${portraitFile}`;
+        image.addEventListener('load', () => {
+          btn.classList.add('has-portrait-file');
+          cv.style.visibility = 'hidden';
+        }, { once: true });
+        image.addEventListener('error', () => image.remove(), { once: true });
+        btn.appendChild(image);
+      }
+
       const lbl = document.createElement('span');
       lbl.textContent = c.name;
 
