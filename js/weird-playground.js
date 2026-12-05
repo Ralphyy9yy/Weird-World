@@ -4,10 +4,16 @@
  const names={hub:'Dragon Skylands',town:'Village Plaza',toast:'Toast Valley',library:'Living Library',sea:'Umbrella Sea',gravity:'Gravity Flip Town',space:'Space Laundromat',storm:'Storm Orchard'};for(const d of W.DISTRICTS.filter(d=>!d.imported))d.name=names[d.id]||d.name;
  function sculpt(parts){const group=new THREE.Group(),batches=new Map(),dummy=new THREE.Object3D();for(const p of parts){if(!batches.has(p[0]))batches.set(p[0],[]);batches.get(p[0]).push(p);}for(const [color,items]of batches){const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),E.mat(color,{rough:.85,metal:0}),items.length);items.forEach(([c,x,y,z,w,h,d],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);}return group;}
  function addCozyArcade(w){
-  const x=10,z=-13,room=new THREE.Group(),parts=[],dropMeshes=[];
+  const x=23.5,z=-13,room=new THREE.Group(),parts=[],dropMeshes=[];
   room.name="Courier's Cozy Arcade";room.position.set(x,0,z);
   const part=(color,px,py,pz,width,height,depth)=>parts.push([color,px,py,pz,width,height,depth]);
   const box=(...args)=>{const mesh=E.box(...args);room.add(mesh);return mesh;};
+  const annex=new THREE.Group();annex.position.set(31.5,0,z);
+  annex.add(E.box(9.2,7.6,27,'#78716c',0,-4.2,0));
+  annex.add(E.box(9.2,.45,27,'#4ade80',0,-.205,0));
+  w.group.add(annex);w.chunks.push({group:annex,x:31.5,z,moving:[]});
+  w.colliders.push({x:31.5,z,hw:4.6,hd:13.5,topY:.02});
+  w.group.add(E.box(24,.12,2.4,'#cbd5e1',12,.06,-7));
   box(15.8,.28,14.4,'#604536',0,.14,0);
   w.colliders.push({x,z,hw:7.9,hd:7.2,topY:.36});
   w.solids||=[];
