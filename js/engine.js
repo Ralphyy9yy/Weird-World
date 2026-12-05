@@ -812,7 +812,6 @@
   }
   function frame(rawDt, t, draw) {
     const dt = Math.min(0.05, rawDt);
-    window.WWOnboarding?.update(player,dt);
     // Keep the atlas responsive on laptops and prevent flight drifting while planning.
     if(!document.getElementById('modalBackdrop').hidden&&(document.getElementById('modalBox').classList.contains('atlas-modal')||document.getElementById('modalBox').classList.contains('place-modal')||document.getElementById('modalBox').classList.contains('adventure-modal')||document.getElementById('modalBox').classList.contains('collection-modal'))){A.updateEngine(false,0);A.updateWind(false,0);acc=0;return;}
     if(currentRealm?.updateImported)currentRealm.updateImported(dt,t,player);
@@ -1080,7 +1079,6 @@
   switchRealm('hub');
   UI.init(engineApi);
   WWMultiplayer.init(engineApi,scene);
-  WWOnboarding.init(engineApi);
   WWMissions.init(engineApi);
   const flightModeButton=document.createElement('button');flightModeButton.id='flightMode';flightModeButton.type='button';flightModeButton.className='place-action';flightModeButton.hidden=true;flightModeButton.title='Level: auto-level + hover assistance. Acro: expert flips and rolls. X switches modes.';flightModeButton.onclick=()=>WWFlight.toggle();document.getElementById('hudTools').append(flightModeButton);
   document.getElementById('journeyHUD').addEventListener('click',()=>UI.openMapModal());

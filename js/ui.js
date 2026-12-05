@@ -296,7 +296,6 @@ window.WWUI = (() => {
       A.startMusic(engineRef.getCurrentTrack());
       A.sfx.portal();
       engineRef.enterPlay();
-      window.WWOnboarding?.start();
       document.getElementById('introVideo').pause();
       document.body.classList.remove('titleOn');
       $('hudL').hidden=false;$('hudR').hidden=false;
