@@ -592,7 +592,7 @@
       // A small coordinated bank makes A/D turns feel natural in beginner mode.
       if(WWFlight.settings.mode==='level'&&!input.roll)input.roll=input.yaw*.3;
       flightState=WWFlight.step(player.mount,player,input,dt);
-      const pill=document.getElementById('modePill');pill.hidden=false;if(isTouchDevice){pill.textContent='Flight '+WWFlight.settings.mode.toUpperCase()+' | '+Math.round(Math.hypot(player.vx,player.vy,player.vz)*3.6)+' km/h | Stick steers | '+(bike?'JUMP lands | UP / DOWN':'JUMP climbs | DOWN descends');return flightState;}pill.textContent='Flight '+WWFlight.settings.mode.toUpperCase()+' | '+Math.round(Math.hypot(player.vx,player.vy,player.vz)*3.6)+' km/h | W/S tilt | A/D turn | '+(bike?'Q climb / C descend | Space land | B boost':'Space climb / C descend | Shift boost')+' | Arrows pitch / roll | Alt precision | X mode';
+      document.getElementById('modePill').hidden=true;
       return flightState;
     };
     if(flyingRide){
