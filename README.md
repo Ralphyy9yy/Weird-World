@@ -84,6 +84,8 @@ The main map lists only the eight Weird World places, with Play buttons for thei
 
 The eight Weird World places now share consistent names across the map, world HUD and adventure journal. Eight activities cover dragon flight, buttered toast, floating books, gravity letters, the storm cloud, a wooden clothespin, a rideable chicken-leg house and umbrella boating. Toast, cloud and clothespin use W acceleration, S braking, A/D steering and Space/C for smooth climb/descent; releasing movement stops them in a hover. The objective shows distance and the next-goal direction/altitude instead of an unrelated visitor-sign waypoint.
 
+Dragon Skylands now has the Courier's Cozy Arcade: a walk-in diorama with four voxel cabinets, a parcel counter, a rain-streaked city window and a builder NPC.
+
 New voxel bread/crust/butter, layered storm clouds, a jawed clothespin, tiled house roofs, rooftop pilot deck, toaster trim, preserve lid, library smile and washing-machine bezel add detail using instancing. Solid bounds stop walking through the major toaster, jar, bookcase, washing machine and castle buildings. The lagoon has submerged terrain, visible water, boat buoyancy and dismount-to-swim behavior. Floating-book recovery returns you to the last completed platform without resetting progress. The supplied original Blocky World HTML remains untouched.
 
 ## Starting scene and control fixes
