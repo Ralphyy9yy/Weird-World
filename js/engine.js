@@ -211,6 +211,8 @@
   function toggleGravityFlip() {
     player.gravityDir *= -1;
     player.onGround=false;
+    parachute.reset();
+    player.gravityCooldown = 2.5;
     A.sfx.gravity();
     player.vy = -player.gravityDir * 8;
     UI.completeMission('flip_gravity');
@@ -673,6 +675,8 @@
       const water=currentRealm.waterHeight?.(player.x,player.z);
       if(water!=null){const ledge=WWShore.find({x:player.x,y:player.y,z:player.z,dx:moveX,dz:moveZ,water,ground:getGroundY,clear:(x,z,y)=>!currentRealm.nativeBlocked?.(x,z,y)&&!currentRealm.solids.some(s=>Math.abs(x-s.x)<s.hw+.35&&Math.abs(z-s.z)<s.hd+.35&&y<s.top&&y+1.8>s.bottom)});if(ledge){Object.assign(player,ledge,{vy:0,swimming:false,onGround:true});A.sfx.land();}}
     }
+    if (player.gravityCooldown > 0) player.gravityCooldown = Math.max(0, player.gravityCooldown - dt);
+    player.noParachute = realmId === 'gravity' || player.gravityCooldown > 0;
     parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
     // ---------- Collision with walls, buildings and props (walking and every ride) ----------
     // The body is 1-2 circles (front/back of a vehicle) pushed out of every box it overlaps, in small sub-steps. That means:
