@@ -879,6 +879,9 @@ body:has(#modalBackdrop:not([hidden])) #welcomeGuide,body:has(#chatModal:not([hi
 .touch #bUp[hidden],.touch #bDown[hidden]{display:none}
 .touch #bDown{bottom:calc(180px + env(safe-area-inset-bottom))}
 .touch #bUp{bottom:calc(244px + env(safe-area-inset-bottom))}
+#bGlide{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(308px + env(safe-area-inset-bottom));z-index:14;border:0;border-radius:24px;padding:12px 16px;background:#f8cf73;color:#244c46;font:900 12px var(--ui);box-shadow:0 4px 0 #bc8c35;touch-action:manipulation;display:none}
+.touch #bGlide{display:block}
+.touch #bGlide[hidden]{display:none}
 #bAct,#bJump,#bUp,#bDown,#stick{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 #bAct:active,#bJump:active,#bUp:active,#bDown:active,#bJump.pressed,#bUp.pressed,#bDown.pressed{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.25);filter:brightness(1.1)}
 #stick{touch-action:none}
@@ -898,10 +901,10 @@ canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .storybook-map-title span{display:none}
 .storybook-map-title .wave{display:block;width:clamp(40px,6vw,90px);height:10px;opacity:.9;
  background:linear-gradient(#5fd0d8,#5fd0d8) 0 50%/62% 3px no-repeat,linear-gradient(#5fd0d8,#5fd0d8) 100% 20%/42% 3px no-repeat,linear-gradient(#5fd0d8,#5fd0d8) 70% 85%/40% 3px no-repeat}
-.storybook-atlas .atlas-pin.map-marker{width:30px;height:30px;border:3px solid #eef2dc;background:#1f5646;box-shadow:0 2px 0 #06384690}
+.storybook-atlas .atlas-pin.map-marker{width:16px;height:16px;border:2px solid #eef2dc;background:#1f5646;box-shadow:0 2px 0 #06384690}
 .storybook-atlas .atlas-pin.selected{background:#ffd452;border-color:#fff3b3}
-.storybook-atlas .atlas-pin span{height:27px;border:1px solid #2f7a6d;background:#0b3f4ef2;color:#fff;font:800 13px/15px var(--ui);border-radius:8px}
-.storybook-atlas .atlas-you{background:#fcc93b;border:2px solid #fff3b8;color:#2d3a24;font:900 13px var(--ui);padding:5px 12px;border-radius:14px;box-shadow:0 0 0 3px #fcc93b55!important}
+.storybook-atlas .atlas-pin span{height:24px;border:1px solid #2f7a6d;background:#0b3f4ef2;color:#fff;font:800 12px/14px var(--ui);border-radius:8px;padding:4px 8px}
+.storybook-atlas .atlas-you{background:#fcc93b;border:2px solid #fff3b8;color:#2d3a24;font:900 11px var(--ui);padding:3px 9px;border-radius:12px;box-shadow:0 0 0 3px #fcc93b55!important}
 .storybook-atlas .atlas-you:after{display:none}
 .storybook-atlas .atlas-tools{background:#f3f2e6;border-radius:14px}
 .storybook-atlas .atlas-tools button{background:#f3f2e6;color:#1b4a52;font-weight:800}
@@ -1026,3 +1029,8 @@ canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(max-width:950px){.titleOn .who.has-portrait-file .who-portrait{height:113px}}
 @media(max-width:650px){.titleOn .who.has-portrait-file .who-portrait{height:106px}}
 @media(max-height:650px) and (min-width:651px){.titleOn .who.has-portrait-file .who-portrait{height:94px}}
+
+/* Match the E2 World chat sheet: compact frosted glass at the bottom, above touch controls. */
+.chat-card{top:auto;bottom:calc(96px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 16px));max-height:min(380px,54vh);overflow:hidden;padding:12px 14px;background:rgba(248,250,248,.92);border:1px solid rgba(255,255,255,.7);border-radius:24px;backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 18px 50px rgba(23,43,28,.35);gap:8px}
+.chat-header{font-size:17px;padding:2px 4px}.chat-messages{max-height:26vh;gap:9px}.chat-msg canvas{width:34px;height:34px}.chat-bubble{padding:8px 12px;border:1px solid rgba(30,40,30,.05);border-radius:16px}.chat-meta{font-size:12px}.chat-text{font-size:15px;line-height:1.4}.chat-input-row{margin:5px 2px 2px;padding:0;background:transparent;box-shadow:none;gap:8px}.chat-input-row input{border:1px solid rgba(30,40,30,.08);border-radius:999px;background:#fff;padding:11px 16px;font-size:15px;box-shadow:0 1px 4px rgba(23,43,28,.08)}.chat-send-btn{width:44px;height:44px;flex:none}
+@media(max-width:650px){.chat-card{bottom:calc(96px + env(safe-area-inset-bottom,0px));padding:9px 10px;border-radius:20px}.chat-text{font-size:14px}.chat-input-row input{font-size:14px}}
