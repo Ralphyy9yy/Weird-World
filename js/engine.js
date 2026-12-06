@@ -994,11 +994,17 @@
       });
       currentRealm.collectibles.forEach(col => {
         if (col.collected) return;
+        const cKey = col._key || (col._key = Math.round(col.x) + ',' + Math.round(col.y) + ',' + Math.round(col.z));
+        if (!col._checkedSave) {
+          col._checkedSave = true;
+          if (UI.isCrystalCollected?.(cKey)) { col.collected = true; col.mesh.visible = false; return; }
+        }
         col.mesh.rotation.y += dt * 2.2;
         col.mesh.position.y = col.y + Math.sin(t * 3 + col.x) * 0.22;
         if (Math.hypot(player.x - col.x, player.z - col.z) < 1.8 && Math.abs(player.y - col.y) < 2.2) {
           col.collected = true;
           col.mesh.visible = false;
+          UI.markCrystalCollected?.(cKey);
           UI.addWallet(col.value, 'Collected Sky Crystal!');
         }
       });

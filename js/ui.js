@@ -8,6 +8,7 @@ window.WWUI = (() => {
     loggedName: 'Dave',
     wallet: 1359,
     visitedRealms: new Set(['hub']),
+    collectedCrystals: new Set(),
     inventory: [
       { icon: '🏍️', name: 'Cyan Hoverbike Pass', desc: 'Ride the glowing voxel hoverbike' },
       { icon: '🐉', name: 'Sky Dragon Whistle', desc: 'Mount & fly voxel dragons' },
@@ -43,10 +44,11 @@ window.WWUI = (() => {
       if(saved.places&&typeof saved.places==='object')Object.assign(state.places,saved.places);
       if(Array.isArray(saved.inventory))state.inventory=saved.inventory.filter(i=>i&&typeof i.name==='string'&&typeof i.desc==='string').slice(0,50);
       if(Array.isArray(saved.visited))state.visitedRealms=new Set(saved.visited);
+      if(Array.isArray(saved.crystals))state.collectedCrystals=new Set(saved.crystals);
       state.missions.forEach(m=>{m.done=Array.isArray(saved.completed)&&saved.completed.includes(m.id);});
     }
   } catch (_) {}
-  function saveProgress() {try {localStorage.setItem('weird-world-save',JSON.stringify({charId:state.charId,loggedName:state.loggedName,wallet:state.wallet,inventory:state.inventory,places:state.places,visited:[...state.visitedRealms],completed:state.missions.filter(m=>m.done).map(m=>m.id)}));}catch(_) {}}
+  function saveProgress() {try {localStorage.setItem('weird-world-save',JSON.stringify({charId:state.charId,loggedName:state.loggedName,wallet:state.wallet,inventory:state.inventory,places:state.places,visited:[...state.visitedRealms],crystals:[...state.collectedCrystals],completed:state.missions.filter(m=>m.done).map(m=>m.id)}));}catch(_) {}}
   function refreshAvatars() {
     saveProgress();
     E.drawAvatar($('hudAvatarCv'), state.charId);
@@ -472,6 +474,8 @@ window.WWUI = (() => {
     openMapModal,
     openWalletModal,
     openMissionsModal,
+    isCrystalCollected: (k) => state.collectedCrystals.has(k),
+    markCrystalCollected: (k) => { state.collectedCrystals.add(k); saveProgress(); },
     isModalOpen: () => !$('profilePopover').hidden || !$('peoplePopover').hidden || !$('modalBackdrop').hidden || !$('chatModal').hidden || document.body.classList.contains('titleOn')
   };
 })();
