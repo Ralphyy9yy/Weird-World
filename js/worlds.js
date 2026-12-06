@@ -625,8 +625,9 @@ window.WWWorlds = (() => {
       topBtn.add(E.box(3.2, 1.2, 3.2, '#facc15', 0, 0.6, 0));
       topBtn.add(E.box(2.2, 0.7, 2.2, '#ef4444', 0, 1.45, 0, { emissive: '#dc2626', ei: 1.4 }));
       skyTown.add(topBtn);
+      (group.userData.solids ||= []).push({ x: 0, z: 0, hw: 1.6, hd: 1.6, bottom: 18.7, top: 20.5 });
       interactables.push({
-        mesh: topBtn, x: 0, y: 19.5, z: 0, r: 3.6,
+        mesh: topBtn, x: 0, y: 19.5, z: 0, r: 3.8,
         label: 'Press GRAVITY FLIP! (Return)',
         onUse: (eng) => eng.toggleGravityFlip()
       });
@@ -652,8 +653,10 @@ window.WWWorlds = (() => {
       btnPed.add(redBtn);
       btnPed.position.set(0, 0, 0);
       group.add(btnPed);
+      (group.userData.solids ||= []).push({ x: 0, z: 0, hw: 1.6, hd: 1.6, bottom: 0, top: 1.8 });
+      colliders.push({ x: 0, z: 0, hw: 1.6, hd: 1.6, topY: 1.8 });
       interactables.push({
-        mesh: btnPed, x: 0, y: 0, z: 0, r: 3.4,
+        mesh: btnPed, x: 0, y: 0, z: 0, r: 3.8,
         label: 'Press GRAVITY FLIP!',
         onUse: (eng) => eng.toggleGravityFlip()
       });
