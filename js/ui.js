@@ -37,7 +37,8 @@ window.WWUI = (() => {
   try {
     const saved=JSON.parse(localStorage.getItem('weird-world-save') || 'null');
     if(saved) {
-      if(E.CAST[saved.charId]){state.charId=saved.charId;state.loggedName=E.CAST[saved.charId].name;}
+      if(E.CAST[saved.charId]){state.charId=saved.charId;state.loggedName=(typeof saved.loggedName==='string'&&saved.loggedName.trim())?saved.loggedName.trim():E.CAST[saved.charId].name;}
+      else if(typeof saved.loggedName==='string'&&saved.loggedName.trim()){state.loggedName=saved.loggedName.trim();}
       if(Number.isFinite(saved.wallet))state.wallet=saved.wallet;
       if(saved.places&&typeof saved.places==='object')Object.assign(state.places,saved.places);
       if(Array.isArray(saved.inventory))state.inventory=saved.inventory.filter(i=>i&&typeof i.name==='string'&&typeof i.desc==='string').slice(0,50);
@@ -45,15 +46,16 @@ window.WWUI = (() => {
       state.missions.forEach(m=>{m.done=Array.isArray(saved.completed)&&saved.completed.includes(m.id);});
     }
   } catch (_) {}
-  function saveProgress() {try {localStorage.setItem('weird-world-save',JSON.stringify({charId:state.charId,wallet:state.wallet,inventory:state.inventory,places:state.places,visited:[...state.visitedRealms],completed:state.missions.filter(m=>m.done).map(m=>m.id)}));}catch(_) {}}
+  function saveProgress() {try {localStorage.setItem('weird-world-save',JSON.stringify({charId:state.charId,loggedName:state.loggedName,wallet:state.wallet,inventory:state.inventory,places:state.places,visited:[...state.visitedRealms],completed:state.missions.filter(m=>m.done).map(m=>m.id)}));}catch(_) {}}
   function refreshAvatars() {
     saveProgress();
     E.drawAvatar($('hudAvatarCv'), state.charId);
     E.drawAvatar($('profAvatarCv'), state.charId);
     const c = E.CAST[state.charId] || E.CAST.dave;
-    $('profName').textContent = c.name;
-    $('profSub').textContent = `Playing as ${c.name} · logged in as ${state.loggedName}`;
-    $('loggedLabel').textContent = `Logged in as ${state.loggedName}.`;
+    const displayName = (state.loggedName && state.loggedName.trim()) || c.name;
+    $('profName').textContent = displayName;
+    $('profSub').textContent = `Playing as ${c.name} · logged in as ${displayName}`;
+    $('loggedLabel').textContent = `Logged in as ${displayName}.`;
     $('profWalletLbl').textContent = `Wallet ₱${state.wallet.toLocaleString()}`;
     $('walletHud').textContent = `₱${state.wallet.toLocaleString()}`;
     const places=window.WWWorlds.DISTRICTS.filter(d=>d.id!=='blocky');
@@ -204,22 +206,7 @@ window.WWUI = (() => {
   }
 
   function openMapModal() {
-    closePopovers();
-    $('modalTitle').textContent = 'Weird World - Games & places';
-    const body = $('modalBody');
-    window.WWMap?.dispose();
-    $('modalBox').classList.remove('atlas-modal','place-modal','adventure-modal','collection-modal','collection-player','blocky-atlas-modal');
-    body.innerHTML = '<p class="place-purpose">Loading the world map…</p>';
-    $('modalBackdrop').hidden = false;
-    requestAnimationFrame(() => {
-      if ($('modalBackdrop').hidden) return;
-      try {
-        window.WWMap.mount(body, engineRef);
-      } catch (error) {
-        console.error('Could not render the world map:', error);
-        body.innerHTML = '<div class="place-purpose">The map could not render here. Close this panel and try again. If it keeps happening, reload the game.</div>';
-      }
-    });
+    openModal('Weird World - Games & places',body=>WWMap.mount(body,engineRef));
   }
 
   function openMissionsModal() {
@@ -282,18 +269,8 @@ window.WWUI = (() => {
     dialogCb = onDone || null;
     $('dName').textContent = name;
     E.drawAvatar($('dFace'), charId);
-    $('dFace').dataset.charId = charId;
     $('dText').textContent = dialogQueue.shift() || '';
-    addNpcChat(charId, name, $('dText').textContent);
     $('dialog').hidden = false;
-  }
-
-  function addNpcChat(charId, name, text) {
-    if (!text) return;
-    const now = new Date();
-    state.chat.push({charId, name, time:String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'), text});
-    state.chat = state.chat.slice(-100);
-    renderChat();
   }
 
   function advanceDialog() {
@@ -301,7 +278,6 @@ window.WWUI = (() => {
     A.sfx.click();
     if (dialogQueue.length > 0) {
       $('dText').textContent = dialogQueue.shift();
-      addNpcChat($('dFace').dataset.charId || 'dave', $('dName').textContent, $('dText').textContent);
     } else {
       $('dialog').hidden = true;
       if (dialogCb) dialogCb();
@@ -386,7 +362,7 @@ window.WWUI = (() => {
     });
     setInterval(() => { if (!$('peoplePopover').hidden) renderPeople(); }, 700);
 
-    $('btnMap').addEventListener('click', () => { try { A.sfx.click(); } catch {} openMapModal(); });
+    $('btnMap').addEventListener('click', () => { A.sfx.click(); openMapModal(); });
 
     // Fullscreen (desktop) and the phone "rotate" button: go fullscreen, try to lock landscape, otherwise ask the player to turn the phone.
     const orient = screen.orientation;
@@ -435,8 +411,37 @@ window.WWUI = (() => {
 
     $('profEditBtn').addEventListener('click', () => {
       A.sfx.click();
-      $('profilePopover').hidden = true;
-      document.body.classList.add('titleOn');
+      openModal('Edit Your Name', (body) => {
+        const form = document.createElement('form');
+        form.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
+        const lbl = document.createElement('label');
+        lbl.textContent = 'Display Name';
+        lbl.style.cssText = 'font-weight:800;font-size:14px;color:#334155;';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 24;
+        inp.value = state.loggedName || (E.CAST[state.charId] || E.CAST.dave).name;
+        inp.placeholder = 'Enter your name...';
+        inp.style.cssText = 'padding:12px 14px;border-radius:12px;border:2px solid #cbd5e1;font:700 16px var(--ui);color:#0f172a;outline:none;';
+        const btn = document.createElement('button');
+        btn.type = 'submit';
+        btn.textContent = 'Save Name';
+        btn.style.cssText = 'padding:12px 18px;border-radius:12px;border:0;background:#2563eb;color:#fff;font:800 15px var(--ui);cursor:pointer;';
+        form.append(lbl, inp, btn);
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const next = inp.value.trim().slice(0, 24);
+          if (!next) return;
+          state.loggedName = next;
+          refreshAvatars();
+          renderPeople();
+          $('modalBackdrop').hidden = true;
+          A.sfx.reward();
+          showBanner('NAME UPDATED', `You are now ${next}`);
+        });
+        body.appendChild(form);
+        setTimeout(() => { inp.focus(); inp.select(); }, 40);
+      });
     });
 
     $('rowWallet').addEventListener('click', () => { A.sfx.click(); openWalletModal(); });

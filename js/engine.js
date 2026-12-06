@@ -329,20 +329,22 @@
     }
 
     let bestDist = 3.8;
-    // Check vehicles & dragons
+    // Check vehicles & dragons (boats get wider reach so players can board from docks, shore, or water)
     for (const v of currentRealm.vehicles) {
-      const dist = Math.hypot(player.x - v.x, player.z - v.z, player.y-v.y);
-      if (dist < bestDist) {
-        bestDist = dist;
+      const horiz = Math.hypot(player.x - v.x, player.z - v.z);
+      const vert = Math.abs(player.y - v.y);
+      const maxReach = Math.max(3.8, v.isBoat ? 6.2 : 0, v.native?.reach ? v.native.reach * (v.zone?.d?.scale || 1) : 0);
+      if (horiz < maxReach && vert < 3.6 && horiz < bestDist + (v.isBoat ? 2.4 : 0)) {
+        bestDist = horiz;
         activePrompt = {
-          label: 'Ride ' + (v.mesh.userData.displayName||(v.type.charAt(0).toUpperCase()+v.type.slice(1))),
+          label: (v.isBoat ? 'Sail ' : 'Ride ') + (v.mesh.userData.displayName||(v.type.charAt(0).toUpperCase()+v.type.slice(1))),
           action: () => {
             WWFlight.reset(v);player.mount = v;if(v.type==='motorcycle'){v.driveSpeed=0;v.steerAngle=0;v.bikeFlying=false;v.canFly=false;v.flightHeld=!!keys[' '];cam.yaw=v.ry+Math.PI;}
-            player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;
+            player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry;player.vx=player.vy=player.vz=0;player.swimming=false;
             if(['toast','cloud','clothespin'].includes(v.type))v.flightSpeed=0;if(v.native?.onEnter)v.native.onEnter(v.native);
             A.sfx.mount();
             const mp = document.getElementById('modePill');
-            mp.textContent = `Riding ${v.type.toUpperCase()} · ${isTouchDevice?'tap ACT':'E'} to dismount`;
+            mp.textContent = `${v.isBoat ? 'Sailing' : 'Riding'} ${v.type.toUpperCase()} · WASD to ${v.isBoat ? 'sail' : 'move'} · ${isTouchDevice?'tap ACT':'E'} to dismount`;
             mp.hidden = false;
             if (v.type === 'dragon') {
               A.sfx.dragon();
@@ -842,8 +844,8 @@
     const wasSwimming=!!player.swimming;player.swimming=false;
     if(!player.mount&&localWater!=null&&player.y<localWater-.65&&gY<localWater-.7){player.swimming=true;player.y=localWater-.65;player.vy=keys[' ']?4:0;player.onGround=false;}
     if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=!player.swimming;pill.textContent='Swimming - move toward a low edge + Space to climb out';}
-    if (player.mount && player.mount.isBoat && player.y < waterLevel + 0.2) {
-      player.y = waterLevel + 0.2;
+    if (player.mount && player.mount.isBoat && player.y < waterLevel + 0.15) {
+      player.y = waterLevel + 0.15;
       player.vy = 0;
       player.onGround = true;
     } else if (player.y < -18 || !Number.isFinite(player.x + player.y + player.z) || Math.abs(player.x) > 6000 || Math.abs(player.z) > 6000) {
