@@ -189,69 +189,92 @@ window.WWEntities = (() => {
     });
   }
 
+  function wheelMesh(radius, width, tireCol = '#18181b', rimCol = '#e2e8f0', glow = false) {
+    const w = new THREE.Group();
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 16), mat(tireCol, { rough: 0.85, metal: 0.05 }));
+    tire.rotation.z = Math.PI / 2;
+    tire.castShadow = true;
+    tire.receiveShadow = true;
+    const rim = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.56, radius * 0.56, width + 0.03, 12),
+      glow ? mat(rimCol, { emissive: rimCol, ei: 0.9, rough: 0.25, metal: 0.5 }) : mat(rimCol, { rough: 0.25, metal: 0.65 })
+    );
+    rim.rotation.z = Math.PI / 2;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.22, radius * 0.22, width + 0.06, 10), mat('#334155', { rough: 0.3, metal: 0.7 }));
+    hub.rotation.z = Math.PI / 2;
+    w.add(tire, rim, hub);
+    return w;
+  }
+
   /* Sleek Voxel Hoverbike from the Video */
   function createHoverbike() {
     const g = new THREE.Group();
-    // Main chassis
-    g.add(box(0.56, 0.42, 1.95, '#1e293b', 0, 0.58, 0, { rough: 0.3, metal: 0.5 }));
-    g.add(box(0.62, 0.16, 1.4, '#0f172a', 0, 0.78, -0.05, { rough: 0.35, metal: 0.4 }));
-    // Glowing cyan strips
-    g.add(box(0.64, 0.08, 1.15, '#22d3ee', 0, 0.62, 0.05, { emissive: '#06b6d4', ei: 1.4 }));
-    // Seat
-    g.add(box(0.48, 0.14, 0.72, '#334155', 0, 0.88, -0.25));
+    // Main reinforced frame & sculpted fairing
+    g.add(box(0.54, 0.38, 1.95, '#1e293b', 0, 0.58, 0, { rough: 0.28, metal: 0.55 }));
+    g.add(box(0.62, 0.18, 1.35, '#0f172a', 0, 0.78, -0.02, { rough: 0.3, metal: 0.45 }));
+    const cowl = box(0.56, 0.32, 0.75, '#0f172a', 0, 0.84, 0.62, { rough: 0.25, metal: 0.5 });
+    cowl.rotation.x = 0.28;
+    g.add(cowl);
+    // Glowing cyan trim strips
+    g.add(box(0.64, 0.07, 1.25, '#22d3ee', 0, 0.62, 0.06, { emissive: '#06b6d4', ei: 1.5 }));
+    // Stitched saddle
+    g.add(box(0.46, 0.14, 0.74, '#334155', 0, 0.89, -0.28, { rough: 0.65 }));
     // Front fork & handlebars
-    g.add(box(0.24, 0.56, 0.24, '#475569', 0, 0.92, 0.74));
-    g.add(box(0.92, 0.1, 0.12, '#94a3b8', 0, 1.15, 0.68));
-    // Headlight
-    g.add(box(0.28, 0.16, 0.12, '#e0f2fe', 0, 0.88, 0.98, { emissive: '#38bdf8', ei: 1.8 }));
-    // Taillight
-    g.add(box(0.32, 0.12, 0.1, '#ef4444', 0, 0.82, -1.0, { emissive: '#ef4444', ei: 1.4 }));
+    for (const s of [-1, 1]) {
+      const fork = box(0.09, 0.62, 0.12, '#64748b', s * 0.2, 0.76, 0.74, { metal: 0.6, rough: 0.3 });
+      fork.rotation.x = -0.25;
+      g.add(fork);
+    }
+    g.add(box(0.94, 0.08, 0.1, '#cbd5e1', 0, 1.15, 0.64, { metal: 0.7, rough: 0.2 }));
+    // Headlight & Taillight
+    g.add(box(0.3, 0.15, 0.12, '#e0f2fe', 0, 0.88, 1.0, { emissive: '#38bdf8', ei: 1.9 }));
+    g.add(box(0.32, 0.11, 0.1, '#ef4444', 0, 0.82, -1.0, { emissive: '#ef4444', ei: 1.5 }));
 
-    // Chunky voxel wheels
-    const wheelF = new THREE.Group();
-    wheelF.position.set(0, 0.42, 0.88);
-    wheelF.add(box(0.34, 0.78, 0.78, '#0f172a', 0, 0, 0, { rough: 0.8 }));
-    wheelF.add(box(0.38, 0.4, 0.4, '#38bdf8', 0, 0, 0, { emissive: '#0ea5e9', ei: 0.7 }));
+    // Cylindrical treaded tires with glowing cyan rims
+    const wheelF = wheelMesh(0.42, 0.32, '#0f172a', '#38bdf8', true);
+    wheelF.position.set(0, 0.42, 0.9);
+    const wheelR = wheelMesh(0.44, 0.4, '#0f172a', '#38bdf8', true);
+    wheelR.position.set(0, 0.44, -0.88);
 
-    const wheelR = new THREE.Group();
-    wheelR.position.set(0, 0.42, -0.88);
-    wheelR.add(box(0.42, 0.82, 0.82, '#0f172a', 0, 0, 0, { rough: 0.8 }));
-    wheelR.add(box(0.46, 0.42, 0.42, '#38bdf8', 0, 0, 0, { emissive: '#0ea5e9', ei: 0.7 }));
-
-    // Twin blue thruster flames
-    const flameL = box(0.16, 0.16, 0.48, '#38bdf8', -0.18, 0.58, -1.24, { emissive: '#0ea5e9', ei: 2.2, op: 0.88 });
-    const flameR = box(0.16, 0.16, 0.48, '#38bdf8', 0.18, 0.58, -1.24, { emissive: '#0ea5e9', ei: 2.2, op: 0.88 });
+    // Twin exhaust cans & blue thruster flames
+    for (const s of [-1, 1]) g.add(box(0.18, 0.18, 0.45, '#475569', s * 0.2, 0.58, -0.98, { metal: 0.6, rough: 0.3 }));
+    const flameL = box(0.14, 0.14, 0.5, '#38bdf8', -0.2, 0.58, -1.32, { emissive: '#0ea5e9', ei: 2.2, op: 0.88 });
+    const flameR = box(0.14, 0.14, 0.5, '#38bdf8', 0.2, 0.58, -1.32, { emissive: '#0ea5e9', ei: 2.2, op: 0.88 });
     g.add(wheelF, wheelR, flameL, flameR);
 
-    g.userData = { type: 'hoverbike', wheelF, wheelR, flameL, flameR, seatY: 0.95 };
+    g.userData = { type: 'hoverbike', wheelF, wheelR, flameL, flameR, seatY: 0.96 };
     return g;
   }
 
-  /* Voxel Sports Car */
+  /* Realistic Voxel Sports Car */
   function createCar(color = '#ef4444') {
     const g = new THREE.Group();
-    // Lower chassis & sculpted hood
-    g.add(box(1.96, 0.48, 3.7, color, 0, 0.56, 0, { rough: 0.3, metal: 0.3 }));
-    g.add(box(1.78, 0.24, 1.3, color, 0, 0.86, 1.05, { rough: 0.3, metal: 0.3 }));
-    g.add(box(0.8, 0.08, 0.65, '#1e293b', 0, 0.99, 1.0, { rough: 0.5 })); // hood vent
-    // Cabin & tinted windshield
-    g.add(box(1.62, 0.56, 1.65, '#f8fafc', 0, 1.15, -0.22, { rough: 0.35 }));
-    g.add(box(1.54, 0.42, 1.72, '#38bdf8', 0, 1.16, -0.2, { rough: 0.1, metal: 0.4, op: 0.72 }));
-    // Side mirrors & rear spoiler
-    g.add(box(0.24, 0.14, 0.18, color, -0.98, 0.96, 0.48));
-    g.add(box(0.24, 0.14, 0.18, color, 0.98, 0.96, 0.48));
-    g.add(box(1.88, 0.1, 0.32, '#1e293b', 0, 1.05, -1.72));
-    g.add(box(0.14, 0.26, 0.18, '#334155', -0.68, 0.9, -1.72));
-    g.add(box(0.14, 0.26, 0.18, '#334155', 0.68, 0.9, -1.72));
+    // Lower chassis, side skirts & front splitter
+    g.add(box(1.98, 0.46, 3.76, color, 0, 0.54, 0, { rough: 0.28, metal: 0.35 }));
+    g.add(box(2.04, 0.12, 3.84, '#1e293b', 0, 0.28, 0, { rough: 0.5, metal: 0.3 }));
+    g.add(box(1.8, 0.24, 1.35, color, 0, 0.84, 1.05, { rough: 0.28, metal: 0.35 }));
+    g.add(box(0.84, 0.08, 0.68, '#1e293b', 0, 0.97, 1.0, { rough: 0.5 })); // hood vent
+    g.add(box(1.3, 0.22, 0.12, '#0f172a', 0, 0.46, 1.9, { rough: 0.4 })); // front grille
+    // Cabin & sloped windshield
+    g.add(box(1.62, 0.56, 1.62, '#f8fafc', 0, 1.14, -0.24, { rough: 0.3 }));
+    g.add(box(1.54, 0.42, 1.68, '#38bdf8', 0, 1.15, -0.22, { rough: 0.1, metal: 0.4, op: 0.72 }));
+    // Side mirrors, rear spoiler & dual exhaust
+    g.add(box(0.24, 0.14, 0.18, color, -1.0, 0.94, 0.48));
+    g.add(box(0.24, 0.14, 0.18, color, 1.0, 0.94, 0.48));
+    g.add(box(1.9, 0.1, 0.32, '#1e293b', 0, 1.04, -1.74));
+    g.add(box(0.14, 0.26, 0.18, '#334155', -0.68, 0.88, -1.74));
+    g.add(box(0.14, 0.26, 0.18, '#334155', 0.68, 0.88, -1.74));
+    g.add(box(0.18, 0.14, 0.2, '#cbd5e1', -0.55, 0.34, -1.9, { metal: 0.7, rough: 0.2 }));
+    g.add(box(0.18, 0.14, 0.2, '#cbd5e1', 0.55, 0.34, -1.9, { metal: 0.7, rough: 0.2 }));
     // Headlights & Taillights
-    g.add(box(0.36, 0.18, 0.12, '#fef08a', -0.64, 0.66, 1.86, { emissive: '#fde047', ei: 1.6 }));
-    g.add(box(0.36, 0.18, 0.12, '#fef08a', 0.64, 0.66, 1.86, { emissive: '#fde047', ei: 1.6 }));
-    g.add(box(0.42, 0.16, 0.1, '#ef4444', -0.62, 0.68, -1.86, { emissive: '#dc2626', ei: 1.4 }));
-    g.add(box(0.42, 0.16, 0.1, '#ef4444', 0.62, 0.68, -1.86, { emissive: '#dc2626', ei: 1.4 }));
+    g.add(box(0.36, 0.18, 0.12, '#fef08a', -0.64, 0.64, 1.88, { emissive: '#fde047', ei: 1.6 }));
+    g.add(box(0.36, 0.18, 0.12, '#fef08a', 0.64, 0.64, 1.88, { emissive: '#fde047', ei: 1.6 }));
+    g.add(box(0.44, 0.16, 0.1, '#ef4444', -0.62, 0.66, -1.88, { emissive: '#dc2626', ei: 1.5 }));
+    g.add(box(0.44, 0.16, 0.1, '#ef4444', 0.62, 0.66, -1.88, { emissive: '#dc2626', ei: 1.5 }));
     const wheels = [];
-    for (const [wx, wz] of [[-0.98, 1.15], [0.98, 1.15], [-0.98, -1.15], [0.98, -1.15]]) {
-      const w = box(0.34, 0.72, 0.72, '#18181b', wx, 0.36, wz, { rough: 0.85 });
-      w.add(box(0.38, 0.36, 0.36, '#e2e8f0', 0, 0, 0, { metal: 0.6, rough: 0.25 }));
+    for (const [wx, wz] of [[-0.98, 1.18], [0.98, 1.18], [-0.98, -1.18], [0.98, -1.18]]) {
+      const w = wheelMesh(0.38, 0.32, '#18181b', '#e2e8f0', false);
+      w.position.set(wx, 0.38, wz);
       g.add(w);
       wheels.push(w);
     }
@@ -259,18 +282,21 @@ window.WWEntities = (() => {
     return g;
   }
 
-  /* Detailed Blue Voxel Scooter */
+  /* Realistic Blue Scooter */
   function createScooter() {
     const g = new THREE.Group();
-    g.add(box(0.54, 0.24, 1.42, '#0284c7', 0, 0.42, -0.04, { rough: 0.35, metal: 0.2 }));
-    g.add(box(0.5, 0.32, 0.72, '#38bdf8', 0, 0.56, -0.35, { rough: 0.35 }));
-    g.add(box(0.42, 0.82, 0.28, '#38bdf8', 0, 0.82, 0.56, { rough: 0.35 }));
-    g.add(box(0.82, 0.08, 0.12, '#e2e8f0', 0, 1.24, 0.54, { metal: 0.6, rough: 0.2 }));
-    g.add(box(0.24, 0.22, 0.16, '#fef08a', 0, 1.16, 0.66, { emissive: '#fde047', ei: 1.5 }));
-    g.add(box(0.46, 0.16, 0.62, '#451a03', 0, 0.76, -0.26)); // leather seat
-    g.add(box(0.26, 0.52, 0.52, '#1e293b', 0, 0.26, 0.58));
-    g.add(box(0.26, 0.52, 0.52, '#1e293b', 0, 0.26, -0.58));
-    g.userData = { type: 'scooter', seatY: 0.85 };
+    g.add(box(0.54, 0.2, 1.44, '#0284c7', 0, 0.38, -0.04, { rough: 0.3, metal: 0.25 }));
+    g.add(box(0.5, 0.34, 0.74, '#38bdf8', 0, 0.56, -0.35, { rough: 0.3 }));
+    const shield = box(0.44, 0.84, 0.24, '#38bdf8', 0, 0.82, 0.56, { rough: 0.3 });
+    shield.rotation.x = -0.14;
+    g.add(shield);
+    g.add(box(0.84, 0.08, 0.12, '#e2e8f0', 0, 1.24, 0.5, { metal: 0.65, rough: 0.2 }));
+    g.add(box(0.24, 0.22, 0.16, '#fef08a', 0, 1.16, 0.64, { emissive: '#fde047', ei: 1.5 }));
+    g.add(box(0.46, 0.16, 0.62, '#451a03', 0, 0.76, -0.26, { rough: 0.7 })); // leather seat
+    const wf = wheelMesh(0.28, 0.22, '#1e293b', '#cbd5e1', false); wf.position.set(0, 0.28, 0.58);
+    const wr = wheelMesh(0.28, 0.24, '#1e293b', '#cbd5e1', false); wr.position.set(0, 0.28, -0.58);
+    g.add(wf, wr);
+    g.userData = { type: 'scooter', wheelF: wf, wheelR: wr, seatY: 0.85 };
     return g;
   }
 
@@ -356,21 +382,31 @@ window.WWEntities = (() => {
     head.add(box(.57,.08,.1,'#fff6dc',0,-.19,1.25));
     head.add(box(.29,.06,.1,'#e8939e',0,-.32,1.25));g.add(head);
     const wingL=new THREE.Group(),wingR=new THREE.Group();wingL.position.set(-.75,2,.15);wingR.position.set(.75,2,.15);
-    for(const [wing,side] of [[wingL,-1],[wingR,1]]) {
-      for(let i=0;i<8;i++) {
-        const length=2.6-i*.18,x=side*(.25+i*.44),z=-.5-i*.07;
-        wing.add(box(.47,.13,length,wingColor,x,.1+i*.07,z));
-        if(i%2===0)wing.add(box(.12,.18,length+.12,'#d5b9eb',x,.18+i*.07,z));
-        wing.add(box(.5,.21,.25,'#c8a6e8',x,.16+i*.07,z+length/2));
+    const tipL=new THREE.Group(),tipR=new THREE.Group();tipL.position.set(-1.6,.18,0);tipR.position.set(1.6,.18,0);
+    for(const [wing,tip,side] of [[wingL,tipL,-1],[wingR,tipR,1]]) {
+      for(let i=0;i<4;i++) {
+        const length=2.6-i*.15,x=side*(.25+i*.42),z=-.5-i*.06;
+        wing.add(box(.47,.13,length,wingColor,x,.1+i*.06,z));
+        if(i%2===0)wing.add(box(.12,.18,length+.1,'#d5b9eb',x,.17+i*.06,z));
+        wing.add(box(.5,.2,.24,'#c8a6e8',x,.15+i*.06,z+length/2));
       }
-      wing.add(box(2.9,.23,.23,color,side*1.4,.33,.85));
+      wing.add(box(1.6,.22,.22,color,side*.85,.28,.82));
+      for(let i=0;i<4;i++) {
+        const length=2.0-i*.25,x=side*(.2+i*.42),z=-.4-i*.1;
+        tip.add(box(.46,.11,length,wingColor,x,.05+i*.04,z));
+        tip.add(box(.48,.18,.22,'#c8a6e8',x,.1+i*.04,z+length/2));
+      }
+      tip.add(box(1.5,.18,.18,color,side*.75,.14,.65));
+      wing.add(tip);
     }
     g.add(wingL,wingR);
-    const tail=new THREE.Group();tail.position.set(0,1.55,-1.1);
+    const tail=new THREE.Group(),tailSegs=[];tail.position.set(0,1.55,-1.1);
     for(let i=0;i<8;i++) {
-      const size=.85-i*.085,z=-.35-i*.46,y=Math.sin(i*.45)*.45;
-      tail.add(box(size,size,.62,color,Math.sin(i*.4)*.45,y,z));
-      tail.add(box(.2,.25,.3,'#f5dcb1',Math.sin(i*.4)*.45,y+size/2+.1,z));
+      const seg=new THREE.Group(),size=.85-i*.085;
+      seg.position.set(0,Math.sin(i*.35)*.18,-.35-i*.46);
+      seg.add(box(size,size,.62,color,0,0,0));
+      seg.add(box(.2,.25,.3,'#f5dcb1',0,size/2+.1,0));
+      tail.add(seg);tailSegs.push(seg);
     }
     g.add(tail);
     for(const [x,z] of [[-.69,.8],[.69,.8],[-.69,-.75],[.69,-.75]]) {
@@ -382,16 +418,28 @@ window.WWEntities = (() => {
     g.add(box(1.0,.22,1.05,'#744832',0,2.31,-.12));
     g.add(box(1.12,.13,.18,'#e4b45d',0,2.45,.3));
     for(const side of [-1,1])g.add(box(.09,.55,1.05,'#553726',side*.79,1.75,-.12));
-    g.scale.setScalar(scale);g.userData={type:'dragon',head,wingL,wingR,tail,seatY:2.46*scale};return g;
+    g.scale.setScalar(scale);g.userData={type:'dragon',head,wingL,wingR,tipL,tipR,tail,tailSegs,seatY:2.46*scale};return g;
   }
 
   function animateDragon(dragon, time, flapSpeed = 5.5, flight = null) {
     const u = dragon.userData;
     if (!u || !u.wingL) return;
-    const flap = Math.sin(flight?.phase ?? time * flapSpeed) * (flight?.glide ? .10 : .52) + (flight ? .08 : 0);
+    const p = flight?.phase ?? time * flapSpeed;
+    const amp = flight?.glide ? .10 : .52;
+    const flap = Math.sin(p) * amp + (flight ? .08 : 0);
+    const tipLag = Math.sin(p - 0.75) * (amp * 0.65);
     u.wingL.rotation.z = flap;
     u.wingR.rotation.z = -flap;
-    u.tail.rotation.y = Math.sin(time * 3.5) * 0.25;
+    if (u.tipL) u.tipL.rotation.z = tipLag;
+    if (u.tipR) u.tipR.rotation.z = -tipLag;
+    if (u.tailSegs) {
+      u.tailSegs.forEach((seg, i) => {
+        seg.position.x = Math.sin(time * 3.8 - i * 0.55) * (0.08 + i * 0.045);
+        seg.rotation.y = Math.cos(time * 3.8 - i * 0.55) * 0.14;
+      });
+    } else {
+      u.tail.rotation.y = Math.sin(time * 3.5) * 0.25;
+    }
     u.head.rotation.x = Math.sin(time * 2.2) * 0.08;
   }
 
