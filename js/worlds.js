@@ -4,7 +4,7 @@ window.WWWorlds = (() => {
 
   const REALMS = [
     { id: 'hub',     name: 'Weird World Hub',  sub: 'Floating Castles, Hoverbike Ramp & Dragons', bg: 0x7ec8f7, fog: 0x9bd8fb, track: 'hub',     waterY: -6,  spawn: [0, 1.5, 18] },
-    { id: 'town',    name: 'E2 Main Street',   sub: 'Walk-in shops, La Oficina, E2 Garden & sports cars', bg: 0x6ec3f4, fog: 0x9dd8f8, track: 'town',    waterY: -4,  spawn: [0, 1.5, 12] },
+    { id: 'town',    name: 'E2 Main Street',   sub: 'Walk-in shops, La Oficina, E2 Garden & sports cars', bg: 0x6ec3f4, fog: 0x9dd8f8, track: 'town',    waterY: -4,  spawn: [0, 1.5, 8] },
     { id: 'toast',   name: 'Toast Valley',     sub: 'Giant Toaster, Jam River & Flying Toast',   bg: 0xfde68a, fog: 0xfef3c7, track: 'toast',   waterY: -1.5,spawn: [0, 1.5, 16] },
     { id: 'library', name: 'Living Library',   sub: 'Giant Smiling Bookcase & Floating Books',   bg: 0x3b2416, fog: 0x543420, track: 'library', waterY: -20, spawn: [0, 1.5, 18] },
     { id: 'sea',     name: 'Umbrella Sea',     sub: 'Umbrella Boat, Giant Keys & Crab Lighthouse',bg: 0x38bdf8, fog: 0x7dd3fc, track: 'sea',     waterY: 0,   spawn: [0, 2.5, 14] },
@@ -608,6 +608,7 @@ window.WWWorlds = (() => {
       const skyTown = new THREE.Group();
       skyTown.add(E.box(38, 3, 38, '#4ade80', 0, 22, 0));
       skyTown.add(E.box(38.4, 0.8, 38.4, '#64748b', 0, 23.8, 0));
+      colliders.push({ x: 0, z: 0, hw: 19.2, hd: 19.2, topY: 24.2 });
       // Upside-down buildings hanging from the sky ceiling
       const invTown = new THREE.Group();
       invTown.position.set(0, 20.5, 0);

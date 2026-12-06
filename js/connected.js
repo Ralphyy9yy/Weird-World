@@ -61,7 +61,7 @@
     g.userData={seatY:1.29,seatPoint,wheels,wheelRadius:.54,frontAssembly:front,paintPanels,type:'motorcycle'};return g;
   };
   W.buildRealm=()=>{
-    const world={meta:{...W.REALMS[0],name:'Weird World!',sub:'One open world · walk, ride and fly',bg:0x87cfe9,fog:0xb8dfe7,waterY:-9,spawn:[0,.2,26]},group:new THREE.Group(),colliders:[],ramps:[],vehicles:[],npcs:[],interactables:[],collectibles:[],animated:[],dragons:[],solids:[],chunks:[],districts};
+    const world={meta:{...W.REALMS[0],name:'Weird World!',sub:'One open world · walk, ride and fly',bg:0x87cfe9,fog:0xb8dfe7,waterY:-9,spawn:[-85,.2,8]},group:new THREE.Group(),colliders:[],ramps:[],vehicles:[],npcs:[],interactables:[],collectibles:[],animated:[],dragons:[],solids:[],chunks:[],districts};
     const root=world.group;
     const inst=(items,size,color)=>{
       if(!items.length)return;
