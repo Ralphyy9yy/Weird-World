@@ -79,6 +79,7 @@ window.WWWorlds = (() => {
   }
 
   function addVoxelTree(group, x, y, z, leafColor = '#22c55e', trunkColor = '#78350f', scale = 1) {
+    (group.userData.solids ||= []).push({ x, z, hw: 0.65 * scale, hd: 0.65 * scale, bottom: y, top: y + 5.2 * scale });
     if(E.referenceTree){E.referenceTree(group,x,y,z,scale);return;}
     const t = new THREE.Group();
     t.add(E.box(0.8, 2.6, 0.8, trunkColor, 0, 1.3, 0));

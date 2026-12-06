@@ -83,6 +83,14 @@
   skyGradient.addColorStop(0,'#5b89b8');skyGradient.addColorStop(.38,'#8eb7d4');skyGradient.addColorStop(.52,'#ecc896');skyGradient.addColorStop(.7,'#f5c98e');skyGradient.addColorStop(1,'#f2d6aa');skyPaint.fillStyle=skyGradient;skyPaint.fillRect(0,0,16,256);
   const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.encoding=THREE.sRGBEncoding;
   const skyDome=new THREE.Mesh(new THREE.SphereGeometry(510,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));skyDome.renderOrder=-10;scene.add(skyDome);
+  // Twinkling starfield dome for Night Mode
+  const starGeo=new THREE.BufferGeometry(),starPos=[];
+  for(let i=0;i<500;i++){const th=Math.random()*Math.PI*2,ph=Math.acos(Math.random()*.85+.12),r=460;starPos.push(r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph),r*Math.sin(ph)*Math.sin(th));}
+  starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+  const starField=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xfffbeb,size:2.6,transparent:true,opacity:0.9,fog:false,depthWrite:false}));
+  starField.visible=false;scene.add(starField);
+  // Dynamic warm street-light pool for Night Mode (follows nearest lamps around player)
+  const nightLights=Array.from({length:3},()=>{const pl=new THREE.PointLight(0xffb84d,0,26,1.6);scene.add(pl);return pl;});
   const HORIZON=new THREE.Color('#e9d2b0'); // haze colour at the bottom of the sky: distant fog fades into this
   const sunCanvas=document.createElement('canvas');sunCanvas.width=sunCanvas.height=128;const sp=sunCanvas.getContext('2d'),sg=sp.createRadialGradient(64,64,3,64,64,64);sg.addColorStop(0,'#fffde8');sg.addColorStop(.17,'#fff8be');sg.addColorStop(.32,'#ffe4a080');sg.addColorStop(1,'#ffd88c00');sp.fillStyle=sg;sp.fillRect(0,0,128,128);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunCanvas),depthWrite:false,fog:false,transparent:true}));glow.position.copy(SUN_OFFSET).setLength(470);glow.scale.set(90,90,1);scene.add(glow);
@@ -101,7 +109,6 @@
 
   // Camera orbit state (smooth for both mouse drag & laptop trackpad, with spring-arm wall collision)
   const cam = { yaw: 0, pitch: 0.2, dist: 12.5, smoothDist: 12.5, pivotX: 0, pivotY: 2, pivotZ: 26, dragging: false, lastX: 0, lastY: 0 };
-  let cameraView = 'chase';
 
   // Dragon flight keeps heading and momentum separate from the orbit camera.
   const dragonFlight={owner:null,speed:0,bank:0,pitch:0,glide:0,flap:0,phase:0};
@@ -128,19 +135,30 @@
     lightingMode = mode;
     if (mode === 0) { // Golden Day
       hemi.intensity = DAY_HEMI;
+      hemi.color.setHex(0xcce4f7); hemi.groundColor.setHex(0x5d6b3f);
       sun.color.setHex(0xffd29a);
       sun.intensity = DAY_SUN;
+      renderer.toneMappingExposure = 1.04;
+      starField.visible = false;
+      nightLights.forEach(l => l.intensity = 0);
       UI.showBanner('LIGHTING', 'Golden Day');
     } else if (mode === 1) { // Sunset
       hemi.intensity = 0.65;
+      hemi.color.setHex(0xfdba74); hemi.groundColor.setHex(0x4a3525);
       sun.color.setHex(0xfb923c);
       sun.intensity = 1.45;
+      renderer.toneMappingExposure = 1.0;
+      starField.visible = false;
+      nightLights.forEach(l => l.intensity = 1.2);
       UI.showBanner('LIGHTING', 'Weird Sunset');
-    } else { // Aurora Night
-      hemi.intensity = 0.55;
-      sun.color.setHex(0x93c5fd);
-      sun.intensity = 0.75;
-      UI.showBanner('LIGHTING', 'Aurora Night');
+    } else { // Cool Dark Night Mode
+      hemi.intensity = 0.28;
+      hemi.color.setHex(0x2d3f75); hemi.groundColor.setHex(0x0c1326);
+      sun.color.setHex(0x7aa2f7);
+      sun.intensity = 0.42;
+      renderer.toneMappingExposure = 0.92;
+      starField.visible = true;
+      UI.showBanner('LIGHTING', 'Starry Night Mode');
     }
   }
 
@@ -210,13 +228,6 @@
   }
 
   function toggleGravityFlip() {
-    // Gravity can only be toggled at the button on the player's current side.
-    // Keep this guard here as well as the nearby interaction prompt so no other
-    // caller can flip gravity remotely.
-    if (realmId === 'gravity') {
-      const buttonY = player.gravityDir < 0 ? 19.5 : 0;
-      if (Math.hypot(player.x, player.z, player.y - buttonY) > 4.2) return;
-    }
     player.gravityDir *= -1;
     player.onGround=false;
     parachute.reset();
@@ -386,11 +397,6 @@
     togglePlayerGlide();
   }, true);
   window.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && ['-', '_', '=', '+'].includes(e.key)) {
-      e.preventDefault();
-      cam.dist = Math.max(2.5, Math.min(24, cam.dist + (e.key === '-' || e.key === '_' ? 1.25 : -1.25)));
-      return;
-    }
     const k = e.key.toLowerCase();
     if (e.repeat && ['e','m','t','p','f'].includes(k)) return;
     if ([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k) && document.activeElement?.tagName !== 'INPUT') e.preventDefault();
@@ -399,8 +405,6 @@
       if (k === 'escape') { document.activeElement.blur(); document.getElementById('chatModal').hidden = true;document.getElementById('modalBackdrop').hidden=true; }
       return;
     }
-    if (!e.repeat && k === '1') { cameraView = 'first'; cam.dist = 0.08; cam.smoothDist = 0.08; cam.pitch = 0; e.preventDefault(); return; }
-    if (!e.repeat && k === '2') { cameraView = 'chase'; cam.dist = 12.5; cam.pitch = .2; e.preventDefault(); return; }
     if (k === ' ' && !e.repeat) jumpBuf = JUMP_BUFFER;
     keys[k] = true;
     if(k==='x'&&!e.repeat&&player.mount?.canFly&&!UI.isModalOpen()){const mode=WWFlight.toggle();UI.showBanner('FLIGHT: '+mode.toUpperCase(),mode==='level'?'Auto-level and hover assistance':'Expert controls: arrows pitch / roll; X returns to Level');}
@@ -450,12 +454,8 @@
   });
   window.addEventListener('mouseup', () => { cam.dragging = false; });
   canvas.addEventListener('wheel', (e) => {
-    // macOS trackpad pinch is exposed as a Ctrl+wheel gesture; use a gentler
-    // scale than a physical mouse wheel so zooming stays close to the avatar.
-    const factor = e.ctrlKey ? 0.018 : 0.01;
-    cam.dist = Math.max(2.5, Math.min(24, cam.dist + e.deltaY * factor));
-    if (e.ctrlKey) e.preventDefault();
-  }, { passive: false });
+    cam.dist = Math.max(2.5, Math.min(24, cam.dist + e.deltaY * 0.01));
+  }, { passive: true });
 
   // Touch stick & buttons
   const stickEl = document.getElementById('stick');
@@ -663,7 +663,7 @@
       bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
       player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
       player.vx=Math.sin(player.ry)*bike.driveSpeed;player.vz=Math.cos(player.ry)*bike.driveSpeed;
-      const pill=document.getElementById('modePill');pill.hidden=true;
+      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=isTouchDevice?(bike.bikeFlying?'Flying bike · '+Math.round(getAltitude().height)+' m up':'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | Stick drives | JUMP takes off':(bike.bikeFlying?'Flying bike ? '+Math.round(getAltitude().height)+' m above '+getAltitude().surface:'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
     } else if (inLen > 0.05 && !ridingRail) {
       const planted = player.onGround || player.swimming;
       const response = 1-Math.exp(-dt*(player.mount ? (player.mount.type === 'motorcycle' ? 4 : 9) : (planted ? WALK_ACCEL : AIR_ACCEL)));
@@ -713,7 +713,12 @@
     }
     if (player.gravityCooldown > 0) player.gravityCooldown = Math.max(0, player.gravityCooldown - dt);
     player.noParachute = realmId === 'gravity' || player.gravityCooldown > 0;
-    parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,!UI.isModalOpen());
+    parachute.physics(player,getGroundY(player.x,player.z,player.y),dt,{
+      forward:-inZ,
+      turn:inX,
+      flare:sprinting||!!keys[' '],
+      dive:!!(keys['c']||keys['control']||keys['arrowdown'])
+    });
     // ---------- Collision with walls, buildings and props (walking and every ride) ----------
     // The body is 1-2 circles (front/back of a vehicle) pushed out of every box it overlaps, in small sub-steps. That means:
     // no tunnelling at speed, sliding along walls, and being pushed out if you start (or dismount) inside something.
@@ -836,7 +841,7 @@
     const waterLevel=localWater ?? currentRealm.meta.waterY;
     const wasSwimming=!!player.swimming;player.swimming=false;
     if(!player.mount&&localWater!=null&&player.y<localWater-.65&&gY<localWater-.7){player.swimming=true;player.y=localWater-.65;player.vy=keys[' ']?4:0;player.onGround=false;}
-    if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=true;}
+    if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=!player.swimming;pill.textContent='Swimming - move toward a low edge + Space to climb out';}
     if (player.mount && player.mount.isBoat && player.y < waterLevel + 0.2) {
       player.y = waterLevel + 0.2;
       player.vy = 0;
@@ -930,7 +935,7 @@
       if(!m.isRail){m.mesh.position.set(m.x, m.y, m.z);m.mesh.rotation.y=m.ry;}
       if(['car','scooter'].includes(m.type))for(const wheel of m.mesh.userData.wheels||[])wheel.rotation.x+=horizSpeed*dt/.4;
       if(m.animate)m.animate(dt,t,horizSpeed,true,player.vy);
-      if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.x=0;m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
+      if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.x+=((m.bikeFlying?Math.max(-.2,Math.min(.2,-player.vy*.025)):0)-m.mesh.rotation.x)*(1-Math.exp(-dt*6));m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
       if(ridingDragon){
         m.mesh.rotation.x=dragonFlight.pitch;m.mesh.rotation.z=dragonFlight.bank;
         const wings=m.native?.wings;
@@ -1008,9 +1013,17 @@
       if(player.gravityDir<0&&districtId!=='gravity'){player.gravityDir=1;player.vy=0;}
     }
     const regionNight=!!district?.info?.night&&lightingMode===0;
-    skyDome.material.color.lerp(new THREE.Color(regionNight||lightingMode===2?0x66639c:lightingMode===1?0xffd5bc:0xffffff),Math.min(1,dt*2));
-    if(lightingMode===0){sun.intensity+=((regionNight?.65:DAY_SUN)-sun.intensity)*Math.min(1,dt*2);hemi.intensity+=((regionNight?.4:DAY_HEMI)-hemi.intensity)*Math.min(1,dt*2);}
-    const fogTarget=new THREE.Color(regionNight?district.info.fog[0]:currentRealm.meta.fog);if(!regionNight&&lightingMode===0&&!/^(space|library)$/.test(currentRealm.meta.id))fogTarget.lerp(HORIZON,.62);scene.fog.color.lerp(fogTarget,Math.min(1,dt*2));
+    const isDarkNight=regionNight||lightingMode===2;
+    starField.visible=isDarkNight;
+    if(isDarkNight)starField.position.copy(camera.position);
+    skyDome.material.color.lerp(new THREE.Color(isDarkNight?0x161f42:lightingMode===1?0xffd5bc:0xffffff),Math.min(1,dt*2));
+    if(lightingMode===0){sun.intensity+=((regionNight?.45:DAY_SUN)-sun.intensity)*Math.min(1,dt*2);hemi.intensity+=((regionNight?.28:DAY_HEMI)-hemi.intensity)*Math.min(1,dt*2);}
+    const fogTarget=new THREE.Color(isDarkNight?0x0c1328:currentRealm.meta.fog);if(!isDarkNight&&lightingMode===0&&!/^(space|library)$/.test(currentRealm.meta.id))fogTarget.lerp(HORIZON,.62);scene.fog.color.lerp(fogTarget,Math.min(1,dt*2));
+    // Snap the 3 warm street-light PointLights to the nearest street lamps when in Night or Sunset mode.
+    if((isDarkNight||lightingMode===1)&&currentRealm?.nightLamps?.length){
+      const near=currentRealm.nightLamps.map(l=>({l,d:Math.hypot(l.x-player.x,l.z-player.z)})).sort((a,b)=>a.d-b.d);
+      nightLights.forEach((pl,idx)=>{const item=near[idx];if(item&&item.d<48){pl.position.set(item.l.x,item.l.y,item.l.z);pl.intensity=isDarkNight?2.8:1.1;}else pl.intensity=0;});
+    }else nightLights.forEach(pl=>pl.intensity=0);
     for(const chunk of currentRealm.chunks){const visible=Math.hypot(player.x-chunk.x,player.z-chunk.z)<110;chunk.group.visible=visible;chunk.moving.forEach(m=>m.visible=m===player.mount?.mesh || Math.hypot(player.x-m.position.x,player.z-m.position.z)<110);}
     let journey='OPEN WORLD · '+Math.round(player.x)+', '+Math.round(player.z);
     const adventure=window.WWAdventures?.state();if(adventure){const target=adventure.points[adventure.index],distance=Math.hypot(target[0]-player.x,target[2]-player.z),vertical=target[1]-player.y;journey='Next goal: '+Math.round(distance)+' m '+(target[2]<player.z?'N':'S')+(target[0]<player.x?'W':'E')+(Math.abs(vertical)>2?' / '+(vertical>0?'climb ':'descend ')+Math.round(Math.abs(vertical))+' m':'');}
@@ -1040,7 +1053,7 @@
     const dragonScale=ridingDragon?player.mount.mesh.scale.y/1.15:1;
     camDip=Math.max(camDip*Math.exp(-dt*8),landKick);landKick=0;if(camDip<.002)camDip=0;
     const camTargetY=player.y-camDip*player.gravityDir+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1*dragonScale:1.8)*player.gravityDir;
-    const chaseDistance=cameraView==='first'?.08:cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3+Math.max(0,dragonScale-1)*5:0);
+    const chaseDistance=cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3+Math.max(0,dragonScale-1)*5:0);
     cam.pitch=Math.max(-0.25,Math.min(1.15,cam.pitch));
     const chasePitch=Math.max(-0.25,cam.pitch+(ridingDragon?dragonFlight.pitch*.3:0));
     const dirX=Math.sin(cam.yaw)*Math.cos(chasePitch),dirY=Math.sin(chasePitch)*player.gravityDir,dirZ=Math.cos(cam.yaw)*Math.cos(chasePitch);
@@ -1050,7 +1063,7 @@
     else{cam.pivotX+=(player.x-cam.pivotX)*pivRate;cam.pivotY+=(camTargetY-cam.pivotY)*pivRate;cam.pivotZ+=(player.z-cam.pivotZ)*pivRate;}
     // Spring-arm raycast against walls, roofs & native Blocky World buildings so 360-degree swipes stay indoors.
     let allowedDist=chaseDistance;
-    if(cameraView!=='first'&&currentRealm&&!document.body.classList.contains('titleOn')){
+    if(currentRealm&&!document.body.classList.contains('titleOn')){
       const midX=cam.pivotX+dirX*(chaseDistance*.5),midZ=cam.pivotZ+dirZ*(chaseDistance*.5);
       for(const sd of WWColliders.query(currentRealm,midX,midZ,chaseDistance*.6+2)){
         if(sd.fence||sd.top<=player.y+0.65)continue;
@@ -1072,13 +1085,12 @@
     const distRate=1-Math.exp(-dt*(allowedDist<cam.smoothDist?34:7));
     cam.smoothDist+=(allowedDist-cam.smoothDist)*distRate;
     camera.position.set(cam.pivotX+dirX*cam.smoothDist,cam.pivotY+dirY*cam.smoothDist,cam.pivotZ+dirZ*cam.smoothDist);
-    if(cameraView==='first')camera.position.y=cam.pivotY;
-    else if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.45);
+    if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.45);
     else camera.position.y=Math.min(camera.position.y,19.6);
     const roll=ridingDragon?dragonFlight.bank*.18:0;
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
     camera.lookAt(cam.pivotX+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),cam.pivotY,cam.pivotZ+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));
-    if(player.mesh)player.mesh.visible=cameraView!=='first'&&(!player.mount?cam.smoothDist>0.85:true);
+    if(player.mesh&&!player.mount)player.mesh.visible=cam.smoothDist>0.85;
     updateCharacterVisibility();
 
     bikeEffects.update(dt,ridingBike?player.mount:null,player.onGround,horizSpeed);
@@ -1106,13 +1118,11 @@
       player.mount=null;[player.x,player.y,player.z]=currentRealm.meta.spawn;player.vx=player.vy=player.vz=0;player.ry=Math.PI;player.gravityDir=1;player.onGround=false;cam.yaw=0;cam.pitch=.2;setWaypoint(null);engineApi.preparePlayCamera();
     },
     setPlayerChar,
-    showChatBubble(text){if(!player.mesh)return;const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='bold 32px Arial';const words=String(text).replace(/[\r\n]+/g,' ').slice(0,300).split(/\s+/),lines=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(g.measureText(next).width>460&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);const shown=lines.slice(0,3);g.fillStyle='rgba(255,255,255,.96)';g.strokeStyle='#173b30';g.lineWidth=8;g.beginPath();g.roundRect(8,8,496,112,20);g.fill();g.stroke();g.fillStyle='#173b30';g.textAlign='center';g.textBaseline='middle';g.font='bold 30px Arial';shown.forEach((s,i)=>g.fillText(s,256,64+(i-(shown.length-1)/2)*34,460));const tex=new THREE.CanvasTexture(c),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(Math.min(7,Math.max(3.2,shown.reduce((n,s)=>Math.max(n,g.measureText(s).width),0)/72)),1.05,1);sprite.position.y=4.5;scene.add(sprite);const follow=()=>{if(!player.mesh||!sprite.parent)return;sprite.position.set(player.mesh.position.x,player.mesh.position.y+4.5,player.mesh.position.z);};follow();const start=performance.now();const tick=()=>{if(performance.now()-start>=5000||!sprite.parent){scene.remove(sprite);tex.dispose();sprite.material.dispose();return;}follow();requestAnimationFrame(tick);};requestAnimationFrame(tick);},
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
     teleportTo,
     teleportNear,
-    networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.native?.kind||player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
-    playerObject:()=>player.mesh,
+    networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
     getAltitude,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
     captureDistrictMap(id){const d=W.BLOCKY_DISTRICTS.find(d=>d.id===id);if(!d)throw Error('Unknown Blocky area');const existed=currentRealm.imported.zones.has(id),zone=currentRealm.imported.load(d);try{return engineApi.captureMap({minX:d.x-d.half,maxX:d.x+d.half,minZ:d.z-d.half,maxZ:d.z+d.half});}finally{if(!existed)currentRealm.imported.unload(zone);}},
@@ -1138,7 +1148,7 @@
     realm:()=>currentRealm,
     setRy(r){player.ry=r;},
     setCamYaw(y){cam.yaw=y;},
-    playerState(){return {x:player.x,y:player.y,z:player.z,ry:player.ry,vx:player.vx,vy:player.vy,vz:player.vz,mount:player.mount?.native?.kind||player.mount?.type||null,speed:player.mount?.driveSpeed,onGround:player.onGround};},
+    playerState(){return {x:player.x,y:player.y,z:player.z,ry:player.ry,vx:player.vx,vy:player.vy,vz:player.vz,mount:player.mount?.type||null,speed:player.mount?.driveSpeed,onGround:player.onGround};},
     mountVehicle(v){if(!v){player.mount=null;return;}player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry||0;player.vx=player.vy=player.vz=0;prevPose=null;lastPose=null;},
     scene:()=>scene,
     setVy(v){player.vy=v;},

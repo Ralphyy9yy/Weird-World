@@ -114,8 +114,32 @@
     for(let i=0;i<300;i++){
       const x=(rnd()-.5)*290,z=(rnd()-.5)*310;
       if(!world.naturalLand(x,z)||districts.some(d=>Math.abs(x-d.x)<33&&Math.abs(z-d.z)<33)||[-85,0,85].some(a=>Math.abs(x-a)<7||Math.abs(z-a)<7)||meadowBuildings.some(b=>Math.abs(x-b[0])<7&&Math.abs(z-b[1])<7)||(Math.abs(x-85)<8&&Math.abs(z+85)<8))continue;
-      E.referenceTree(root,x,0,z,1+(i%3)*.15,i%7===0);
-      if(i%3===0)world.solids.push({x,z,hw:.3,hd:.3,bottom:0,top:4});
+      const sc=1+(i%3)*.15;
+      E.referenceTree(root,x,0,z,sc,i%7===0);
+      world.solids.push({x,z,hw:.65*sc,hd:.65*sc,bottom:0,top:5.2*sc});
+    }
+    // Glowing voxel street lights along the main avenues (cast real warm light in Night Mode).
+    world.nightLamps=[];
+    const addStreetLamp=(lx,lz,armX=0,armZ=0)=>{
+      const lp=new THREE.Group();lp.position.set(lx,0,lz);
+      lp.add(E.box(.26,3.8,.26,'#1e293b',0,1.9,0));
+      lp.add(E.box(.5,0.22,.5,'#334155',0,.11,0));
+      lp.add(E.box(.22+Math.abs(armX),.18,.22+Math.abs(armZ),'#1e293b',armX*.5,3.75,armZ*.5));
+      const bulb=E.box(.56,.62,.56,'#fef08a',armX,3.38,armZ,{emissive:'#fbbf24',ei:1.6});
+      bulb.userData.nightLamp=true;
+      lp.add(bulb);
+      lp.add(E.box(.74,.16,.74,'#0f172a',armX,3.72,armZ));
+      root.add(lp);
+      world.solids.push({x:lx,z:lz,hw:.25,hd:.25,bottom:0,top:4});
+      world.nightLamps.push({x:lx+armX,y:3.3,z:lz+armZ,bulb});
+    };
+    for(const z of [-85,0,85])for(let x=-80;x<=80;x+=26){
+      if(Math.abs(x)<10||Math.abs(Math.abs(x)-85)<10||inLake(x,z))continue;
+      if(world.hasRoadSegment('h',z,x))addStreetLamp(x,z-4.8,0,.55);
+    }
+    for(const x of [-85,0,85])for(let z=-80;z<=80;z+=26){
+      if(Math.abs(z)<10||Math.abs(Math.abs(z)-85)<10||inLake(x,z))continue;
+      if(world.hasRoadSegment('v',x,z))addStreetLamp(x+4.8,z,-.55,0);
     }
     for(let i=0;i<650;i++) {const x=(rnd()-.5)*300,z=(rnd()-.5)*320;if([-85,0,85].some(a=>Math.abs(x-a)<5||Math.abs(z-a)<5))continue;flowers.push([x,.2,z]);}
     for(let i=0;i<100;i++)rocks.push([(rnd()-.5)*300,-5-rnd()*3,(i%2?1:-1)*160]);

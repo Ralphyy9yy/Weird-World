@@ -21,6 +21,7 @@
       m.castShadow=true;m.receiveShadow=true;g.add(m);
     }
     function tree(x,y,z,s=1,pink=false) {
+      r.solids.push({x,z,hw:.65*s,hd:.65*s,bottom:y,top:y+5.2*s});
       if(E.referenceTree){E.referenceTree(g,x,y,z,s,pink);return;}
       box(.65*s,3.6*s,.65*s,'#785135',x,y+1.8*s,z);
       for(let j=0;j<3;j++) box((3.1-j*.65)*s,1.25*s,(3-j*.6)*s,pink?['#ec7bb9','#f49ed1','#ffc0df'][j]:['#398b39','#61a942','#86c94c'][j],x+(j%2)*.25*s,y+(3.1+j*.82)*s,z);
