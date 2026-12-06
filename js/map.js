@@ -11,13 +11,13 @@ window.WWMap=(()=>{
   if(!terrainCache.has('atlas')){
    const b=bounds(),canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1152;const ctx=canvas.getContext('2d');
    const paint=(image,area)=>ctx.drawImage(image,(area.minX-b.minX)/(b.maxX-b.minX)*canvas.width,(area.minZ-b.minZ)/(b.maxZ-b.minZ)*canvas.height,(area.maxX-area.minX)/(b.maxX-b.minX)*canvas.width,(area.maxZ-area.minZ)/(b.maxZ-b.minZ)*canvas.height);
-   const local={minX:-450,maxX:450,minZ:-400,maxZ:400};let weirdMap,pixels,water;
-   try{weirdMap=engine.captureMap(local);pixels=weirdMap.getContext('2d').getImageData(0,0,weirdMap.width,weirdMap.height);water=[pixels.data[0],pixels.data[1],pixels.data[2]];}
+   const local={minX:-450,maxX:450,minZ:-400,maxZ:400};let weirdMap,weirdCtx,pixels,water;
+   try{weirdMap=engine.captureMap(local);weirdCtx=weirdMap.getContext('2d');pixels=weirdCtx.getImageData(0,0,weirdMap.width,weirdMap.height);water=[pixels.data[0],pixels.data[1],pixels.data[2]];}
    catch(error){
     // Keep the map and destination pins usable if a browser blocks WebGL map capture.
-    weirdMap=document.createElement('canvas');weirdMap.width=900;weirdMap.height=800;const fallback=weirdMap.getContext('2d'),image=fallback.createImageData(weirdMap.width,weirdMap.height);water=[21,81,105];
+    weirdMap=document.createElement('canvas');weirdMap.width=900;weirdMap.height=800;weirdCtx=weirdMap.getContext('2d');const image=weirdCtx.createImageData(weirdMap.width,weirdMap.height);water=[21,81,105];
     for(let y=0;y<weirdMap.height;y++)for(let x=0;x<weirdMap.width;x++){const wx=local.minX+(x+.5)/weirdMap.width*(local.maxX-local.minX),wz=local.minZ+(y+.5)/weirdMap.height*(local.maxZ-local.minZ),land=!!W.MAP_CORE_SAMPLE?.(wx,wz),i=(y*weirdMap.width+x)*4,c=land?[120,179,78]:water;image.data[i]=c[0];image.data[i+1]=c[1];image.data[i+2]=c[2];image.data[i+3]=255;}
-    fallback.putImageData(image,0,0);pixels=image;
+    weirdCtx.putImageData(image,0,0);pixels=image;
    }
    for(let y=0;y<weirdMap.height;y++){
     const worldZ=local.minZ+(y+.5)/weirdMap.height*(local.maxZ-local.minZ);
