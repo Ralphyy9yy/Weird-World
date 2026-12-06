@@ -821,7 +821,7 @@ function townBuilding(b){
 }
 LEVELS.push({id:'town',name:'E2 Main Street',blurb:'The island\'s Main Street: the arcade, the cinema, Kain Tayo and friendly locals.',rides:['Jeep','Coupe','Talk to locals'],cardAcc:'#ffd34d',music:'town',musicName:'Sunny ukulele',amb:'birds',size:280,
   sky:{top:'#4f9be8',hor:'#d8efff',bot:'#a9c6dc'},fog:['#cfe8f7',90,300],sun:{dir:[.45,.75,.35],col:'#fff3dc',int:.9},hemi:['#eaf6ff','#6a8a4a',.6],ambL:['#ffffff',.16],
-  water:.4,waterCol:'#3d8fd6',waveAmp:.12,edge:-2,spawn:[TX(1575),TZ(1250),Math.PI/2],boatRange:180,
+  water:.4,waterCol:'#3d8fd6',waveAmp:.12,edge:-2,spawn:[TX(2298),TZ(1236),Math.PI],boatRange:180,
   art:{top:'#4f9be8',hor:'#d8efff',ground:'#7cc35a',acc:'#ffd34d'},
   terrain(x,z){const px=x*10+2750,py=z*10+1340;
     const land=(px>1440&&px<4100&&py>880&&py<1740)||(px>1362&&px<=1440&&py>1300&&py<1740);
@@ -1148,7 +1148,7 @@ LEVELS.push({id:'sky',name:'Sky Island',blurb:'Floating islands above the clouds
     for(let i=0;i<260;i++){const x=rr(-75,75),z=rr(-80,80);if(!deep(x,z,.82)||onSeg(x,z,3.5)||Math.hypot(x-63,z+15)<7||Math.hypot(x-4,z-6)<5)continue;const k=rng();if(k<.5)oak(x,z,rr(.7,1.1),rng()<.5);else if(k<.7)pine(x,z,rr(.7,1.1));else if(k<.85)rock(x,z,rr(.5,1))}
     for(let i=0;i<220;i++){const x=rr(-75,75),z=rr(-80,80);if(!deep(x,z,.9)||onSeg(x,z,2.5))continue;if(rng()<.5)flowers(x,z,4);else grassTufts(x,z,4)}
     // floating crystals and little floating rocks
-    for(const [x,y,z] of[[16,40,-20],[-20,36,30],[30,44,24],[-30,40,-20]]){const g=partMesh([[1,2.2,1,'#8ff3ff',0,0,0,0,0,.6],[.6,1.4,.6,'#c8fbff',.5,-.4,.3,0,0,-.5]],true);g.position.set(x,y,z);world.add(g);const hl=halo(x,y,z,6,.5);anims.push((dt,t)=>{g.position.y=y+Math.sin(t+x)*.8;g.rotation.y+=dt*.6;hl.position.y=g.position.y})}
+    for(const [x,y,z] of[[16,40,-20],[-20,36,30],[30,44,24],[-30,40,-20]]){const g=partMesh([[1,2.2,1,'#8ff3ff',0,0,0,0,0,.6],[.6,1.4,.6,'#c8fbff',.5,-.4,.3,0,0,-.5]],true);g.position.set(x,y,z);world.add(g);const hl=halo(x,y,z,6,.5);let collected=false;anims.push((dt,t)=>{if(collected)return;g.position.y=y+Math.sin(t+x)*.8;g.rotation.y+=dt*.6;hl.position.y=g.position.y;if(Math.hypot(player.pos.x-x,player.pos.z-z)<2.2&&Math.abs(player.pos.y-g.position.y)<2.8){collected=true;world.remove(g);world.remove(hl)}})}
     for(let i=0;i<10;i++){const x=rr(-110,110),z=rr(-110,110);if(SKY.isl(x,z)||SKY.isl(x+6,z)||SKY.isl(x-6,z))continue;const s=rr(1.5,3.5),y=rr(15,45);
       const m=partMesh([[s*2,s*.6,s*2,'#79c04c',0,0,0],[s*1.8,s*.8,s*1.8,'#8a5a36',0,-s*.7,0],[s*1.2,s,s*1.2,'#7a7672',0,-s*1.5,0],[s*.6,s*.8,s*.6,'#6f6b67',0,-s*2.3,0]]);m.position.set(x,y,z);m.castShadow=true;world.add(m);anims.push((dt,t)=>{m.position.y=y+Math.sin(t*.5+x)*1.2})}
     // the sea of clouds below
@@ -1308,8 +1308,12 @@ BW.registerWorld({id:'library',name:'The Living Library',blurb:'A towering hall 
       BW.talker('The Golden Book',['You found me! Nobody climbs all the way up here.','My last page says: "The End?" ...and then, "Never!"','Psst: ride the Magic Book and press R for sparkles.'],55.6,22,6,{bubbleY:3.6});
       for(const z of[-16,-2,14])BW.lamp(58.6,24.5,z,'#ffd36a',.3,2.5)}
     // THE LIVING BOOKSHELF (west wall)
-    {const X=-50;S(6,22,24,'#8a5a32',-53,13,0);B(.4,22.6,.6,'#5b3519',X+.1,13,-12);B(.4,22.6,.6,'#5b3519',X+.1,13,12);B(.6,1,25,'#5b3519',X+.2,24.4,0);B(.6,1,25,'#5b3519',X+.2,2.4,0);
-      for(const side of[-1,1])for(let r=0;r<5;r++){const y=3+r*4.2;B(.5,.3,5.4,'#5b3519',X+.15,y,side*9);for(let i=0;i<9;i++){const h=rr(2.4,3.6);B(.6,h,.5,rp(BOOKS),X+.2,y+.15+h/2,side*9-2.4+i*.6)}}
+    {const X=-50,shelfBooks=[];S(6,22,24,'#8a5a32',-53,13,0);B(.4,22.6,.6,'#5b3519',X+.1,13,-12);B(.4,22.6,.6,'#5b3519',X+.1,13,12);B(.6,1,25,'#5b3519',X+.2,24.4,0);B(.6,1,25,'#5b3519',X+.2,2.4,0);
+      for(const side of[-1,1])for(let r=0;r<5;r++){const y=3+r*4.2;B(.5,.3,5.4,'#5b3519',X+.15,y,side*9);for(let i=0;i<15;i++){const h=rr(2.4,3.6),z=side*(6.5+i*.36),g=partMesh([[.48,h,.5,rp(BOOKS),0,0,0],[.5,h+.03,.08,'#c99a3a',.03,0,.22]]);g.position.set(X+.28,y+.15+h/2,z);world.add(g);shelfBooks.push({g,v:new V3(),spin:new V3(),loose:false})}}
+      // A running bump into the face of the shelf sends all 150 loose books flying.
+      let prevX=player.pos.x,prevZ=player.pos.z,scattered=false;anims.push(dt=>{const dx=player.pos.x-prevX,dz=player.pos.z-prevZ;prevX=player.pos.x;prevZ=player.pos.z;
+        if(!scattered&&Math.abs(player.pos.x-(X+1))<2.7&&Math.abs(player.pos.z)<13&&Math.hypot(dx,dz)>.018){scattered=true;for(const b of shelfBooks){b.loose=true;b.v.set(rnd(3,13),rnd(3,12),rnd(-16,16));b.spin.set(rnd(-7,7),rnd(-7,7),rnd(-7,7));}}
+        if(scattered)for(const b of shelfBooks)if(b.loose){b.v.y-=22*dt;b.g.position.addScaledVector(b.v,dt);b.g.rotation.x+=b.spin.x*dt;b.g.rotation.y+=b.spin.y*dt;b.g.rotation.z+=b.spin.z*dt;if(b.g.position.y<2.2){b.g.position.y=2.2;b.v.multiplyScalar(.35);b.spin.multiplyScalar(.45);if(b.v.length()<.8){b.v.set(0,0,0);b.spin.set(0,0,0);b.loose=false;}}}});
       B(.3,20,12,'#b07c44',X+.05,13.5,0);
       const face=new THREE.Group();face.position.set(X+.2,0,0);world.add(face);
       const eyes=partMesh([[.4,.5,2.4,'#3a2210',0,17.6,-3.4],[.4,.8,.5,'#3a2210',0,16.9,-4.6],[.4,.8,.5,'#3a2210',0,16.9,-2.2],[.4,.5,2.4,'#3a2210',0,17.6,3.4],[.4,.8,.5,'#3a2210',0,16.9,4.6],[.4,.8,.5,'#3a2210',0,16.9,2.2],
@@ -1387,11 +1391,22 @@ function berry(x,z,s){const y=terrH(x,z);const p=[];for(let k=0;k<4;k++){const w
   const m=partMesh(p);m.position.set(x,y,z);m.rotation.y=rr(0,TAU);m.castShadow=true;world.add(m);solid(x-s*.45,y,z-s*.45,x+s*.45,y+s*1.8,z+s*.45)}
 function toastModel(){
   const g=new THREE.Group(),body=new THREE.Group();g.add(body);
-  body.add(partMesh([[4,.6,4.4,'#a8622a',0,0,0],[3.5,.62,3.9,'#f2c879',0,0,0],[1.8,.6,.7,'#a8622a',-1,0,2.45],[1.8,.6,.7,'#a8622a',1,0,2.45],[1.5,.62,.4,'#f2c879',-1,0,2.3],[1.5,.62,.4,'#f2c879',1,0,2.3],
-    [.5,.64,.4,'#d9a050',-1,0,-1],[.4,.64,.5,'#d9a050',1.1,0,.5],[.4,.64,.3,'#d9a050',.2,0,1.4],[.3,.64,.4,'#d9a050',-.6,0,.9],
-    [1.5,.4,1.3,'#ffe066',.3,.45,.2],[1.3,.1,1.1,'#fff3a8',.3,.66,.2],[.3,.3,.8,'#ffe680',.95,.3,.9],[.5,.25,.3,'#ffe680',-.3,.33,.95]]));
-  const seat=new THREE.Object3D();seat.position.set(0,.3,-.9);body.add(seat);
-  return {kind:'toast',name:'flying toast',g,body,seat,p:{max:20,cam:10},yaw:Math.PI,speed:0,vy:0,pose:'stand',reach:6.5,quiet:true,camH:2.2,mode:'rest',flat:0,idle:0,
+  // A compact, toast-coloured touring sailplane: long fuselage, cockpit canopy,
+  // tapered high-aspect wings, ailerons and a conventional tailplane.
+  body.add(partMesh([
+    [.62,.52,4.8,'#a8622a',0,0,0],[.48,.4,2.1,'#f2c879',0,.04,1.15],[.28,.28,1.6,'#a8622a',0,-.02,3.05],
+    [.72,.58,1.35,'#76b9d8',0,.38,.25],[.78,.12,1.45,'#d9f2f6',0,.68,.22],
+    [3.2,.16,2.5,'#d9a050',0,.02,.15],
+    [2.8,.14,2.35,'#f2c879',-3,.02,.02,0,.035,0],[2.8,.14,2.35,'#f2c879',3,.02,.02,0,-.035,0],
+    [2.9,.08,.2,'#a8622a',0,.12,1.12],[2.5,.07,.18,'#a8622a',-3,.11,.98,0,.035,0],[2.5,.07,.18,'#a8622a',3,.11,.98,0,-.035,0],
+    [1.25,.07,.42,'#d9a050',-1.1,.13,-.68],[1.25,.07,.42,'#d9a050',1.1,.13,-.68],
+    [2.8,.12,.95,'#f2c879',0,.02,-2.45],[2.35,.08,.18,'#a8622a',0,.11,-2.05],
+    [.14,1.0,1.25,'#a8622a',0,.48,-2.58],[.18,.55,.18,'#d9a050',0,1.22,-2.55],
+    [1.5,.12,.25,'#a8622a',0,.12,-2.15]
+  ]));
+  const seat=new THREE.Object3D();seat.position.set(0,.1,-.15);body.add(seat);
+  const pilot=person({shirt:'#ffffff',pants:'#3a4a5a',hair:'#5a3a22',shades:true});pilot.g.scale.setScalar(.72);pilot.g.position.set(0,.12,.1);poseSit(pilot,true);body.add(pilot.g);
+  return {kind:'toast',name:'toast glider',g,body,seat,p:{max:20,cam:10},yaw:Math.PI,speed:0,vy:0,pose:'sit',reach:6.5,quiet:true,camH:2.2,mode:'rest',flat:0,idle:0,
     get hintKey(){return this.mode},
     hint(t,E){return this.mode==='air'?(t?'Steer Â· Jump to float Â· E to hop off':'<kbd>A</kbd><kbd>D</kbd> steer Â· <kbd>W</kbd> faster Â· <kbd>Space</kbd> float Â· <kbd>E</kbd> hop off'):(t?'Jump to launch again Â· E to get off':'<kbd>Space</kbd> launch again Â· <kbd>E</kbd> get off')},
     onEnter(v){if(v.mode==='rest'){v.launch(v,21,7);v.toaster.pop()}},
@@ -1412,8 +1427,8 @@ function toastModel(){
       v.bank=lerp(v.bank||0,v.mode==='air'?-io.r*.45:0,Math.min(1,dt*3));v.g.rotation.set(0,v.yaw,0);
       v.body.rotation.set(-(1-v.flat)*Math.PI/2+(v.mode==='air'?-clamp(v.vy*.03,-.3,.3):0),0,v.bank);v.body.position.y=.3*v.flat+2.2*(1-v.flat)}};
 }
-BW.registerWorld({id:'toast',name:'Toast Valley',blurb:'Butter-cube houses, a river of strawberry jam and a giant toaster that launches you into the sky.',
-  rides:['Flying toast','Jam swimming'],cardAcc:'#ffcf3a',musicName:'Breakfast marimba',amb:'birds',size:200,
+BW.registerWorld({id:'toast',name:'Toast Valley',blurb:'Butter-cube houses, a river of strawberry jam and a toaster-launched touring glider.',
+  rides:['Toast glider','Jam swimming'],cardAcc:'#ffcf3a',musicName:'Breakfast marimba',amb:'birds',size:200,
   sky:{top:'#3a96ee',hor:'#fff1c8',bot:'#c8e09a'},fog:['#fff4d8',100,320],sun:{dir:[.5,.75,.35],col:'#fff1d0',int:1.0},hemi:['#e8f4ff','#8aa060',.6],ambL:['#ffffff',.2],
   water:5.5,waterCol:'#b3123f',waveAmp:.04,edge:30,spawn:[-20,32,Math.PI],
   art:{top:'#3a96ee',hor:'#fff1c8',ground:'#84c64e',acc:'#ffcf3a'},
@@ -1535,9 +1550,9 @@ BW.registerWorld({id:'brolly',name:'Umbrella Sea',blurb:'A sea of giant lost thi
       const bg=new THREE.Group();bg.position.set(X,pY+11.5,Z-2.6);bg.add(beam);world.add(bg);anims.push(dt=>{bg.rotation.y+=dt*.8});
       // wooden steps (each rise is under 0.7 so you can walk up): ground -> boot toe -> past the boot -> platform
       const step=(x,z,top,w,d)=>{const g=terrH(x,z);if(top<=g+.05)return;S(w,top-g,d,'#a07444',x,(top+g)/2,z,{g:.5})};
-      {const g0=terrH(X-3.6,Z+16.4),n=Math.ceil((y0+5-g0)/.6);for(let k=0;k<n;k++)step(X-3.6,Z+.6+n-k-.5,g0+(y0+5-g0)*(k+1)/n,2,1.05)}step(X-4,Z-.4,y0+5,2.6,2);
-      for(let k=0;k<10;k++)step(X-4.4,Z-1.8-k*.9,y0+5+5.5*(k+1)/10,1.6,.92);
-      S(4.6,.4,1.8,'#a07444',X-2.9,y0+10.3,Z-11.2,{g:.5});S(1.8,.4,5.4,'#a07444',X-1,y0+10.3,Z-8.8,{g:.5});
+      {const g0=terrH(X-3.6,Z+16.4),n=Math.ceil((y0+5-g0)/.6);for(let k=0;k<n;k++)step(X-3.6,Z+.6+n-k-.5,g0+(y0+5-g0)*(k+1)/n,3.4,1.8)}step(X-4,Z-.4,y0+5,3.6,2.8);
+      for(let k=0;k<10;k++)step(X-4.4,Z-1.8-k*.9,y0+5+5.5*(k+1)/10,3.2,1.65);
+      S(5.4,.4,2.8,'#a07444',X-2.9,y0+10.3,Z-11.2,{g:.5});S(2.8,.4,5.4,'#a07444',X-1,y0+10.3,Z-8.8,{g:.5});
       // sneakers piled beside the boot
       const sneaker=(x,z,ry,col)=>{const y=terrH(x,z);S(3.4,.7,7,'#f4f4f4',x,y+.35,z,{ry});S(3.2,2,5,col,x,y+1.7,z-.8,{ry});B(3.2,1.2,2,col,x+Math.sin(ry)*2.5,y+1.2,z+Math.cos(ry)*2.5,{ry});
         for(let i=0;i<3;i++)B(2.4,.15,.25,'#ffffff',x+Math.sin(ry)*(.6+i*.6),y+2.4-i*.25,z+Math.cos(ry)*(.6+i*.6),{ry})};
@@ -1701,7 +1716,7 @@ BW.registerWorld({id:'dragon',name:'Dragon Skies',blurb:'Floating islands under 
       for(const [a,c] of[[-2,4.6],[2,4.6]])BW.lamp(cx+a*2,y+4,cz+c+.3,'#ffcf6a',.4,3);for(let i=0;i<3;i++)for(const s of[-1,1])GL(.8,1.2,.1,'#ffd36a',cx+s*2.4,y+5+i*3,cz-4.56)}
     // rock islets, fireflies and glowing crystals in the air
     for(const k of[5,6,7]){const [cx,cz]=isl(k);for(let i=0;i<5;i++){const x=cx+rr(-5,5),z=cz+rr(-5,5);if(onIsl(x,z,k,.7))pine(x,z,rr(.6,1),false)}BW.lamp(cx,terrH(cx,cz)+.5,cz,'#8ff3ff',.6,4)}
-    for(const [x,y,z] of[[-30,48,-10],[30,52,0],[0,58,40],[-20,44,-70],[40,60,-20]]){const m=partMesh([[1.2,2.6,1.2,'#8ff3ff',0,0,0,0,0,.6],[.7,1.6,.7,'#ffb3e8',.6,-.5,.3,0,0,-.5]],true);m.position.set(x,y,z);world.add(m);const h=halo(x,y,z,7,.5);anims.push((dt,t)=>{m.position.y=y+Math.sin(t+x)*1;m.rotation.y+=dt*.5;h.position.y=m.position.y})}
+    for(const [x,y,z] of[[-30,48,-10],[30,52,0],[0,58,40],[-20,44,-70],[40,60,-20]]){const m=partMesh([[1.2,2.6,1.2,'#8ff3ff',0,0,0,0,0,.6],[.7,1.6,.7,'#ffb3e8',.6,-.5,.3,0,0,-.5]],true);m.position.set(x,y,z);world.add(m);const h=halo(x,y,z,7,.5);let collected=false;anims.push((dt,t)=>{if(collected)return;m.position.y=y+Math.sin(t+x)*1;m.rotation.y+=dt*.5;h.position.y=m.position.y;if(Math.hypot(player.pos.x-x,player.pos.z-z)<2.2&&Math.abs(player.pos.y-m.position.y)<2.8){collected=true;world.remove(m);world.remove(h)}})}
     {const n=500,p=new Float32Array(n*3);for(let i=0;i<n;i++){const I=DI[i%5];p[i*3]=I[0]+rr(-I[2],I[2]);p[i*3+1]=I[3]+rr(1,10);p[i*3+2]=I[1]+rr(-I[2],I[2])}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));
       const m=new THREE.Points(geo,new THREE.PointsMaterial({color:'#e8ff9a',size:.3,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));world.add(m);anims.push((dt,t)=>{m.position.y=Math.sin(t*.7)*.8;m.material.opacity=.6+Math.sin(t*3)*.3})}
     for(let i=0;i<260;i++){const x=rr(-240,240),z=rr(-240,240);B(rr(10,26),rr(3,6),rr(10,24),rp(['#3a3470','#2e2a60','#443e80']),x,rr(-18,-10),z)}

@@ -101,6 +101,7 @@
 
   // Camera orbit state (smooth for both mouse drag & laptop trackpad, with spring-arm wall collision)
   const cam = { yaw: 0, pitch: 0.2, dist: 12.5, smoothDist: 12.5, pivotX: 0, pivotY: 2, pivotZ: 26, dragging: false, lastX: 0, lastY: 0 };
+  let cameraView = 'chase';
 
   // Dragon flight keeps heading and momentum separate from the orbit camera.
   const dragonFlight={owner:null,speed:0,bank:0,pitch:0,glide:0,flap:0,phase:0};
@@ -209,6 +210,13 @@
   }
 
   function toggleGravityFlip() {
+    // Gravity can only be toggled at the button on the player's current side.
+    // Keep this guard here as well as the nearby interaction prompt so no other
+    // caller can flip gravity remotely.
+    if (realmId === 'gravity') {
+      const buttonY = player.gravityDir < 0 ? 19.5 : 0;
+      if (Math.hypot(player.x, player.z, player.y - buttonY) > 4.2) return;
+    }
     player.gravityDir *= -1;
     player.onGround=false;
     parachute.reset();
@@ -368,7 +376,21 @@
   }
 
   // ==================== INPUT LISTENERS (Desktop + Laptop + Touch) ====================
+  // G toggles the personal glider; mounted rides keep their own G action.
   window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'g' || e.repeat || document.activeElement?.tagName === 'INPUT') return;
+    if (document.body.classList.contains('titleOn') || UI.isModalOpen()) return;
+    if (player.mount) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    togglePlayerGlide();
+  }, true);
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && ['-', '_', '=', '+'].includes(e.key)) {
+      e.preventDefault();
+      cam.dist = Math.max(2.5, Math.min(24, cam.dist + (e.key === '-' || e.key === '_' ? 1.25 : -1.25)));
+      return;
+    }
     const k = e.key.toLowerCase();
     if (e.repeat && ['e','m','t','p','f'].includes(k)) return;
     if ([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k) && document.activeElement?.tagName !== 'INPUT') e.preventDefault();
@@ -377,6 +399,8 @@
       if (k === 'escape') { document.activeElement.blur(); document.getElementById('chatModal').hidden = true;document.getElementById('modalBackdrop').hidden=true; }
       return;
     }
+    if (!e.repeat && k === '1') { cameraView = 'first'; cam.dist = 0.08; cam.smoothDist = 0.08; cam.pitch = 0; e.preventDefault(); return; }
+    if (!e.repeat && k === '2') { cameraView = 'chase'; cam.dist = 12.5; cam.pitch = .2; e.preventDefault(); return; }
     if (k === ' ' && !e.repeat) jumpBuf = JUMP_BUFFER;
     keys[k] = true;
     if(k==='x'&&!e.repeat&&player.mount?.canFly&&!UI.isModalOpen()){const mode=WWFlight.toggle();UI.showBanner('FLIGHT: '+mode.toUpperCase(),mode==='level'?'Auto-level and hover assistance':'Expert controls: arrows pitch / roll; X returns to Level');}
@@ -426,8 +450,12 @@
   });
   window.addEventListener('mouseup', () => { cam.dragging = false; });
   canvas.addEventListener('wheel', (e) => {
-    cam.dist = Math.max(2.5, Math.min(24, cam.dist + e.deltaY * 0.01));
-  }, { passive: true });
+    // macOS trackpad pinch is exposed as a Ctrl+wheel gesture; use a gentler
+    // scale than a physical mouse wheel so zooming stays close to the avatar.
+    const factor = e.ctrlKey ? 0.018 : 0.01;
+    cam.dist = Math.max(2.5, Math.min(24, cam.dist + e.deltaY * factor));
+    if (e.ctrlKey) e.preventDefault();
+  }, { passive: false });
 
   // Touch stick & buttons
   const stickEl = document.getElementById('stick');
@@ -511,6 +539,13 @@
   holdKey(document.getElementById('bJump'), ' ', 'Space');
   holdKey(document.getElementById('bUp'), 'q', 'KeyQ');
   holdKey(document.getElementById('bDown'), 'c', 'KeyC');
+  function togglePlayerGlide(){
+    const started=parachute.toggleGlide(player),state=parachute.state(),pill=document.getElementById('modePill');
+    if(state.gliding){pill.hidden=false;pill.textContent='WINGS OUT · WASD to steer · G to fold wings';}
+    else if(!started){pill.hidden=false;pill.textContent=player.mount?'Get off your ride to glide':player.swimming?'Leave the water to glide':'Glide unavailable here';setTimeout(()=>{if(!parachute.state().gliding)pill.hidden=true;},1800);}
+    else pill.hidden=true;
+  }
+  document.getElementById('bGlide')?.addEventListener('click',togglePlayerGlide);
   document.getElementById('prompt').addEventListener('click', interact);
   // After a mouse click, drop keyboard focus from the button so Space (jump) can't "press" it again by accident.
   document.addEventListener('click', (e) => { const btn = e.target.closest && e.target.closest('button'); if (btn && e.detail > 0 && !document.body.classList.contains('titleOn')) btn.blur(); });
@@ -594,6 +629,7 @@
 
     ridingDragon=player.mount?.type==='dragon';ridingBike=player.mount?.type==='motorcycle';ridingAirToy=['toast','cloud','clothespin'].includes(player.mount?.type);
     { const dn=document.getElementById('bDown'),up=document.getElementById('bUp'),flying=!!player.mount?.canFly&&!ridingRail&&(!ridingBike||player.mount.bikeFlying);if(dn)dn.hidden=!flying;if(up)up.hidden=!(flying&&ridingBike); }
+    {const glideBtn=document.getElementById('bGlide');if(glideBtn){glideBtn.hidden=!!player.mount||player.gravityDir<0||player.swimming;glideBtn.textContent=parachute.state().gliding?'FOLD WINGS':'GLIDE';}}
     const flightButton=document.getElementById('flightMode');if(flightButton){flightButton.hidden=!player.mount?.canFly;flightButton.textContent='Flight: '+WWFlight.settings.mode.toUpperCase()+' (X)';}
     document.getElementById('modePill').classList.toggle('dragon-flight-pill',ridingDragon||ridingBike||ridingAirToy);
     flightState=null;
@@ -627,7 +663,7 @@
       bike.steerAngle+=( -turn*.34-(bike.steerAngle||0))*(1-Math.exp(-dt*6));
       player.ry-=turn*dt*1.25*Math.min(1,Math.abs(bike.driveSpeed)/4)*(bike.driveSpeed<0?-1:1);
       player.vx=Math.sin(player.ry)*bike.driveSpeed;player.vz=Math.cos(player.ry)*bike.driveSpeed;
-      const pill=document.getElementById('modePill');pill.hidden=false;pill.textContent=isTouchDevice?(bike.bikeFlying?'Flying bike · '+Math.round(getAltitude().height)+' m up':'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | Stick drives | JUMP takes off':(bike.bikeFlying?'Flying bike ? '+Math.round(getAltitude().height)+' m above '+getAltitude().surface:'Motorcycle')+' | '+Math.round(Math.abs(bike.driveSpeed)*3.6)+' km/h | W/S drive | A/D steer | Space fly / land | Q climb | Shift descend / brake';
+      const pill=document.getElementById('modePill');pill.hidden=true;
     } else if (inLen > 0.05 && !ridingRail) {
       const planted = player.onGround || player.swimming;
       const response = 1-Math.exp(-dt*(player.mount ? (player.mount.type === 'motorcycle' ? 4 : 9) : (planted ? WALK_ACCEL : AIR_ACCEL)));
@@ -651,7 +687,7 @@
     A.updateWind(ridingDragon||ridingAirToy||(ridingBike&&player.mount.bikeFlying),horizSpeed/28);
 
     // Flying vs Ground Gravity
-    if(flightState){ /* Body-up thrust and gravity were integrated by WWFlight. */
+    if(flightState||parachute.state().gliding){ /* Flight controllers integrate their own vertical motion. */
     } else if(ridingRail){player.vy=0;
     } else {
       // Snappy jump: coyote time (can still jump just after leaving a ledge), jump buffering (a press just before
@@ -765,7 +801,7 @@
         player.y = gY;
         player.vy = 0;
         player.onGround = true;
-      } else if (wasOnGround && player.vy <= 0 && drop <= STEP_DOWN && !flightState && !player.swimming) {
+      } else if (wasOnGround && player.vy <= 0 && drop <= STEP_DOWN && !flightState && !parachute.state().gliding && !player.swimming) {
         // Walking down a slope or off a small ledge: stay glued to the ground instead of bouncing / falling in steps.
         if (drop > .04) stepOff += drop;
         player.y = gY; player.vy = 0; player.onGround = true;
@@ -800,14 +836,14 @@
     const waterLevel=localWater ?? currentRealm.meta.waterY;
     const wasSwimming=!!player.swimming;player.swimming=false;
     if(!player.mount&&localWater!=null&&player.y<localWater-.65&&gY<localWater-.7){player.swimming=true;player.y=localWater-.65;player.vy=keys[' ']?4:0;player.onGround=false;}
-    if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=!player.swimming;pill.textContent='Swimming - move toward a low edge + Space to climb out';}
+    if(!player.mount&&(player.swimming||wasSwimming)){const pill=document.getElementById('modePill');pill.hidden=true;}
     if (player.mount && player.mount.isBoat && player.y < waterLevel + 0.2) {
       player.y = waterLevel + 0.2;
       player.vy = 0;
       player.onGround = true;
     } else if (player.y < -18 || !Number.isFinite(player.x + player.y + player.z) || Math.abs(player.x) > 6000 || Math.abs(player.z) > 6000) {
       // Fell out of the world: go back to the last safe spot you stood on (or the spawn).
-      const [sx, sy, sz] = (lastSafe && lastSafe.realm === currentRealm) ? [lastSafe.x, lastSafe.y, lastSafe.z] : currentRealm.meta.spawn;
+      const [sx, sy, sz] = currentRealm.meta.spawn;
       player.x = sx; player.y = sy + 1.5; player.z = sz; player.mount = player.mount?.isRail ? player.mount : null;
       player.vx = player.vy = player.vz = 0; player.gravityDir = 1; stepOff = 0; prevPose = null;
       UI.showBanner('BACK ON TRACK', 'You fell off the world, so we put you back on solid ground.');
@@ -894,7 +930,7 @@
       if(!m.isRail){m.mesh.position.set(m.x, m.y, m.z);m.mesh.rotation.y=m.ry;}
       if(['car','scooter'].includes(m.type))for(const wheel of m.mesh.userData.wheels||[])wheel.rotation.x+=horizSpeed*dt/.4;
       if(m.animate)m.animate(dt,t,horizSpeed,true,player.vy);
-      if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.x+=((m.bikeFlying?Math.max(-.2,Math.min(.2,-player.vy*.025)):0)-m.mesh.rotation.x)*(1-Math.exp(-dt*6));m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
+      if(m.type==='motorcycle'){const target=inLen>.05?(m.steerAngle||0):0;m.mesh.userData.frontAssembly.rotation.y+=(target-m.mesh.userData.frontAssembly.rotation.y)*(1-Math.exp(-dt*8));m.mesh.rotation.x=0;m.mesh.rotation.z+=(-target*Math.min(1,horizSpeed/12)*.6-m.mesh.rotation.z)*(1-Math.exp(-dt*6));}
       if(ridingDragon){
         m.mesh.rotation.x=dragonFlight.pitch;m.mesh.rotation.z=dragonFlight.bank;
         const wings=m.native?.wings;
@@ -1004,7 +1040,7 @@
     const dragonScale=ridingDragon?player.mount.mesh.scale.y/1.15:1;
     camDip=Math.max(camDip*Math.exp(-dt*8),landKick);landKick=0;if(camDip<.002)camDip=0;
     const camTargetY=player.y-camDip*player.gravityDir+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1*dragonScale:1.8)*player.gravityDir;
-    const chaseDistance=cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3+Math.max(0,dragonScale-1)*5:0);
+    const chaseDistance=cameraView==='first'?.08:cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3+Math.max(0,dragonScale-1)*5:0);
     cam.pitch=Math.max(-0.25,Math.min(1.15,cam.pitch));
     const chasePitch=Math.max(-0.25,cam.pitch+(ridingDragon?dragonFlight.pitch*.3:0));
     const dirX=Math.sin(cam.yaw)*Math.cos(chasePitch),dirY=Math.sin(chasePitch)*player.gravityDir,dirZ=Math.cos(cam.yaw)*Math.cos(chasePitch);
@@ -1014,7 +1050,7 @@
     else{cam.pivotX+=(player.x-cam.pivotX)*pivRate;cam.pivotY+=(camTargetY-cam.pivotY)*pivRate;cam.pivotZ+=(player.z-cam.pivotZ)*pivRate;}
     // Spring-arm raycast against walls, roofs & native Blocky World buildings so 360-degree swipes stay indoors.
     let allowedDist=chaseDistance;
-    if(currentRealm&&!document.body.classList.contains('titleOn')){
+    if(cameraView!=='first'&&currentRealm&&!document.body.classList.contains('titleOn')){
       const midX=cam.pivotX+dirX*(chaseDistance*.5),midZ=cam.pivotZ+dirZ*(chaseDistance*.5);
       for(const sd of WWColliders.query(currentRealm,midX,midZ,chaseDistance*.6+2)){
         if(sd.fence||sd.top<=player.y+0.65)continue;
@@ -1036,12 +1072,13 @@
     const distRate=1-Math.exp(-dt*(allowedDist<cam.smoothDist?34:7));
     cam.smoothDist+=(allowedDist-cam.smoothDist)*distRate;
     camera.position.set(cam.pivotX+dirX*cam.smoothDist,cam.pivotY+dirY*cam.smoothDist,cam.pivotZ+dirZ*cam.smoothDist);
-    if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.45);
+    if(cameraView==='first')camera.position.y=cam.pivotY;
+    else if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.45);
     else camera.position.y=Math.min(camera.position.y,19.6);
     const roll=ridingDragon?dragonFlight.bank*.18:0;
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
     camera.lookAt(cam.pivotX+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),cam.pivotY,cam.pivotZ+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));
-    if(player.mesh&&!player.mount)player.mesh.visible=cam.smoothDist>0.85;
+    if(player.mesh)player.mesh.visible=cameraView!=='first'&&(!player.mount?cam.smoothDist>0.85:true);
     updateCharacterVisibility();
 
     bikeEffects.update(dt,ridingBike?player.mount:null,player.onGround,horizSpeed);
@@ -1069,11 +1106,13 @@
       player.mount=null;[player.x,player.y,player.z]=currentRealm.meta.spawn;player.vx=player.vy=player.vz=0;player.ry=Math.PI;player.gravityDir=1;player.onGround=false;cam.yaw=0;cam.pitch=.2;setWaypoint(null);engineApi.preparePlayCamera();
     },
     setPlayerChar,
+    showChatBubble(text){if(!player.mesh)return;const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='bold 32px Arial';const words=String(text).replace(/[\r\n]+/g,' ').slice(0,300).split(/\s+/),lines=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(g.measureText(next).width>460&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);const shown=lines.slice(0,3);g.fillStyle='rgba(255,255,255,.96)';g.strokeStyle='#173b30';g.lineWidth=8;g.beginPath();g.roundRect(8,8,496,112,20);g.fill();g.stroke();g.fillStyle='#173b30';g.textAlign='center';g.textBaseline='middle';g.font='bold 30px Arial';shown.forEach((s,i)=>g.fillText(s,256,64+(i-(shown.length-1)/2)*34,460));const tex=new THREE.CanvasTexture(c),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(Math.min(7,Math.max(3.2,shown.reduce((n,s)=>Math.max(n,g.measureText(s).width),0)/72)),1.05,1);sprite.position.y=4.5;scene.add(sprite);const follow=()=>{if(!player.mesh||!sprite.parent)return;sprite.position.set(player.mesh.position.x,player.mesh.position.y+4.5,player.mesh.position.z);};follow();const start=performance.now();const tick=()=>{if(performance.now()-start>=5000||!sprite.parent){scene.remove(sprite);tex.dispose();sprite.material.dispose();return;}follow();requestAnimationFrame(tick);};requestAnimationFrame(tick);},
     preparePlayCamera: () => {const y=player.y+1.8;camera.position.set(player.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,y+Math.sin(cam.pitch)*cam.dist,player.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(player.x,y,player.z);},
     setWaypoint,
     teleportTo,
     teleportNear,
-    networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
+    networkState:()=>({x:player.x,y:player.y,z:player.z,ry:player.ry,gravity:player.gravityDir,charId:player.charId,mount:player.mount?.native?.kind||player.mount?.type||null,parachute:parachute.state().open,realm:realmId,active:!document.body.classList.contains("titleOn")}),
+    playerObject:()=>player.mesh,
     getAltitude,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
     captureDistrictMap(id){const d=W.BLOCKY_DISTRICTS.find(d=>d.id===id);if(!d)throw Error('Unknown Blocky area');const existed=currentRealm.imported.zones.has(id),zone=currentRealm.imported.load(d);try{return engineApi.captureMap({minX:d.x-d.half,maxX:d.x+d.half,minZ:d.z-d.half,maxZ:d.z+d.half});}finally{if(!existed)currentRealm.imported.unload(zone);}},
@@ -1099,7 +1138,7 @@
     realm:()=>currentRealm,
     setRy(r){player.ry=r;},
     setCamYaw(y){cam.yaw=y;},
-    playerState(){return {x:player.x,y:player.y,z:player.z,ry:player.ry,vx:player.vx,vy:player.vy,vz:player.vz,mount:player.mount?.type||null,speed:player.mount?.driveSpeed,onGround:player.onGround};},
+    playerState(){return {x:player.x,y:player.y,z:player.z,ry:player.ry,vx:player.vx,vy:player.vy,vz:player.vz,mount:player.mount?.native?.kind||player.mount?.type||null,speed:player.mount?.driveSpeed,onGround:player.onGround};},
     mountVehicle(v){if(!v){player.mount=null;return;}player.mount=v;player.x=v.x;player.y=v.y;player.z=v.z;player.ry=v.ry||0;player.vx=player.vy=player.vz=0;prevPose=null;lastPose=null;},
     scene:()=>scene,
     setVy(v){player.vy=v;},

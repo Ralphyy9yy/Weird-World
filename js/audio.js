@@ -43,7 +43,10 @@ window.WWAudio = (() => {
       wave: 'sine',
       bassWave: 'sine',
       notes: [523.25, 622.25, 783.99, 932.33, 783.99, 622.25, 587.33, 783.99, 523.25, 698.46, 880, 1046.5, 932.33, 783.99, 622.25, 523.25],
-      bass:  [130.81, 0, 0, 196.0, 116.54, 0, 0, 174.61, 130.81, 0, 0, 174.61, 155.56, 0, 196.0, 0]
+      bass:  [130.81, 0, 0, 196.0, 116.54, 0, 0, 174.61, 130.81, 0, 0, 174.61, 155.56, 0, 196.0, 0],
+      procedural: true,
+      arpeggio: [1046.5, 783.99, 622.25, 783.99, 932.33, 783.99, 622.25, 783.99, 1046.5, 880, 698.46, 880, 1174.66, 932.33, 783.99, 932.33],
+      pad: [261.63, 0, 0, 0, 233.08, 0, 0, 0, 196, 0, 0, 0, 174.61, 0, 0, 0]
     },
     sea: {
       bpm: 104,
@@ -138,8 +141,8 @@ window.WWAudio = (() => {
     if (trackKey) currentTrack = TRACKS[trackKey] ? trackKey : 'hub';
     ensure();
     if (seqTimer) clearInterval(seqTimer);
-    soundtrack.play().catch(() => { soundtrackReady = false; });
     const tr = TRACKS[currentTrack] || TRACKS.hub;
+    if(tr.procedural){soundtrack.pause();soundtrackReady=false;}else soundtrack.play().catch(() => { soundtrackReady = false; });
     const stepMs = (60 / tr.bpm / 2) * 1000;
     seqTimer = setInterval(() => {
       if (muted || soundtrackReady || !ctx || ctx.state !== 'running') return;
@@ -149,6 +152,9 @@ window.WWAudio = (() => {
       const b = t.bass[i];
       if (n) tone(n, stepMs / 1000 * 0.9, t.wave, 0.14, musicGain);
       if (b) tone(b, stepMs / 1000 * 1.4, t.bassWave, 0.18, musicGain);
+      if (t.arpeggio?.[i]) tone(t.arpeggio[i], stepMs / 1000 * 0.58, 'sine', 0.055, musicGain);
+      if (t.pad?.[i]) tone(t.pad[i], stepMs / 1000 * 3.5, 'triangle', 0.045, musicGain);
+      if (currentTrack === 'library' && i % 8 === 4) tone(1567.98, stepMs / 1000 * 1.8, 'sine', 0.025, musicGain);
       if (i % 4 === 0) tone(65, 0.07, 'sine', 0.16, musicGain, 0, 32);
       if (i % 4 === 2) noiseBurst(0.04, 3200, 0.04);
       stepIdx++;
@@ -158,7 +164,7 @@ window.WWAudio = (() => {
   // Pause the soundtrack when the tab / phone app is in the background, resume when it comes back.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { soundtrack.pause(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }
-    else if (seqTimer) { if (!muted) soundtrack.play().catch(() => { soundtrackReady = false; }); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
+    else if (seqTimer) { if (!muted && !TRACKS[currentTrack]?.procedural) soundtrack.play().catch(() => { soundtrackReady = false; }); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
   });
 
   function setTrack(key) {

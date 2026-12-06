@@ -120,7 +120,7 @@ window.WWUI = (() => {
   function closePopovers(except) {
     if (except !== 'profile') $('profilePopover').hidden = true;
     if (except !== 'people') $('peoplePopover').hidden = true;
-    if (except !== 'chat') $('chatModal').hidden = true;
+    if (except !== 'chat') { $('chatModal').hidden = true; if (document.activeElement === $('chatInput')) $('chatInput').blur(); }
   }
 
   function renderChat() {
@@ -179,7 +179,7 @@ window.WWUI = (() => {
         const doTp = () => {
           const res = WWMultiplayer.teleportTo(p.id);
           if (res.ok) closePopovers();
-          else showBanner(res.reason === 'cooldown' ? 'HOLD ON' : 'CAN\'T TELEPORT', res.reason === 'cooldown' ? 'Teleport recharges in ' + Math.ceil(res.left / 1000) + 's' : 'That player just left.');
+          else showBanner(res.reason === 'cooldown' ? 'HOLD ON' : 'CAN\'T TELEPORT', res.reason === 'cooldown' ? 'Teleport recharges in ' + Math.ceil(res.left / 1000) + 's' : res.reason === 'realm' ? 'Could not travel to that player’s world.' : 'That player just left.');
         };
         const cd = () => { const sec = Math.ceil(WWMultiplayer.tpCooldown() / 1000); go.disabled = sec > 0; go.innerHTML = sec > 0 ? 'Wait ' + sec + 's' : '<span aria-hidden="true">&#10148;</span> Teleport'; if (sec > 0 && go.isConnected) setTimeout(cd, 300); };
         cd();
@@ -187,7 +187,7 @@ window.WWUI = (() => {
       }
       list.appendChild(r);
     });
-    if (!online.length) { const none = document.createElement('div'); none.className = 'people-empty'; none.textContent = 'Nobody else is online yet. Share your invite link (the Online button) to play together!'; list.appendChild(none); }
+    if (!online.length) { const none = document.createElement('div'); none.className = 'people-empty'; none.textContent = 'No other players are connected to your room yet, so there is nobody to teleport to. Share your invite link from the Online button and the Teleport button will appear beside them when they join.'; list.appendChild(none); }
     const h = document.createElement('div'); h.className = 'people-sub'; h.textContent = 'In town'; list.appendChild(h);
     npcs.forEach(n => list.appendChild(row(n, 'npc')));
   }
@@ -204,7 +204,22 @@ window.WWUI = (() => {
   }
 
   function openMapModal() {
-    openModal('Weird World - Games & places',body=>WWMap.mount(body,engineRef));
+    closePopovers();
+    $('modalTitle').textContent = 'Weird World - Games & places';
+    const body = $('modalBody');
+    window.WWMap?.dispose();
+    $('modalBox').classList.remove('atlas-modal','place-modal','adventure-modal','collection-modal','collection-player','blocky-atlas-modal');
+    body.innerHTML = '<p class="place-purpose">Loading the world map…</p>';
+    $('modalBackdrop').hidden = false;
+    requestAnimationFrame(() => {
+      if ($('modalBackdrop').hidden) return;
+      try {
+        window.WWMap.mount(body, engineRef);
+      } catch (error) {
+        console.error('Could not render the world map:', error);
+        body.innerHTML = '<div class="place-purpose">The map could not render here. Close this panel and try again. If it keeps happening, reload the game.</div>';
+      }
+    });
   }
 
   function openMissionsModal() {
@@ -267,8 +282,18 @@ window.WWUI = (() => {
     dialogCb = onDone || null;
     $('dName').textContent = name;
     E.drawAvatar($('dFace'), charId);
+    $('dFace').dataset.charId = charId;
     $('dText').textContent = dialogQueue.shift() || '';
+    addNpcChat(charId, name, $('dText').textContent);
     $('dialog').hidden = false;
+  }
+
+  function addNpcChat(charId, name, text) {
+    if (!text) return;
+    const now = new Date();
+    state.chat.push({charId, name, time:String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'), text});
+    state.chat = state.chat.slice(-100);
+    renderChat();
   }
 
   function advanceDialog() {
@@ -276,6 +301,7 @@ window.WWUI = (() => {
     A.sfx.click();
     if (dialogQueue.length > 0) {
       $('dText').textContent = dialogQueue.shift();
+      addNpcChat($('dFace').dataset.charId || 'dave', $('dName').textContent, $('dText').textContent);
     } else {
       $('dialog').hidden = true;
       if (dialogCb) dialogCb();
@@ -333,7 +359,7 @@ window.WWUI = (() => {
       if (willOpen) { renderChat(); $('chatInput').focus(); }
     });
     document.addEventListener('pointerdown', e => { if (!e.target.closest('#profilePopover, #peoplePopover, #chatModal, #hudR')) closePopovers(); });
-    $('chatClose').addEventListener('click', () => { $('chatModal').hidden = true; });
+    $('chatClose').addEventListener('click', () => { $('chatModal').hidden = true; $('chatInput').blur(); });
 
     $('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -346,6 +372,8 @@ window.WWUI = (() => {
       $('chatInput').value = '';
       A.sfx.chat();
       renderChat();
+      $('chatModal').hidden = true;
+      $('chatInput').blur();
     });
 
     $('btnPeople').addEventListener('click', () => {
@@ -358,7 +386,7 @@ window.WWUI = (() => {
     });
     setInterval(() => { if (!$('peoplePopover').hidden) renderPeople(); }, 700);
 
-    $('btnMap').addEventListener('click', () => { A.sfx.click(); openMapModal(); });
+    $('btnMap').addEventListener('click', () => { try { A.sfx.click(); } catch {} openMapModal(); });
 
     // Fullscreen (desktop) and the phone "rotate" button: go fullscreen, try to lock landscape, otherwise ask the player to turn the phone.
     const orient = screen.orientation;
@@ -437,6 +465,7 @@ window.WWUI = (() => {
     showDialog,
     advanceDialog,
     openMapModal,
+    openWalletModal,
     openMissionsModal,
     isModalOpen: () => !$('profilePopover').hidden || !$('peoplePopover').hidden || !$('modalBackdrop').hidden || !$('chatModal').hidden || document.body.classList.contains('titleOn')
   };

@@ -1,5 +1,5 @@
 const MAX_BODY_BYTES = 8192;
-const MAX_PEERS = 32;
+const MAX_PEERS = 20;
 const MAX_ROOMS = 100;
 
 const SYNC_SCRIPT = `

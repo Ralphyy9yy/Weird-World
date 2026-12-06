@@ -2,7 +2,7 @@
 // WebSockets use the Hibernation API, so idle players cost nothing; "ping" is auto-answered for free.
 import { DurableObject } from 'cloudflare:workers';
 
-const MAX_PLAYERS = 16, MAX_MSG = 1024, MAX_RATE = 15; // messages per second per socket
+const MAX_PLAYERS = 20, MAX_MSG = 1024, MAX_RATE = 15; // messages per second per socket
 const clean = t => String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g, '').replace(/\s+/g, ' ').trim();
 const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 10000;
 const word = (v, n = 24) => typeof v === 'string' && /^[a-zA-Z0-9_-]{0,40}$/.test(v) ? v.slice(0, n) : null;
