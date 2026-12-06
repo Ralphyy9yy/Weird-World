@@ -79,10 +79,41 @@
     }
     for(const mesh of [inst(roads,[5.0,.1,8],'#b9b99d'),inst(vertical,[8,.1,5.0],'#b9b99d')])if(mesh)mesh.userData.continuousSurface=true;inst(marks,[1.8,.035,.18],'#e7d6a3');
     let seed=193;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    // Open-field cottages, roadside inns, and a meadow windmill hamlets between districts.
+    const meadowBuildings=[
+      [-42,-42,'#f4dfac','#c2593f','Meadow Inn'],
+      [42,-42,'#e2ece9','#3b82f6','Sky Bakery'],
+      [-42,42,'#fef3c7','#16a34a','Greenhouse'],
+      [42,42,'#fde68a','#d97706','Honey Mill'],
+      [74,-76,'#f5ebe0','#dc2626','Hill Cottage'],
+      [96,-92,'#e0f2fe','#0284c7','Lake Lookout'],
+      [-106,-24,'#fce7f3','#be185d','Flower Shop'],
+      [106,-56,'#dcfce7','#15803d','Forest Lodge'],
+      [-106,46,'#fef9c3','#ca8a04','Sun Cafe'],
+      [16,-106,'#e2e8f0','#475569','North Gate']
+    ];
+    for(const [bx,bz,wall,roof,name] of meadowBuildings){
+      if(!world.naturalLand(bx,bz))continue;
+      E.referenceCottage(root,bx,0,bz,wall,roof,name);
+      world.solids.push({x:bx,z:bz,hw:3.3,hd:2.8,bottom:0,top:8});
+    }
+    // Meadow Windmill at the top-right open field (85, -85)
+    if(world.naturalLand(85,-85)){
+      const wm=new THREE.Group();wm.position.set(85,0,-85);
+      wm.add(E.box(5.6,9,5.6,'#f5ebe0',0,4.5,0));
+      wm.add(E.box(6.2,1.6,6.2,'#b45309',0,9.6,0));
+      wm.add(E.box(1.5,2.4,.2,'#451a03',0,1.2,2.85));
+      const blades=new THREE.Group();blades.position.set(0,8.2,3.1);
+      blades.add(E.box(9.5,.9,.25,'#fef3c7',0,0,0));
+      blades.add(E.box(.9,9.5,.25,'#fef3c7',0,0,0));
+      wm.add(blades);root.add(wm);
+      world.solids.push({x:85,z:-85,hw:2.9,hd:2.9,bottom:0,top:10});
+      world.animated.push((_,dt)=>{blades.rotation.z+=dt*.9;});
+    }
     const trunks=[],leaf1=[],leaf2=[],flowers=[],rocks=[];
     for(let i=0;i<300;i++){
       const x=(rnd()-.5)*290,z=(rnd()-.5)*310;
-      if(!world.naturalLand(x,z)||districts.some(d=>Math.abs(x-d.x)<33&&Math.abs(z-d.z)<33)||[-85,0,85].some(a=>Math.abs(x-a)<7||Math.abs(z-a)<7))continue;
+      if(!world.naturalLand(x,z)||districts.some(d=>Math.abs(x-d.x)<33&&Math.abs(z-d.z)<33)||[-85,0,85].some(a=>Math.abs(x-a)<7||Math.abs(z-a)<7)||meadowBuildings.some(b=>Math.abs(x-b[0])<7&&Math.abs(z-b[1])<7)||(Math.abs(x-85)<8&&Math.abs(z+85)<8))continue;
       E.referenceTree(root,x,0,z,1+(i%3)*.15,i%7===0);
       if(i%3===0)world.solids.push({x,z,hw:.3,hd:.3,bottom:0,top:4});
     }
