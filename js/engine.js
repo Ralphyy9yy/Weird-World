@@ -35,20 +35,6 @@
     // Spring-arm wall collision keeps the camera inside rooms, so walls stay solid without flickering transparent.
     restoreOccludedMeshes();
   }
-    const cameraPos=camera.position,targetPoints=[new THREE.Vector3(player.x,player.y+1.05,player.z),new THREE.Vector3(player.x,player.y+1.6,player.z)],distance=cameraPos.distanceTo(targetPoints[0]),blocked=new Set();
-    for(const target of targetPoints){
-      const direction=cameraPos.clone().sub(target),length=direction.length();if(length<.5)continue;
-      occlusionRaycaster.set(target,direction.normalize());occlusionRaycaster.far=length-.45;
-      const raycastRoots=[];currentRealm.group.traverse(object=>{if(object.isMesh&&object.visible&&object.material)raycastRoots.push(object);});
-      for(const hit of occlusionRaycaster.intersectObjects(raycastRoots,false)){
-        const mesh=hit.object;if(!mesh.isMesh||hit.distance<.35||!mesh.material)continue;
-        if(Array.isArray(mesh.material)?mesh.material.some(m=>!m||m.transparent||m.opacity<.98):mesh.material.transparent||mesh.material.opacity<.98)continue;
-        if(mesh.userData.noCameraFade||mesh.userData.mapHide||mesh.userData.adventureCourse)continue;
-        blocked.add(mesh);
-      }
-    }
-    restoreOccludedMeshes(blocked);for(const mesh of blocked)hideOccluder(mesh);
-  }
 
   const finish=WWRenderFactory(renderer,scene,camera);
   if (isTouchDevice) finish.setLevel(1); // phones: skip the depth-based passes, keep the colour grade
