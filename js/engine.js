@@ -9,7 +9,7 @@
   // Phones and tablets get a lighter render setting so the game stays smooth (same look, fewer pixels).
   const isTouchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (('ontouchstart' in window) && navigator.maxTouchPoints > 0 && window.innerWidth < 1024);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouchDevice, powerPreference: 'high-performance' });
-  const maxPixelRatio = isTouchDevice ? 1.25 : 1.5;
+  const maxPixelRatio = isTouchDevice ? 1.75 : 2;
   let pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -23,6 +23,32 @@
   const bikeEffects=WWBikeEffects(scene);
   const parachute=WWParachute.controller(scene);
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.6, 650);
+  const occlusionRaycaster=new THREE.Raycaster(),occludedMeshes=new Map();
+  function restoreOccludedMeshes(keep=new Set()){
+    for(const [mesh,wasVisible] of occludedMeshes){if(keep.has(mesh))continue;mesh.visible=wasVisible;occludedMeshes.delete(mesh);}
+  }
+  function hideOccluder(mesh){
+    if(occludedMeshes.has(mesh))return;
+    occludedMeshes.set(mesh,mesh.visible);mesh.visible=false;
+  }
+  function updateCharacterVisibility(){
+    // Spring-arm wall collision keeps the camera inside rooms, so walls stay solid without flickering transparent.
+    restoreOccludedMeshes();
+  }
+    const cameraPos=camera.position,targetPoints=[new THREE.Vector3(player.x,player.y+1.05,player.z),new THREE.Vector3(player.x,player.y+1.6,player.z)],distance=cameraPos.distanceTo(targetPoints[0]),blocked=new Set();
+    for(const target of targetPoints){
+      const direction=cameraPos.clone().sub(target),length=direction.length();if(length<.5)continue;
+      occlusionRaycaster.set(target,direction.normalize());occlusionRaycaster.far=length-.45;
+      const raycastRoots=[];currentRealm.group.traverse(object=>{if(object.isMesh&&object.visible&&object.material)raycastRoots.push(object);});
+      for(const hit of occlusionRaycaster.intersectObjects(raycastRoots,false)){
+        const mesh=hit.object;if(!mesh.isMesh||hit.distance<.35||!mesh.material)continue;
+        if(Array.isArray(mesh.material)?mesh.material.some(m=>!m||m.transparent||m.opacity<.98):mesh.material.transparent||mesh.material.opacity<.98)continue;
+        if(mesh.userData.noCameraFade||mesh.userData.mapHide||mesh.userData.adventureCourse)continue;
+        blocked.add(mesh);
+      }
+    }
+    restoreOccludedMeshes(blocked);for(const mesh of blocked)hideOccluder(mesh);
+  }
 
   const finish=WWRenderFactory(renderer,scene,camera);
   if (isTouchDevice) finish.setLevel(1); // phones: skip the depth-based passes, keep the colour grade
@@ -87,8 +113,8 @@
     mount: null
   };
 
-  // Camera orbit state (smooth for both mouse drag & laptop trackpad)
-  const cam = { yaw: 0, pitch: 0.2, dist: 12.5, dragging: false, lastX: 0, lastY: 0 };
+  // Camera orbit state (smooth for both mouse drag & laptop trackpad, with spring-arm wall collision)
+  const cam = { yaw: 0, pitch: 0.2, dist: 12.5, smoothDist: 12.5, pivotX: 0, pivotY: 2, pivotZ: 26, dragging: false, lastX: 0, lastY: 0 };
 
   // Dragon flight keeps heading and momentum separate from the orbit camera.
   const dragonFlight={owner:null,speed:0,bank:0,pitch:0,glide:0,flap:0,phase:0};
@@ -400,19 +426,19 @@
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === canvas) {
       cam.yaw -= e.movementX * 0.0032 * player.gravityDir;
-      cam.pitch = Math.max(0.12, Math.min(1.15, cam.pitch + e.movementY * 0.0028));
+      cam.pitch = Math.max(-0.25, Math.min(1.15, cam.pitch + e.movementY * 0.0028));
     } else if (cam.dragging) {
       const dx = e.clientX - cam.lastX;
       const dy = e.clientY - cam.lastY;
       cam.lastX = e.clientX;
       cam.lastY = e.clientY;
       cam.yaw -= dx * 0.0055 * player.gravityDir;
-      cam.pitch = Math.max(0.12, Math.min(1.15, cam.pitch + dy * 0.0045));
+      cam.pitch = Math.max(-0.25, Math.min(1.15, cam.pitch + dy * 0.0045));
     }
   });
   window.addEventListener('mouseup', () => { cam.dragging = false; });
   canvas.addEventListener('wheel', (e) => {
-    cam.dist = Math.max(5, Math.min(24, cam.dist + e.deltaY * 0.01));
+    cam.dist = Math.max(2.5, Math.min(24, cam.dist + e.deltaY * 0.01));
   }, { passive: true });
 
   // Touch stick & buttons
@@ -469,11 +495,11 @@
     if (lookTouches.size >= 2) {
       const [a, b] = [...lookTouches.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchStart > 0) cam.dist = Math.max(5, Math.min(24, pinchDist * pinchStart / Math.max(20, d)));
+      if (pinchStart > 0) cam.dist = Math.max(2.5, Math.min(24, pinchDist * pinchStart / Math.max(20, d)));
       return;
     }
     cam.yaw -= (cur.x - prev.x) * 0.0065 * player.gravityDir;
-    cam.pitch = Math.max(0.12, Math.min(1.15, cam.pitch + (cur.y - prev.y) * 0.0055));
+    cam.pitch = Math.max(-0.25, Math.min(1.15, cam.pitch + (cur.y - prev.y) * 0.0055));
   });
   const endLook = (e) => { lookTouches.delete(e.pointerId); pinchStart = 0; };
   canvas.addEventListener('pointerup', endLook);
@@ -513,7 +539,7 @@
   // Steady framerate: if the device struggles, quietly render fewer pixels (and later, no soft shadows).
   // If it recovers, bring the sharpness back. Looks the same, just a little softer on slow phones.
   let slowTime = 0, fastTime = 0, perfSamples = 0, perfLevel = 0;
-  const minPixelRatio = 0.7, nativeRatio = () => Math.min(window.devicePixelRatio || 1, maxPixelRatio);
+  const minPixelRatio = 1, nativeRatio = () => Math.min(window.devicePixelRatio || 1, maxPixelRatio);
   function applyPixelRatio(r) { pixelRatio = r; renderer.setPixelRatio(r); renderer.setSize(window.innerWidth, window.innerHeight); }
   function adaptQuality(rawDt) {
     if (document.hidden || document.body.classList.contains('titleOn') || rawDt > 0.5) { slowTime = fastTime = 0; return; }
@@ -986,17 +1012,44 @@
     camDip=Math.max(camDip*Math.exp(-dt*8),landKick);landKick=0;if(camDip<.002)camDip=0;
     const camTargetY=player.y-camDip*player.gravityDir+(player.mount?.type==='walkinghouse'?9.5:ridingDragon?3.1*dragonScale:1.8)*player.gravityDir;
     const chaseDistance=cam.dist+(player.mount?.type==='walkinghouse'?5:0)+(ridingDragon?3+flightRatio*3+Math.max(0,dragonScale-1)*5:0);
-    cam.pitch=Math.max(.12,Math.min(1.15,cam.pitch));
-    const chasePitch=Math.max(.12,cam.pitch+(ridingDragon?dragonFlight.pitch*.3:0));
-    const cx=player.x+Math.sin(cam.yaw)*Math.cos(chasePitch)*chaseDistance;
-    const cy=camTargetY+Math.sin(chasePitch)*chaseDistance*player.gravityDir;
-    const cz=player.z+Math.cos(cam.yaw)*Math.cos(chasePitch)*chaseDistance;
-    camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.exp(-dt*(ridingDragon?4:10)));
-    if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.6);
+    cam.pitch=Math.max(-0.25,Math.min(1.15,cam.pitch));
+    const chasePitch=Math.max(-0.25,cam.pitch+(ridingDragon?dragonFlight.pitch*.3:0));
+    const dirX=Math.sin(cam.yaw)*Math.cos(chasePitch),dirY=Math.sin(chasePitch)*player.gravityDir,dirZ=Math.cos(cam.yaw)*Math.cos(chasePitch);
+    // Smooth the pivot (player head) rather than lerping camera.position across room corners.
+    const pivRate=1-Math.exp(-dt*(ridingDragon?6:18));
+    if(Math.hypot(player.x-cam.pivotX,player.z-cam.pivotZ)>12){cam.pivotX=player.x;cam.pivotY=camTargetY;cam.pivotZ=player.z;}
+    else{cam.pivotX+=(player.x-cam.pivotX)*pivRate;cam.pivotY+=(camTargetY-cam.pivotY)*pivRate;cam.pivotZ+=(player.z-cam.pivotZ)*pivRate;}
+    // Spring-arm raycast against walls, roofs & native Blocky World buildings so 360-degree swipes stay indoors.
+    let allowedDist=chaseDistance;
+    if(currentRealm&&!document.body.classList.contains('titleOn')){
+      const midX=cam.pivotX+dirX*(chaseDistance*.5),midZ=cam.pivotZ+dirZ*(chaseDistance*.5);
+      for(const sd of WWColliders.query(currentRealm,midX,midZ,chaseDistance*.6+2)){
+        if(sd.fence||sd.top<=player.y+0.65)continue;
+        const minX=sd.x-sd.hw-.15,maxX=sd.x+sd.hw+.15,minY=sd.bottom-.15,maxY=sd.top+.15,minZ=sd.z-sd.hd-.15,maxZ=sd.z+sd.hd+.15;
+        let tmin=0,tmax=allowedDist;
+        const slab=(o,d,lo,hi)=>{if(Math.abs(d)<1e-6)return o>=lo&&o<=hi;const t1=(lo-o)/d,t2=(hi-o)/d,a=Math.min(t1,t2),b=Math.max(t1,t2);tmin=Math.max(tmin,a);tmax=Math.min(tmax,b);return tmin<=tmax;};
+        if(slab(cam.pivotX,dirX,minX,maxX)&&slab(cam.pivotY,dirY,minY,maxY)&&slab(cam.pivotZ,dirZ,minZ,maxZ)&&tmin>0.05){
+          allowedDist=Math.min(allowedDist,Math.max(0.55,tmin-0.45));
+        }
+      }
+      if(currentRealm.nativeBlocked){
+        for(let s=0.45;s<=allowedDist;s+=0.35){
+          if(currentRealm.nativeBlocked(cam.pivotX+dirX*s,cam.pivotZ+dirZ*s,cam.pivotY+dirY*s,0.28)){
+            allowedDist=Math.max(0.55,s-0.45);break;
+          }
+        }
+      }
+    }
+    const distRate=1-Math.exp(-dt*(allowedDist<cam.smoothDist?34:7));
+    cam.smoothDist+=(allowedDist-cam.smoothDist)*distRate;
+    camera.position.set(cam.pivotX+dirX*cam.smoothDist,cam.pivotY+dirY*cam.smoothDist,cam.pivotZ+dirZ*cam.smoothDist);
+    if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.45);
     else camera.position.y=Math.min(camera.position.y,19.9);
     const roll=ridingDragon?dragonFlight.bank*.18:0;
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
-    camera.lookAt(player.x+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),camTargetY,player.z+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));
+    camera.lookAt(cam.pivotX+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),cam.pivotY,cam.pivotZ+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));
+    if(player.mesh&&!player.mount)player.mesh.visible=cam.smoothDist>0.85;
+    updateCharacterVisibility();
 
     bikeEffects.update(dt,ridingBike?player.mount:null,player.onGround,horizSpeed);
     skyDome.position.copy(camera.position);
@@ -1031,7 +1084,7 @@
     getAltitude,
     getPosition: () => ({x:player.x,y:player.y,z:player.z}),
     captureDistrictMap(id){const d=W.BLOCKY_DISTRICTS.find(d=>d.id===id);if(!d)throw Error('Unknown Blocky area');const existed=currentRealm.imported.zones.has(id),zone=currentRealm.imported.load(d);try{return engineApi.captureMap({minX:d.x-d.half,maxX:d.x+d.half,minZ:d.z-d.half,maxZ:d.z+d.half});}finally{if(!existed)currentRealm.imported.unload(zone);}},
-    captureMap(bounds){return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,bounds,topDown:true,width:960,height:1005,hide:[cloudGroup,skyDome]});},
+    captureMap(bounds){const width=1000,height=Math.max(320,Math.round(width*(bounds.maxZ-bounds.minZ)/(bounds.maxX-bounds.minX)));return WWWorldViews.capture(renderer,scene,sun,{world:currentRealm,player:player.mesh,bounds,topDown:true,width,height,hide:[cloudGroup,skyDome]});},
     inspectWorld: () => ({districts:W.DISTRICTS.length,bridgeSegments:currentRealm.imported?.bridges.length||0,mapRoutes:W.MAP_ROUTES.length,imported:currentRealm.imported?{loaded:[...currentRealm.imported.zones.keys()],loads:currentRealm.imported.status.loads,unloads:currentRealm.imported.status.unloads,error:currentRealm.imported.status.error}:null,vehicles:currentRealm.vehicles.map(v=>v.type),ground:[[-40,0],[40,0],[-85,-45],[85,45],[130,80]].map(([x,z])=>getGroundY(x,z,10))}),
     setLightingMode,
     switchRealm,
