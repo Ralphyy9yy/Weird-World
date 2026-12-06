@@ -785,7 +785,10 @@
         player.vy = 0;
         player.onGround = true;
       } else player.onGround=false;
-      if(Math.abs(player.x)>18||Math.abs(player.z-(W.DISTRICTS.find(d=>d.id==='gravity')?.z??85))>18){player.gravityDir=1;player.vy=0;player.onGround=false;}
+      const gDist = W.DISTRICTS.find(d => d.id === 'gravity');
+      if (Math.abs(player.x - (gDist?.x ?? 0)) > 19 || Math.abs(player.z - (gDist?.z ?? 70)) > 19) {
+        player.gravityDir = 1; player.vy = 0; player.onGround = false;
+      }
     }
 
     // Water / Boat float or Void Respawn
@@ -1030,7 +1033,7 @@
     cam.smoothDist+=(allowedDist-cam.smoothDist)*distRate;
     camera.position.set(cam.pivotX+dirX*cam.smoothDist,cam.pivotY+dirY*cam.smoothDist,cam.pivotZ+dirZ*cam.smoothDist);
     if(player.gravityDir>0)camera.position.y=Math.max(camera.position.y,getGroundY(camera.position.x,camera.position.z,Math.max(player.y,camera.position.y),true)+.45);
-    else camera.position.y=Math.min(camera.position.y,19.9);
+    else camera.position.y=Math.min(camera.position.y,19.6);
     const roll=ridingDragon?dragonFlight.bank*.18:0;
     camera.up.set(Math.cos(cam.yaw)*roll,player.gravityDir,-Math.sin(cam.yaw)*roll).normalize();
     camera.lookAt(cam.pivotX+(ridingDragon||ridingBike?Math.sin(player.ry)*(ridingBike?2:3):0),cam.pivotY,cam.pivotZ+(ridingDragon||ridingBike?Math.cos(player.ry)*(ridingBike?2:3):0));

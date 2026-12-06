@@ -4,7 +4,7 @@ window.WWWorlds = (() => {
 
   const REALMS = [
     { id: 'hub',     name: 'Weird World Hub',  sub: 'Floating Castles, Hoverbike Ramp & Dragons', bg: 0x7ec8f7, fog: 0x9bd8fb, track: 'hub',     waterY: -6,  spawn: [0, 1.5, 18] },
-    { id: 'town',    name: 'E2 Main Street',   sub: 'Bank, La Oficina, E2 Garden & Sports Cars', bg: 0x6ec3f4, fog: 0x9dd8f8, track: 'town',    waterY: -4,  spawn: [0, 1.5, 22] },
+    { id: 'town',    name: 'E2 Main Street',   sub: 'Walk-in shops, La Oficina, E2 Garden & sports cars', bg: 0x6ec3f4, fog: 0x9dd8f8, track: 'town',    waterY: -4,  spawn: [0, 1.5, 12] },
     { id: 'toast',   name: 'Toast Valley',     sub: 'Giant Toaster, Jam River & Flying Toast',   bg: 0xfde68a, fog: 0xfef3c7, track: 'toast',   waterY: -1.5,spawn: [0, 1.5, 16] },
     { id: 'library', name: 'Living Library',   sub: 'Giant Smiling Bookcase & Floating Books',   bg: 0x3b2416, fog: 0x543420, track: 'library', waterY: -20, spawn: [0, 1.5, 18] },
     { id: 'sea',     name: 'Umbrella Sea',     sub: 'Umbrella Boat, Giant Keys & Crab Lighthouse',bg: 0x38bdf8, fog: 0x7dd3fc, track: 'sea',     waterY: 0,   spawn: [0, 2.5, 14] },
@@ -12,6 +12,71 @@ window.WWWorlds = (() => {
     { id: 'space',   name: 'Space Laundromat', sub: 'Washing Machine Planet & Clothespin Rocket',bg: 0x0f0b29, fog: 0x1e1648, track: 'space',   waterY: -30, spawn: [0, 1.5, 16] },
     { id: 'storm',   name: 'Storm & Jam Peak', sub: 'Storm Cloud Lasso & Spoon Catapult',        bg: 0x60a5fa, fog: 0x93c5fd, track: 'storm',   waterY: -1.5,spawn: [0, 1.5, 16] }
   ];
+
+  // Small self-contained toast so every prop inside a building can answer when you press E.
+  let toastEl = null, toastTimer = 0;
+  function say(msg) {
+    if (typeof msg === 'function') msg = msg();
+    try {
+      if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.style.cssText = 'position:fixed;left:50%;bottom:18%;transform:translateX(-50%);max-width:80vw;padding:10px 18px;border-radius:12px;background:rgba(20,24,34,.92);color:#fff;font:600 15px Arial,sans-serif;z-index:99999;pointer-events:none;text-align:center;transition:opacity .25s;opacity:0;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+        document.body.appendChild(toastEl);
+      }
+      toastEl.textContent = msg; toastEl.style.opacity = '1';
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 3200);
+    } catch (e) { console.log(msg); }
+  }
+  const pickOne = list => () => list[Math.random() * list.length | 0];
+
+  // ---------- Cut-away: when you walk into a building its front/side walls vanish (cleanly, no dithering) ----------
+  // so the camera can look straight in at your character. Walls keep colliding; they just stop being drawn.
+  let cutVenues = [];
+  const _dir = new THREE.Vector3();
+  function registerCutaway(root, x, y, z, w, d) {
+    const walls = []; root.traverse(o => { if (o.isMesh && o.userData.fade) walls.push(o); });
+    cutVenues.push({ walls, x, y, z, hw: w / 2, hd: d / 2, inside: false });
+  }
+  function updateCutaway(camera) {
+    if (!camera || !cutVenues.length) return;
+    camera.getWorldDirection(_dir);
+    const cp = camera.position;
+    for (const v of cutVenues) {
+      // The third-person camera looks at the player, so where its view ray meets the floor is where you stand.
+      let px = cp.x, pz = cp.z;
+      if (_dir.y < -0.05) { const t = Math.min(30, (v.y + 1.2 - cp.y) / _dir.y); if (t > 0) { px = cp.x + _dir.x * t; pz = cp.z + _dir.z * t; } }
+      const m = v.inside ? 1.2 : -0.1; // hysteresis so walls don't flicker at the doorway
+      const near = (X, Z) => Math.abs(X - v.x) < v.hw + m && Math.abs(Z - v.z) < v.hd + m;
+      const inside = near(px, pz) || (Math.abs(cp.y - v.y) < 14 && near(cp.x, cp.z));
+      if (inside !== v.inside) { v.inside = inside; for (const o of v.walls) o.visible = !inside; }
+    }
+  }
+  if (THREE.WebGLRenderer && !THREE.WebGLRenderer.prototype.__wwCutaway) {
+    const origRender = THREE.WebGLRenderer.prototype.render;
+    THREE.WebGLRenderer.prototype.render = function (scene, camera) { try { updateCutaway(camera); } catch (e) {} return origRender.call(this, scene, camera); };
+    THREE.WebGLRenderer.prototype.__wwCutaway = true;
+  }
+
+  // ---------- Proper shop signs: a framed board with an icon and the name sized to fit ----------
+  const shadeHex = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.substr(i, 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+  const SIGN_ICONS = { bank: '🏦', office: '💼', garden: '🌿', arcade: '🕹️', cinema: '🎬', gym: '🏋️', grocery: '🛒', dhaba: '🍛', 'kain-tayo': '🍲', customs: '📦', radio: '📻', coffee: '☕', clothes: '👕', castle: '🏰', windmill: '🌾', lighthouse: '🔦' };
+  function makeSign(text, icon, base, trim, sw, sh) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = Math.max(128, Math.round(1024 * sh / sw));
+    const g = c.getContext('2d'), W = c.width, H = c.height;
+    const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, shadeHex(base, .75)); grad.addColorStop(1, shadeHex(base, .45));
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    g.strokeStyle = trim; g.lineWidth = H * .07; g.strokeRect(H * .07, H * .07, W - H * .14, H - H * .14);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.strokeRect(H * .17, H * .17, W - H * .34, H - H * .34);
+    let left = H * .22;
+    if (icon) { g.font = Math.round(H * .56) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(icon, left, H * .54); left += H * .78; }
+    const avail = W - left - H * .26; let fs = H * .5;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    do { g.font = '800 ' + fs + 'px Georgia,"Times New Roman",serif'; fs -= 3; } while (g.measureText(text).width > avail && fs > 20);
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 6; g.shadowOffsetY = 3; g.fillStyle = '#fff3d0';
+    g.fillText(text, left + avail / 2, H * .54);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+    return new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex }));
+  }
 
   function addVoxelTree(group, x, y, z, leafColor = '#22c55e', trunkColor = '#78350f', scale = 1) {
     if(E.referenceTree){E.referenceTree(group,x,y,z,scale);return;}
@@ -40,21 +105,193 @@ window.WWWorlds = (() => {
     group.add(m);
   }
 
-  function addBuilding(group, x, y, z, w, h, d, wallColor, roofColor, labelColor = '#facc15') {
-    (group.userData.solids ||= []).push({x,z,hw:w/2,hd:d/2,bottom:y,top:y+h});
-    const b = new THREE.Group();
-    b.add(E.box(w, h, d, wallColor, 0, h / 2, 0));
-    b.add(E.box(w + 0.6, 0.8, d + 0.6, roofColor, 0, h + 0.4, 0));
-    b.add(E.box(1.4, 2.2, 0.2, '#451a03', 0, 1.1, d / 2 + 0.05));
-    b.add(E.box(1.2, 1.2, 0.2, '#7dd3fc', -w * 0.28, h * 0.55, d / 2 + 0.05, { emissive: '#38bdf8', ei: 0.4 }));
-    b.add(E.box(1.2, 1.2, 0.2, '#7dd3fc', w * 0.28, h * 0.55, d / 2 + 0.05, { emissive: '#38bdf8', ei: 0.4 }));
-    b.add(E.box(w * 0.6, 0.5, 0.25, labelColor, 0, h - 0.6, d / 2 + 0.08));
+  // Hollow, walk-in building: doorway on the +z side, solid walls with a gap, open top, props inside.
+  function addBuilding(group, x, y, z, w, h, d, wallColor, roofColor, labelColor = '#facc15', opts = {}) {
+    const solids = (group.userData.solids ||= []);
+    const b = new THREE.Group(), T = 0.4, doorW = 2.3, doorH = 3.1;
+    const wall = (ww, hh, dd, px, py, pz, fade = true, color = wallColor) => {
+      const m = E.box(ww, hh, dd, color, px, py, pz); m.userData.fade = fade; b.add(m);
+      solids.push({ x: x + px, z: z + pz, hw: ww / 2, hd: dd / 2, bottom: y + py - hh / 2, top: y + py + hh / 2 });
+    };
+    const sideW = (w - doorW) / 2;
+    wall(w, h, T, 0, h / 2, -d / 2 + T / 2, false);                    // back wall stays solid
+    wall(T, h, d, -w / 2 + T / 2, h / 2, 0);                            // side walls
+    wall(T, h, d, w / 2 - T / 2, h / 2, 0);
+    wall(sideW, h, T, -(doorW + sideW) / 2, h / 2, d / 2 - T / 2);      // front, either side of the door
+    wall(sideW, h, T, (doorW + sideW) / 2, h / 2, d / 2 - T / 2);
+    wall(doorW, h - doorH, T, 0, h - (h - doorH) / 2, d / 2 - T / 2);   // lintel above the door
+    b.add(E.box(w - T, 0.1, d - T, '#d8c7a1', 0, 0.05, 0));             // floor
+    b.add(E.box(doorW + 0.3, 0.12, 0.7, '#9b7650', 0, 0.06, d / 2 + 0.3)); // doorstep
+    for (const sd of [-1, 1]) b.add(E.box(0.16, doorH, 0.2, '#451a03', sd * doorW / 2, doorH / 2, d / 2 + 0.02)); // door frame
+    // open-top roof rim so the camera can see in
+    b.add(E.box(w + 0.6, 0.5, 0.5, roofColor, 0, h + 0.25, d / 2));
+    b.add(E.box(w + 0.6, 0.5, 0.5, roofColor, 0, h + 0.25, -d / 2));
+    b.add(E.box(0.5, 0.5, d + 0.6, roofColor, -w / 2, h + 0.25, 0));
+    b.add(E.box(0.5, 0.5, d + 0.6, roofColor, w / 2, h + 0.25, 0));
+    const wx = doorW / 2 + sideW / 2;
+    for (const sd of [-1, 1]) b.add(E.box(1.1, 1.1, 0.12, '#7dd3fc', sd * wx, h * 0.55, d / 2 + 0.03, { emissive: '#38bdf8', ei: 0.4 }));
+    {
+      const sw = Math.min(w * 0.72, 6), sh = 1.05, sy = h - 1.0;
+      b.add(E.box(sw + 0.35, sh + 0.35, 0.2, '#3b2a1c', 0, sy, d / 2 + 0.1));
+      const sg = makeSign(opts.name || 'BUILDING', SIGN_ICONS[opts.icon], roofColor, labelColor, sw, sh);
+      sg.position.set(0, sy, d / 2 + 0.215); b.add(sg);
+    }
+    b.add(E.box(0.5, 0.5, 0.5, '#ffe5a3', 0, h - 0.7, 0, { emissive: '#ffd26a', ei: 0.8 })); // lantern
+    // interior props, one per interactive spot (dx/dz are relative to the building centre)
+    for (const sp of opts.spots || []) {
+      b.add(E.box(1.1, 0.8, 0.9, sp.color || '#8a5a32', sp.dx, 0.5, sp.dz));
+      b.add(E.box(1.18, 0.14, 0.98, '#e4b961', sp.dx, 0.95, sp.dz));
+      if (sp.top) b.add(E.box(0.5, 0.5, 0.5, sp.top, sp.dx, 1.35, sp.dz, { emissive: sp.top, ei: 0.35 }));
+    }
     b.position.set(x, y, z);
+    b.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     group.add(b);
+    registerCutaway(b, x, y, z, w, d);
+  }
+
+  // Open-front E2 shop shells: players walk through the framed doorway and use the counter inside.
+  function addTownVenue(group, x, y, z, w, d, id, name, wallColor, roof, front = 1) {
+    const h = 5.2, doorW = 1.9, wallT = .34, solids = (group.userData.solids ||= []);
+    const venue = new THREE.Group();
+    const drawWall = (ww, hh, dd, px, py, pz, fade = true, color = wallColor) => {
+      const mesh = E.box(ww, hh, dd, color, px, py, pz);mesh.userData.townWall=true;mesh.userData.fade=fade;venue.add(mesh);
+      solids.push({ x: x + px, z: z + pz, hw: ww / 2, hd: dd / 2, bottom: y + py - hh / 2, top: y + py + hh / 2 });
+    };
+    // A raised stone sill and tiled floor make the threshold legible without blocking entry.
+    venue.add(E.box(w + .55, .24, d + .55, '#9b7650', 0, .12, 0));
+    venue.add(E.box(w - .35, .15, d - .35, '#d8c7a1', 0, .22, 0));
+    drawWall(w, h, wallT, 0, h / 2, -front * (d / 2 - wallT / 2), false);
+    drawWall(wallT, h, d, -w / 2 + wallT / 2, h / 2, 0);
+    drawWall(wallT, h, d, w / 2 - wallT / 2, h / 2, 0);
+    const sideW = (w - doorW) / 2;
+    drawWall(sideW, h, wallT, -(doorW + sideW) / 2, h / 2, front * (d / 2 - wallT / 2));
+    drawWall(sideW, h, wallT, (doorW + sideW) / 2, h / 2, front * (d / 2 - wallT / 2));
+    drawWall(doorW, h - 2.35, wallT, 0, h - (h - 2.35) / 2, front * (d / 2 - wallT / 2));
+
+    // Timber door frame, open double doors, striped awning and a shallow roof rim keep the interior visible.
+    const doorZ = front * (d / 2 + .035);
+    venue.add(E.box(.14, 2.45, .18, '#68452c', -doorW / 2, 1.22, doorZ));
+    venue.add(E.box(.14, 2.45, .18, '#68452c', doorW / 2, 1.22, doorZ));
+    venue.add(E.box(doorW + .24, .16, .2, roof, 0, 2.48, doorZ));
+    venue.add(E.box(w + .38, .32, .38, roof, 0, h + .05, front * d / 2));
+    venue.add(E.box(w + .38, .32, .38, roof, 0, h + .05, -front * d / 2));
+    venue.add(E.box(.38, .32, d + .38, roof, -w / 2, h + .05, 0));
+    venue.add(E.box(.38, .32, d + .38, roof, w / 2, h + .05, 0));
+    venue.add(E.box(w + .1, .12, .16, '#f6e6bd', 0, h - .18, front * (d / 2 + .08)));
+    // Bright windows flanking the entrance.
+    for (const side of [-1, 1]) {
+      venue.add(E.box(1.65, 1.65, .09, '#90d5e8', side * (w * .30), 2.3, front * (d / 2 + .025), { emissive: '#38bdf8', ei: .22, op: .82 }));
+      venue.add(E.box(1.78, .10, .13, '#f7e4bd', side * (w * .30), 2.3, front * (d / 2 + .10)));
+      venue.add(E.box(.10, 1.78, .13, '#f7e4bd', side * (w * .30), 2.3, front * (d / 2 + .10)));
+    }
+    // Framed facade sign above the doorway and windows (a real board, not a floating sprite).
+    {
+      const sw = Math.min(w - 1.2, 6.6), sh = 1.15, sy = 4.2, sz = front * (d / 2);
+      venue.add(E.box(sw + .4, sh + .4, .22, '#3b2a1c', 0, sy, sz + front * .1));
+      const sg = makeSign(name.toUpperCase(), SIGN_ICONS[id], roof, '#e5c87b', sw, sh);
+      sg.position.set(0, sy, sz + front * .225); if (front < 0) sg.rotation.y = Math.PI; venue.add(sg);
+    }
+    // Warm counter, shelves and a clear shop-specific centerpiece.
+    venue.add(E.box(w * .62, .95, .62, '#76523a', 0, .68, -front * (d * .19)));
+    venue.add(E.box(w * .64, .12, .70, '#d2ad72', 0, 1.2, -front * (d * .19)));
+    for (const side of [-1, 1]) {
+      venue.add(E.box(.24, 2.35, .48, '#76523a', side * (w * .32), 1.32, -front * (d * .20)));
+      for (let shelf = 0; shelf < 3; shelf++) {
+        venue.add(E.box(.95, .12, .44, '#b48b59', side * (w * .32), .78 + shelf * .72, -front * (d * .20)));
+        for (let item = 0; item < 2; item++) venue.add(E.box(.28, .34 + (item % 2) * .10, .24, [roof, '#f4c85b'][item], side * (w * .32 - .23 + item * .46), .98 + shelf * .72, -front * (d * .20)));
+      }
+    }
+    if (id === 'bank') {
+      venue.add(E.box(1.5, 1.25, .55, '#63727d', 0, 1.45, -front * (d * .37), { metal: .35 }));
+      venue.add(E.box(.78, .78, .10, '#d5ad5e', 0, 1.45, -front * (d * .37) + front * .34, { metal: .4 }));
+    } else if (id === 'office') {
+      for (const x of [-1.7, 1.7]) { venue.add(E.box(1.25,.12,.85,'#68492f',x,1.5,-front*1.15)); venue.add(E.box(.85,.72,.08,'#3b4851',x,2.0,-front*1.38)); venue.add(E.box(.72,.48,.025,'#73c8da',x,2.02,-front*1.33,{emissive:'#38bdf8',ei:.35})); }
+    } else if (id === 'garden') {
+      for (const [i,x] of [-2.1, 0, 2.1].entries()) { venue.add(E.box(1.2,.38,.82,'#8c633c',x,.48,-front*1.55)); venue.add(E.box(1.03,.72,.67,'#5b9a48',x,.99,-front*1.55)); venue.add(E.box(.42,.50,.42,['#f2a6bc','#eac76d','#ab9be0'][i],x,1.56,-front*1.55)); }
+    } else if (id === 'arcade') {
+      for (const x of [-2, 0, 2]) { venue.add(E.box(1.12,2.1,.76,'#36304e',x,1.22,-front*1.55)); venue.add(E.box(.82,.78,.09,['#f26d91','#65d1cd','#f2c85a'][(x+2)%3],x,1.72,-front*1.13,{emissive:'#70d7dc',ei:.4})); venue.add(E.box(.48,.12,.16,'#d9c7f1',x,1.12,-front*1.08)); }
+    } else if (id === 'cinema') {
+      venue.add(E.box(3.8,2.05,.12,'#292b3e',0,3.35,-front*(d*.40)));
+      venue.add(E.box(3.45,1.72,.04,'#687ba5',0,3.35,-front*(d*.40)+front*.09,{emissive:'#859bd0',ei:.32}));
+      for (const x of [-1.6,0,1.6]) venue.add(E.box(1.0,.65,.78,'#8f3e4f',x,.55,front*.8));
+    } else if (id === 'gym') {
+      venue.add(E.box(.22,2.35,.22,'#566c83',-2,1.28,-front*1.45));
+      for (const x of [-2.55,-1.45]) venue.add(E.box(.46,.65,.48,'#303b49',x,2.0,-front*1.45,{metal:.3}));
+      venue.add(E.box(1.65,.18,.62,'#426078',2,.88,-front*1.5));
+    } else if (id === 'grocery' || id === 'dhaba' || id === 'kain-tayo') {
+      for (const x of [-2.15,0,2.15]) { venue.add(E.box(1.3,.2,1.1,'#80573a',x,.95,front*.45)); for(const side of [-1,1])venue.add(E.box(.12,.82,.12,'#68452f',x+side*.46,.45,front*.45)); }
+      if(id==='grocery')for(let i=0;i<4;i++)venue.add(E.box(.38,.45,.38,['#ef765d','#f0cd5a','#72aa68','#80b8d0'][i],-1.5+i,.45,-front*1.7));
+      else venue.add(E.box(.42,.72,.42,'#d4a24e',0,1.15,-front*1.5));
+    } else if (id === 'customs') {
+      for (let i=0;i<5;i++) venue.add(E.box(.82,.78,.78,['#bc8a52','#d6b16b','#9b744a'][i%3],-1.7+(i%3)*1.7,.58+Math.floor(i/3)*.76,-front*1.62));
+      venue.add(E.box(2.2,.08,.08,'#ded8c9',0,2.2,-front*1.2));
+    } else if (id === 'radio') {
+      venue.add(E.box(2.6,.9,.8,'#344b50',0,.95,-front*1.5));
+      venue.add(E.box(1.42,.72,.08,'#80d6c0',0,1.75,-front*1.86,{emissive:'#56c9ad',ei:.5}));
+      for(const x of [-2.45,2.45])venue.add(E.box(.65,1.5,.48,'#38565a',x,1.25,-front*1.7));
+    } else if (id === 'coffee') {
+      for(const x of [-1.7,1.7]){venue.add(E.box(.95,.18,.95,'#80583d',x,.95,front*.55));venue.add(E.box(.12,.84,.12,'#6b482f',x,.48,front*.55));}
+      venue.add(E.box(.55,.42,.5,'#f6e9cf',0,1.52,-front*1.5));venue.add(E.box(.12,.25,.12,'#8b5130',.2,1.52,-front*1.5));
+    }
+    // Interactive spots inside every shop (local offsets from the shop centre; back of the room = -front).
+    const spots = [];
+    const sp = (px, pz, label, msg, y = 1.2) => spots.push({ x: x + px, y, z: z + pz, label, msg });
+    const back = k => -front * k, mid = front * .9;
+    sp(-w * .32, back(d * .20) + mid, 'Browse the shelves', pickOne(['You browse the shelves and find something nice.', 'A shelf of local goods. Everything is handmade on the island.', 'You pick something up, read the label, and put it back.']));
+    sp(w * .32, back(d * .20) + mid, 'Browse the shelves', pickOne(['Neatly stocked. Someone tidies these every morning.', 'You spot a bargain... and a price tag in pesos.']));
+    if (id === 'bank') {
+      sp(0, back(d * .37) + front * 1.0, 'Inspect the vault', 'The vault door is locked tight. A sign reads: "Closed for treasure counting."');
+      sp(-w * .3, back(1.0), 'Use the ATM', pickOne(['ATM: Balance 1,000 pesos. Not bad, islander!', 'ATM: Please take your receipt. (There is no receipt.)']));
+    } else if (id === 'office') {
+      sp(-1.7, back(1.15) + front * .9, 'Sit at the desk', pickOne(['You check your email: 3 new messages, all about lunch.', 'You spin in the chair. Productivity +1.']));
+      sp(1.7, back(1.15) + front * .9, 'Sit at the desk', 'A half-finished blueprint of Weird World is open on the monitor.');
+    } else if (id === 'garden') {
+      for (const px of [-2.1, 0, 2.1]) sp(px, back(1.55) + front * .9, 'Smell the flowers', pickOne(['Smells amazing! A bee waves hello.', 'You water the plants. They look happier already.', 'A tiny ladybug lands on your hand.']));
+    } else if (id === 'arcade') {
+      for (const px of [-2, 0, 2]) sp(px, back(1.55) + front * 1.1, 'Play arcade machine', () => 'GAME OVER! You scored ' + (1000 + Math.floor(Math.random() * 9000)) + ' points!');
+    } else if (id === 'cinema') {
+      sp(0, back(d * .40) + front * 1.2, 'Watch the movie', pickOne(['The screen shows a dragon riding a hoverbike. Roll credits!', 'You watch a short film about a toaster that learns to fly.']));
+      sp(0, front * .8 + front * 1.0, 'Sit in the cinema seats', 'Comfy seats. You grab imaginary popcorn.');
+    } else if (id === 'gym') {
+      sp(-2, back(1.45) + front * 1.1, 'Lift weights', pickOne(['You lift! Strength +1. Your voxels feel bigger.', 'Huff... puff... 12 reps done!']));
+      sp(2, back(1.5) + front * 1.1, 'Use the bench', 'You do a quick bench set. Nice form!');
+    } else if (id === 'grocery') {
+      sp(-1.5 + 1.5, back(1.7) + front * 1.0, 'Check the fruit crates', pickOne(['Fresh fruit! You grab an apple. Crunch!', 'The bananas look perfect today.']));
+      sp(0, front * .45 + front * 1.0, 'Sit at the table', 'You rest for a moment and watch the street.');
+    } else if (id === 'dhaba') {
+      sp(0, back(1.5) + front * 1.1, 'Smell the pot', 'Butter chicken simmering. Your stomach rumbles loudly.');
+      sp(0, front * .45 + front * 1.0, 'Sit at the table', 'A steaming cup of chai arrives. Perfect.');
+    } else if (id === 'kain-tayo') {
+      sp(0, back(1.5) + front * 1.1, 'Peek in the pot', 'Adobo! The whole shop smells of garlic and vinegar. "Kain tayo!"');
+      sp(0, front * .45 + front * 1.0, 'Sit at the table', 'Rice, adobo, and good company. Sarap!');
+    } else if (id === 'customs') {
+      sp(0, back(1.62) + front * 1.1, 'Inspect the crates', pickOne(['Stamped: "Contents: 100% weird." Approved!', 'You find a crate of rubber ducks. Suspicious.']));
+      sp(0, back(1.2) + front * 1.0, 'Stamp a passport', 'KA-CHUNK! Your passport now has a shiny new E2 stamp.');
+    } else if (id === 'radio') {
+      sp(0, back(1.5) + front * 1.1, 'Turn the radio dial', pickOne(['"You are listening to E2 Radio, live island beats!"', 'Static... then a smooth guitar riff comes through.']));
+      sp(-2.45, back(1.7) + front * 1.0, 'Check the speakers', 'The speaker thumps right in your chest.');
+    } else if (id === 'coffee') {
+      sp(0, back(1.5) + front * 1.1, 'Brew a coffee', pickOne(['Hot, strong, and just the way you like it. Speed +1!', 'The barista draws a tiny dragon in the foam.']));
+      sp(1.7, front * .55 + front * 1.0, 'Sit and sip', 'Cosy corner. You sip your coffee in peace.');
+    } else if (id === 'clothes') {
+      sp(0, back(d * .37) + front * 1.0, 'Try on an outfit', pickOne(['You try on a striped scarf. Very fashionable!', 'A hat with a tiny propeller. You take it.']));
+    }
+    // A small ceiling lantern marks the room center; the roof stays open so the camera can see inside.
+    venue.add(E.box(.38, .12, .38, '#ffe5a3', 0, h - .45, -front * .15, { emissive: '#ffd26a', ei: .8 }));
+    venue.position.set(x, y, z);
+    venue.userData.venueId = id;
+    venue.traverse(o=>{if(o.isMesh){o.castShadow=!!o.userData.townWall&&!o.userData.fade;o.receiveShadow=false;}});
+    group.add(venue);
+    registerCutaway(venue, x, y, z, w, d);
+
+    const insideZ = z - front * (d / 2 - 1.45);
+    const outsideZ = z + front * (d / 2 + 1.4);
+    return { id, name, x, y, z, insideZ, outsideZ, front, spots };
   }
 
   function buildRealm(id) {
     const meta = REALMS.find(r => r.id === id) || REALMS[0];
+    cutVenues = [];
     const group = new THREE.Group();
     const colliders = []; // { x, z, hw, hd, topY }
     const ramps = [];     // { x, z, hw, hd, startZ, endZ, startY, endY, boost }
@@ -75,6 +312,12 @@ window.WWWorlds = (() => {
       const m = E.box(0.75, 0.75, 0.75, color, x, y, z, { emissive: color, ei: 1.1 });
       group.add(m);
       collectibles.push({ mesh: m, x, y, z, value, collected: false });
+    };
+
+    // Walk-in building with interactive props inside.
+    const addEnterable = (x, y, z, w, h, d, wallC, roofC, labelC, spots, name, icon) => {
+      addBuilding(group, x, y, z, w, h, d, wallC, roofC, labelC, { spots, name, icon });
+      for (const s of spots) interactables.push({ x: x + s.dx, y, z: z + s.dz, r: 1.9, label: s.label, onUse: () => say(s.msg) });
     };
 
     const addPortal = (x, y, z, targetRealm, label, color = '#38bdf8') => {
@@ -112,12 +355,19 @@ window.WWWorlds = (() => {
       // Upper Floating Sky Castle Island
       addPlat(0, 14, -40, 34, 6, 30, '#4ade80', '#64748b');
       // Castle + Spinning Windmill
-      addBuilding(group, -6, 14, -44, 10, 8, 8, '#e2e8f0', '#2563eb', '#facc15');
+      addEnterable(-6, 14, -44, 10, 8, 8, '#e2e8f0', '#2563eb', '#facc15', [
+        { dx: 0, dz: -2.4, label: 'Sit on the royal throne', color: '#7c3aed', top: '#facc15', msg: 'You sit on the throne. "All hail the Hoverbike Monarch!"' },
+        { dx: -3, dz: -1.5, label: 'Open the treasure chest', color: '#92400e', msg: pickOne(['You found 50 gold coins! (They are chocolate.)', 'Inside: a map to the Sky Ramp. You already know the way.']) },
+        { dx: 3, dz: -1.5, label: 'Read the royal notice', color: '#475569', msg: 'Royal Notice: "No dragons indoors. Yes, we mean you, Teal."' }
+      ], 'SKY CASTLE', 'castle');
       const millBlades = new THREE.Group();
       millBlades.position.set(8, 22, -39.5);
       millBlades.add(E.box(8.5, 0.9, 0.25, '#fef3c7', 0, 0, 0));
       millBlades.add(E.box(0.9, 8.5, 0.25, '#fef3c7', 0, 0, 0));
-      addBuilding(group, 8, 14, -44, 5.5, 9, 5.5, '#f5ebe0', '#b45309');
+      addEnterable(8, 14, -44, 5.5, 9, 5.5, '#f5ebe0', '#b45309', '#facc15', [
+        { dx: 0, dz: -1.2, label: 'Grind some flour', color: '#a8a29e', top: '#f8fafc', msg: 'The millstone rumbles. Fresh flour for the toast valley!' },
+        { dx: -1.4, dz: 0.4, label: 'Check the flour sacks', color: '#d6c8a8', msg: 'A sleepy cat is napping on the flour sacks.' }
+      ], 'OLD WINDMILL', 'windmill');
       group.add(millBlades);
       animated.push((_, dt) => { millBlades.rotation.z += dt * 1.1; });
 
@@ -184,9 +434,31 @@ window.WWWorlds = (() => {
       group.add(E.box(56, 0.12, 10, '#475569', 0, 0.06, 8)); // road
       group.add(E.box(56, 0.14, 0.4, '#facc15', 0, 0.08, 8)); // center line
 
-      addBuilding(group, -18, 0, -8, 10, 7, 9, '#fef3c7', '#b45309', '#facc15'); // BANK
-      addBuilding(group, 0, 0, -8, 12, 7, 9, '#e0f2fe', '#0284c7', '#38bdf8');  // LA OFICINA
-      addBuilding(group, 18, 0, -8, 10, 6.5, 9, '#dcfce7', '#15803d', '#4ade80'); // E2 GARDEN
+      // E2 Main Street now has three walk-in anchor buildings plus two furnished shop rows.
+      const venues = [
+        [-18,-8,10,9,'bank','E2 Bank','#f2d79d','#a85d31',1],
+        [0,-8,12,9,'office','La Oficina','#bed9e8','#287b98',1],
+        [18,-8,10,9,'garden','E2 Garden','#c7dfb6','#4e8a4d',1],
+        [-24,-19,8,7.4,'clothes','Clothes Store','#f3c4d2','#b84e79',1],
+        [-12,-19,8,7.4,'coffee','Coffee Shop','#e8c596','#75432e',1],
+        [0,-19,8,7.4,'arcade','Arcade','#c9b5eb','#6947a0',1],
+        [12,-19,8,7.4,'cinema','Cinema','#c3c9db','#3e4565',1],
+        [24,-19,8,7.4,'gym','Big Gym','#c7d5e4','#507391',1],
+        [-24,20,8,7.4,'grocery','Corner Grocery','#e8d5a3','#6a9b4a',-1],
+        [-12,20,8,7.4,'dhaba','Punjabi Dhaba','#f0c7a3','#c25332',-1],
+        [0,20,8,7.4,'kain-tayo','Kain Tayo','#edd0a1','#b34d36',-1],
+        [12,20,8,7.4,'customs','E2 Customs','#c8d2d9','#576d83',-1],
+        [24,20,8,7.4,'radio','E2 Radio','#b8d7d0','#397a72',-1]
+      ];
+      for (const [x,z,w,d,id,name,walls,roof,front] of venues) {
+        const v=addTownVenue(group,x,0,z,w,d,id,name,walls,roof,front);
+        interactables.push({
+          x:v.x,y:0,z:v.insideZ,r:3.25,service:true,
+          label:'Use '+name,
+          onUse:api=>window.WWPlaces?.openBuilding(id,api)
+        });
+        for (const s of v.spots) interactables.push({ x: s.x, y: 0, z: s.z, r: 1.7, label: s.label, onUse: () => say(s.msg) });
+      }
       addVoxelTree(group, -24, 0, 18, '#22c55e');
       addVoxelTree(group, 24, 0, 18, '#22c55e');
 
@@ -296,7 +568,10 @@ window.WWWorlds = (() => {
       }
       // Crab-Shoe Lighthouse Island
       addPlat(0, 1.5, -20, 16, 4, 16, '#84cc16', '#64748b');
-      addBuilding(group, 0, 1.5, -22, 5, 10, 5, '#f8fafc', '#dc2626', '#facc15');
+      addEnterable(0, 1.5, -22, 5, 10, 5, '#f8fafc', '#dc2626', '#facc15', [
+        { dx: 0, dz: -1, label: 'Wind the lamp', color: '#b91c1c', top: '#fde047', msg: 'You crank the handle. The beacon spins faster!' },
+        { dx: -1.4, dz: 0.5, label: 'Use the telescope', color: '#475569', msg: 'You spot an umbrella boat and a very smug crab on the roof.' }
+      ], 'LIGHTHOUSE', 'lighthouse');
       // Rotating Lighthouse Beacon
       const beacon = new THREE.Group();
       beacon.position.set(0, 11.8, -22);
@@ -329,25 +604,61 @@ window.WWWorlds = (() => {
     // ==================== 6. GRAVITY FLIP TOWN ====================
     else if (id === 'gravity') {
       addPlat(0, 0, 0, 48, 6, 48, '#4ade80', '#64748b');
-      // Upside-down floating town above!
+      // Upside-down floating town above (ceiling at y = 20.5)!
       const skyTown = new THREE.Group();
-      skyTown.add(E.box(36, 3, 36, '#4ade80', 0, 22, 0));
-      addBuilding(skyTown, -8, 14, -4, 6, 6, 6, '#fef3c7', '#ef4444');
-      addBuilding(skyTown, 8, 14, 4, 6, 6, 6, '#e0f2fe', '#3b82f6');
+      skyTown.add(E.box(38, 3, 38, '#4ade80', 0, 22, 0));
+      skyTown.add(E.box(38.4, 0.8, 38.4, '#64748b', 0, 23.8, 0));
+      // Upside-down buildings hanging from the sky ceiling
+      const invTown = new THREE.Group();
+      invTown.position.set(0, 20.5, 0);
+      invTown.rotation.z = Math.PI;
+      addBuilding(invTown, -9, 0, -6, 6, 6, 6, '#fef3c7', '#ef4444', '#facc15');
+      addBuilding(invTown, 9, 0, 6, 6, 6, 6, '#e0f2fe', '#3b82f6', '#38bdf8');
+      addBuilding(invTown, -9, 0, 8, 5, 5, 5, '#fce7f3', '#ec4899', '#facc15');
+      skyTown.add(invTown);
+      // Ceiling Gravity Flip Return Button (upside down at y = 20.5)
+      const topBtn = new THREE.Group();
+      topBtn.position.set(0, 20.5, 0);
+      topBtn.rotation.z = Math.PI;
+      topBtn.add(E.box(3.2, 1.2, 3.2, '#facc15', 0, 0.6, 0));
+      topBtn.add(E.box(2.2, 0.7, 2.2, '#ef4444', 0, 1.45, 0, { emissive: '#dc2626', ei: 1.4 }));
+      skyTown.add(topBtn);
+      interactables.push({
+        mesh: topBtn, x: 0, y: 19.5, z: 0, r: 3.6,
+        label: 'Press GRAVITY FLIP! (Return)',
+        onUse: (eng) => eng.toggleGravityFlip()
+      });
+      // Floating mailboxes & bicycles (from Weird World collage #2)
+      const floatProps = [];
+      for (const [fx, fy, fz, col] of [[-5, 9, 5, '#ef4444'], [6, 11, -5, '#ef4444'], [12, 8, -2, '#facc15'], [-12, 10, 2, '#38bdf8']]) {
+        const mb = E.box(0.9, 1.1, 1.2, col, fx, fy, fz);
+        group.add(mb);
+        floatProps.push({ mesh: mb, baseY: fy, phase: fx + fz });
+      }
+      animated.push((t) => {
+        floatProps.forEach(p => {
+          p.mesh.position.y = p.baseY + Math.sin(t * 2 + p.phase) * 0.65;
+          p.mesh.rotation.y = t * 0.6 + p.phase;
+        });
+      });
       group.add(skyTown);
 
-      // Red Gravity Flip Button
+      // Ground Red Gravity Flip Button
       const btnPed = new THREE.Group();
       btnPed.add(E.box(3.2, 1.2, 3.2, '#facc15', 0, 0.6, 0));
-      const redBtn = E.box(2.2, 0.7, 2.2, '#ef4444', 0, 1.45, 0, { emissive: '#dc2626', ei: 1.2 });
+      const redBtn = E.box(2.2, 0.7, 2.2, '#ef4444', 0, 1.45, 0, { emissive: '#dc2626', ei: 1.4 });
       btnPed.add(redBtn);
       btnPed.position.set(0, 0, 0);
       group.add(btnPed);
       interactables.push({
-        mesh: btnPed, x: 0, y: 0, z: 0, r: 3.2,
+        mesh: btnPed, x: 0, y: 0, z: 0, r: 3.4,
         label: 'Press GRAVITY FLIP!',
         onUse: (eng) => eng.toggleGravityFlip()
       });
+
+      // Sky Crystals up on the upside-down ceiling
+      addCollectible(0, 18.8, -8, '#f472b6', 120);
+      addCollectible(0, 18.8, 8, '#38bdf8', 120);
 
       // Rideable chicken-leg house with a balcony and animated feet.
       for (const [hx, hz] of [[-13, -10], [13, 8]]) {
@@ -430,7 +741,7 @@ window.WWWorlds = (() => {
       addCollectible(8, 12, -4, '#f43f5e', 150);
     }
 
-    return { meta, group, colliders, ramps, vehicles, npcs, interactables, collectibles, animated, dragons };
+    return { meta, group, colliders, solids: group.userData.solids || [], ramps, vehicles, npcs, interactables, collectibles, animated, dragons };
   }
 
   return { REALMS, buildRealm };
