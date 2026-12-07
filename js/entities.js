@@ -15,7 +15,6 @@ window.WWEntities = (() => {
 
   const matCache = new Map();
   const avatarImages = new Map();
-  const pendingAvatarDraws = new Map();
   const avatarAssetIds = new Set(['dave', 'ralph', 'harsh', 'raj', 'erm']);
   function mat(color, opts = {}) {
     const key = color + '|' + (opts.rough ?? 0.55) + '|' + (opts.metal ?? 0.08) + '|' + (opts.emissive || '') + '|' + (opts.op ?? 1);
@@ -461,14 +460,6 @@ window.WWEntities = (() => {
       } else {
         image = new Image();
         avatarImages.set(charId, image);
-        image.addEventListener('load', () => {
-          for (const target of pendingAvatarDraws.get(charId) || []) drawAvatar(target, charId);
-          pendingAvatarDraws.delete(charId);
-        }, { once: true });
-        image.addEventListener('error', () => {
-          avatarImages.set(charId, null);
-          pendingAvatarDraws.delete(charId);
-        }, { once: true });
         image.src = `assets/characters/${charId}-portrait.png`;
       }
 
@@ -485,10 +476,7 @@ window.WWEntities = (() => {
         return;
       }
 
-      if (image) {
-        if (!pendingAvatarDraws.has(charId)) pendingAvatarDraws.set(charId, new Set());
-        pendingAvatarDraws.get(charId).add(canvas);
-      }
+      if (image && !image.complete) image.addEventListener('load', () => drawAvatar(canvas, charId), { once: true });
     }
 
     // Sky circle backdrop
