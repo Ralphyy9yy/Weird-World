@@ -617,6 +617,18 @@ window.WWWorlds = (() => {
       addBuilding(invTown, -9, 0, -6, 6, 6, 6, '#fef3c7', '#ef4444', '#facc15');
       addBuilding(invTown, 9, 0, 6, 6, 6, 6, '#e0f2fe', '#3b82f6', '#38bdf8');
       addBuilding(invTown, -9, 0, 8, 5, 5, 5, '#fce7f3', '#ec4899', '#facc15');
+      // These buildings are children of a 180°-rotated town group. Move their
+      // local wall colliders into realm space so the physics grid can query them.
+      // The opening in each front wall remains open because addBuilding records
+      // the walls as separate segments around the doorway.
+      for (const s of invTown.userData.solids || []) {
+        (group.userData.solids ||= []).push({
+          ...s,
+          x: -s.x,
+          bottom: 20.5 - s.top,
+          top: 20.5 - s.bottom
+        });
+      }
       skyTown.add(invTown);
       // Ceiling Gravity Flip Return Button (upside down at y = 20.5)
       const topBtn = new THREE.Group();

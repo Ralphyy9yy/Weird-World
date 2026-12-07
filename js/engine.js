@@ -740,7 +740,9 @@
           for (const sd of WWColliders.query(currentRealm, qx, qz, prof.r + .3)) {
             let top = sd.top, bottom = sd.bottom;
             if (sd.fence) { if (!isFlyingMount) top = Math.max(top, 3.2); bottom = Math.min(bottom, -0.5); }
-            if (top <= player.y + stepAllow || bottom >= player.y + prof.h - .02) continue;   // low enough to step on / above our head
+            const bodyLow = player.gravityDir < 0 ? player.y - prof.h : player.y;
+            const bodyHigh = player.gravityDir < 0 ? player.y : player.y + prof.h;
+            if (top <= bodyLow + stepAllow || bottom >= bodyHigh - .02) continue;   // ignore surfaces outside the body, including when upside down
             const cx = Math.max(sd.x - sd.hw, Math.min(sd.x + sd.hw, qx)), cz = Math.max(sd.z - sd.hd, Math.min(sd.z + sd.hd, qz));
             const dx = qx - cx, dz = qz - cz, d2 = dx * dx + dz * dz;
             if (d2 >= prof.r * prof.r) continue;
