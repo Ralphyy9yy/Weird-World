@@ -14,6 +14,9 @@ window.WWEntities = (() => {
   };
 
   const matCache = new Map();
+  const avatarImages = new Map();
+  const pendingAvatarDraws = new Map();
+  const avatarAssetIds = new Set(['dave', 'ralph', 'harsh', 'raj', 'erm']);
   function mat(color, opts = {}) {
     const key = color + '|' + (opts.rough ?? 0.55) + '|' + (opts.metal ?? 0.08) + '|' + (opts.emissive || '') + '|' + (opts.op ?? 1);
     if (matCache.has(key)) return matCache.get(key);
@@ -450,6 +453,43 @@ window.WWEntities = (() => {
     const g = canvas.getContext('2d');
     const w = canvas.width, h = canvas.height;
     g.clearRect(0, 0, w, h);
+
+    if (avatarAssetIds.has(charId)) {
+      let image;
+      if (avatarImages.has(charId)) {
+        image = avatarImages.get(charId);
+      } else {
+        image = new Image();
+        avatarImages.set(charId, image);
+        image.addEventListener('load', () => {
+          for (const target of pendingAvatarDraws.get(charId) || []) drawAvatar(target, charId);
+          pendingAvatarDraws.delete(charId);
+        }, { once: true });
+        image.addEventListener('error', () => {
+          avatarImages.set(charId, null);
+          pendingAvatarDraws.delete(charId);
+        }, { once: true });
+        image.src = `assets/characters/${charId}-portrait.png`;
+      }
+
+      if (image && image.complete && image.naturalWidth) {
+        const crop = Math.min(image.naturalWidth, image.naturalHeight);
+        g.save();
+        g.beginPath();
+        g.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+        g.clip();
+        g.fillStyle = '#7dd3fc';
+        g.fillRect(0, 0, w, h);
+        g.drawImage(image, (image.naturalWidth - crop) / 2, 0, crop, crop, 0, 0, w, h);
+        g.restore();
+        return;
+      }
+
+      if (image) {
+        if (!pendingAvatarDraws.has(charId)) pendingAvatarDraws.set(charId, new Set());
+        pendingAvatarDraws.get(charId).add(canvas);
+      }
+    }
 
     // Sky circle backdrop
     const grad = g.createLinearGradient(0, 0, 0, h);

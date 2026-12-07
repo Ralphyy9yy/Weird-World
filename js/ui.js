@@ -201,7 +201,7 @@ window.WWUI = (() => {
     $('modalTitle').textContent = title;
     const body = $('modalBody');
     window.WWMap?.dispose();
-    $('modalBox').classList.remove('atlas-modal','place-modal','adventure-modal','collection-modal','collection-player','blocky-atlas-modal');
+    $('modalBox').classList.remove('atlas-modal','storybook-atlas','place-modal','adventure-modal','collection-modal','collection-player','blocky-atlas-modal');
     body.innerHTML = '';
     renderFn(body);
     $('modalBackdrop').hidden = false;
